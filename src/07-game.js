@@ -9,7 +9,7 @@ const GOALS = [12, 60, 220];  // the three stars: the goo's width in metres
 const G = {
   state: 'loading', t: 0, input: { x: 0, z: 0 }, save: null, stats: null,
   round: null, fly: [], stuck: [], debris: [], tinyT: 0,
-  cam: { x: 0, y: 0, z: 0, dist: 6, pitch: 0.9, shake: 0, intro: 0, home: 1, fov: 0.78 },
+  cam: { x: 0, y: 0, z: 0, ex: 0, ey: 5, ez: 5, dist: 6, pitch: 0.9, shake: 0, intro: 0, home: 1, fov: 0.78, gear: 0, gearShift: 0 },
 };
 function baseSpeed(r) { return 2.5 * Math.pow(r / 0.3, 0.8); }
 function newRound() {
@@ -17,7 +17,7 @@ function newRound() {
   genCity(1 + Math.floor(Math.random() * 1000));
   renderCity();
   gooReset(CITY.start[0], CITY.start[1], G.stats.startR);
-  GOO.color = G.stats.color;
+  GOO.color = G.stats.color.slice();
   G.fly = []; G.stuck = []; G.debris = []; PARTS.list.length = 0;
   G.round = { t: 0, T: G.stats.time, eaten: 0, stars: 0, maxD: GOO.r * 2, best: (G.save.best || 0), biggest: null, over: false, endT: 0, lastGulp: 0 };
   G.cam.x = GOO.x; G.cam.z = GOO.z; G.cam.dist = camDistFor(GOO.r);
@@ -334,8 +334,11 @@ function updateCamera(dt) {
   const D = dist * iD, P = pitch + iP;
   C.shake = Math.max(0, C.shake - dt * 2.5);
   const sk = C.shake * C.shake * D * 0.02;
-  C.ex = C.x + Math.sin(yawOff) * Math.cos(P) * D + rand(-sk, sk); C.ey = ty + Math.sin(P) * D + rand(-sk, sk); C.ez = C.z + Math.cos(yawOff) * Math.cos(P) * D;
-  setCamera([C.ex, C.ey, C.ez], [C.x + Math.sin(yawOff) * -0.0, ty + lerp(0, GOO.rv * 0.25, h), C.z], C.fov);
+  // the gear screen: the whole view slides right (along the screen) so the goo sits in the space left of the panel
+  const gz = C.gear = damp(C.gear || 0, G.gearOpen ? 1 : 0, 6, dt);
+  const so = gz * D * Math.tan(C.fov / 2) * (R.w / R.h) * (C.gearShift || 0), rx = Math.cos(yawOff) * so, rz = -Math.sin(yawOff) * so;
+  C.ex = C.x + rx + Math.sin(yawOff) * Math.cos(P) * D + rand(-sk, sk); C.ey = ty + Math.sin(P) * D + rand(-sk, sk); C.ez = C.z + rz + Math.cos(yawOff) * Math.cos(P) * D;
+  setCamera([C.ex, C.ey, C.ez], [C.x + rx, ty + lerp(0, GOO.rv * 0.25, h), C.z + rz], C.fov);
 }
 // ---------- stars and the end ----------
 function onStar(n) {

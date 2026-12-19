@@ -7,7 +7,38 @@
 - State assumptions and "done" before big tasks; say plainly what was and wasn't verified.
 - Ask before anything that touches the owner's portal accounts.
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
-- Gear system next: **colour customization + blob upgrades only** (not cosmetics). See "Ready for the gear system".
+- The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
+
+## Round 2 (2026-12-19): the gear system
+
+The owner said "Build gear system". Assumptions stated before building: one goo that you colour and upgrade (no
+roster of blobs); upgrades are start size, speed, magnet reach and round time, bought with coins; colours are free
+(the owner said it isn't a cosmetic system); the gear screen opens from home with the real goo on screen.
+
+### What's in
+- **A gear button** (gold, a cog) beside PLAY on home, with a pulsing red "!" when an upgrade can be bought.
+- **The gear screen**: back and coins on top; a panel on the right while the camera slides the goo to the left, so
+  every change shows on the real 3D goo. Ten colour swatches (free, the goo blends to the new colour with a squish
+  and a ripple). Four upgrade rows: icon tile, name, the value now and after the next level (60 cm > 65 cm,
+  +5% > +10%, 3:00 > 3:10), level pips, and a gold buy button with the price (grey when you can't afford it, MAX at
+  the top; a tap you can't afford shakes the coins). A buy: coin and gulp sounds, the row bumps, the new pip pops,
+  the coins count down, the goo gulps with a squash, a ripple and a burst of drops, and grows for size.
+- Levels and colour are saved; `blobStats()` gives the round its start size, speed, magnet reach, time and colour.
+- Upgrades (11-save.js `UPGRADES`): size +8% a level (10 levels, 60 > 1.08 m), speed +5% (10), magnet +12% (10),
+  time +10 s (6, to 4:00). Prices start at 50-120 coins and grow 1.4-1.6x a level; everything costs about 15,500
+  coins (a round pays about 15 for nothing up to 350 for three stars at 300 m).
+- **Fixed from round 1**: the goo's face never showed (its direction went to NaN on the first frame, before the
+  camera had a position). It shows now: eyes, blinks, the gulping mouth, the squint.
+
+### Verified
+- `test/gear.mjs` at 1100x720 and 844x390 (touch): buying, the grey and MAX states, the colour pick, the save
+  (levels, colour, coins match), and a round started after uses the new size, speed, magnet, time and colour. No
+  console errors. The coin count-down checked with the real frame loop.
+- The round phases again with the face fix (no errors).
+
+### Not verified
+- How the upgrade prices feel over many rounds (only worked out on paper, above).
+- Sounds still unheard.
 
 ## Round 1 (2026-12-19): the first draft
 
@@ -59,15 +90,15 @@ building worth `e = s * 0.54` (04b-city `building()`), `GOALS` [12, 60, 220], zo
 - A real phone's touch and feel, and a real gamepad.
 
 ### Known gaps / next
-- Gear system (below), then rival blobs and portal SDKs, in the order the owner picks.
+- Rival blobs and portal SDKs, in the order the owner picks (the gear system is round 2).
 - The late game: once the goo is about 300 m most of the city is gone; the last 20 s can be thin.
 - Frame cost late in a round: building instances could be cached instead of re-collected each frame.
 - The magnet pull works but is quick: things snap in within a few frames. It could be made showier (a longer
   arc, the goo reaching out further) once the owner has felt it.
 - The lattice tower's holes only show up close; from afar it reads as a solid tower.
 
-## Ready for the gear system
-The gear system will be a colour picker and blob upgrades (not cosmetics). It plugs in at `src/11-save.js`:
+## The gear system's parts
+The colour picker and blob upgrades (round 2): the screen is `src/09b-gear.js`; the data is in `src/11-save.js`:
 `BLOB_COLORS` (the colours), `save.blob.color`, `save.blob.levels` {size, speed, magnet, time}, `UPGRADES` (each
 upgrade's top level, price growth and per-level effect), `upgradePrice()`, and `blobStats()`, the one place the
 game reads the goo's start size, speed, magnet reach, round time and colour. Coins are already earned and saved.

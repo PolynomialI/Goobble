@@ -142,6 +142,8 @@ function gooFace(dt, camDir) {
   const tx = camDir[0] * (1 - k * 0.55) + mx * k * 0.9, ty = camDir[1] * 0.55 + 0.25, tz = camDir[2] * (1 - k * 0.55) + mz * k * 0.9;
   const tl = Math.hypot(tx, ty, tz);
   for (let i = 0; i < 3; i++) F.dir[i] = damp(F.dir[i], [tx, ty, tz][i] / tl, 6, dt);
+  // (never let a bad frame leave the face pointing nowhere)
+  if (!(Math.abs(F.dir[0]) + Math.abs(F.dir[1]) + Math.abs(F.dir[2]) > 1e-3)) { F.dir[0] = 0; F.dir[1] = 0.3; F.dir[2] = 1; }
   V3.norm(F.dir, F.dir);
   V3.cross(F.right, [0, 1, 0], F.dir); V3.norm(F.right, F.right);
   V3.cross(F.up, F.dir, F.right);

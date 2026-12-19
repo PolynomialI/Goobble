@@ -33,6 +33,7 @@ async function boot() {
 // ---------- the round's flow ----------
 function startRound() {
   if (G.state !== 'home' && G.state !== 'results') return;
+  G.gearOpen = false;
   // from home the camera pulls back from the goo; a new round after another swoops down over a new city
   const fresh = !G.round.used;
   if (!fresh) newRound();
@@ -83,6 +84,8 @@ function step(dt) {
   R.time += dt;
   if (G.state !== 'pause') { G.t += dt; updateGame(dt); }
   else if (w !== R.w || h !== R.h) setCamera(R.cam, R.target, R.fov);
+  // (a new colour blends in)
+  for (let k = 0; k < 3; k++) GOO.color[k] = damp(GOO.color[k], G.stats.color[k], 9, dt);
   // the shadow map covers the view: centred up the screen from the goo, as wide as the camera is far
   const D = Math.hypot(R.cam[0] - R.target[0], R.cam[1] - R.target[1], R.cam[2] - R.target[2]);
   shadowSetup([R.target[0], 0, R.target[2] - D * 0.3], D * 1.25 + 3);

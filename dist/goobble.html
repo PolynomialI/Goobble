@@ -77,6 +77,51 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #btnPlay:active { animation: none; }
 .play-tri { width: 0; height: 0; border-style: solid; border-width: 15px 0 15px 24px; border-color: transparent transparent transparent #fff; filter: drop-shadow(0 2px 0 rgba(20,110,30,.6)); margin-right: 4px; }
 
+/* home's bottom row: the gear button beside PLAY (a red dot when an upgrade can be bought) */
+.home-bottom { display: flex; align-items: center; gap: 16px; margin-bottom: calc(var(--vh) * 6); }
+.home-bottom #btnPlay { margin-bottom: 0; }
+#btnGear { position: relative; width: 80px; min-height: 80px; padding: 0 0 6px; border-radius: 24px; }
+#btnGear svg { width: 46px; height: 46px; filter: drop-shadow(0 2px 0 rgba(190, 100, 0, .5)); }
+#btnGear.ready::after { content: '!'; position: absolute; right: -7px; top: -7px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 15px/1 var(--font); color: #fff; text-shadow: none;
+  background: var(--red); box-shadow: 0 0 0 3px #fff, 0 2px 4px rgba(120, 0, 30, .4); animation: dotpulse 1.4s ease-in-out infinite; }
+@keyframes dotpulse { 50% { transform: scale(1.18); } }
+
+/* gear: back and coins on top, the panel on the right (the goo shows on the left): colours, then the upgrades */
+#gear { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 10px 16px; }
+#gear > .icon-btn { grid-row: 1; grid-column: 1; }
+#gearCoins { grid-row: 1; grid-column: 2; justify-self: end; }
+#gearCoins.shake { animation: shake .4s ease; }
+@keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+#gearPanel { grid-row: 2; grid-column: 2; justify-self: end; align-self: center; width: min(440px, calc(var(--vw) * 48)); gap: 12px; padding: 14px 14px 16px; animation: slideIn .4s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes slideIn { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+.swatches { width: 100%; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; padding-bottom: 4px; }
+.swatch { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.75), rgba(255,255,255,0) 42%), var(--c);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), 0 2px 0 rgba(11, 79, 168, .25); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+.swatch:active { transform: scale(.9); }
+.swatch.sel { transform: scale(1.14); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), 0 0 0 3px #fff, 0 0 0 6px var(--sky); }
+.ups { width: 100%; display: grid; gap: 8px; }
+.uprow { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 18px; background: #f1f7ff; box-shadow: inset 0 -3px 0 #d6e8fd; }
+.uprow.bump { animation: mbump .35s cubic-bezier(.3, 1.8, .5, 1); }
+.uprow .tile { width: 54px; height: 54px; border-radius: 15px; display: grid; place-items: center; }
+.uprow .tile svg { width: 34px; height: 34px; }
+.uprow .mid { display: grid; gap: 2px; min-width: 0; }
+.uprow .nm { font-size: 15px; letter-spacing: .1em; color: var(--ink-dim); line-height: 1; }
+.uprow .val { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.uprow .val b { font-size: 22px; color: var(--ink); line-height: 1.1; }
+.uprow .val i { font-style: normal; font-size: 17px; font-weight: 700; color: #14a070; }
+.uprow .val i:not(:empty)::before { content: '\203A'; margin-right: 5px; color: #9ab4d6; }
+.pips { display: flex; gap: 3px; margin-top: 3px; }
+.pips i { flex: 1; height: 8px; border-radius: 4px; background: #d6e4f6; }
+.pips i.on { background: var(--gold); box-shadow: inset 0 -2px 0 var(--gold-deep); }
+.pips i.pop { animation: pip .4s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes pip { 40% { transform: scaleY(1.9); } }
+.uprow .buy { min-width: 108px; min-height: 48px; padding: 6px 14px 10px; font-size: 21px; border-radius: 16px; gap: 6px; font-variant-numeric: tabular-nums; }
+.uprow .buy .coin { width: 22px; height: 22px; }
+.uprow .buy.poor { filter: grayscale(.85) brightness(1.08); opacity: .75; }
+.uprow .buy.max { color: var(--ink-dim); text-shadow: none; background: #fff; box-shadow: inset 0 -4px 0 #d6e8fd, 0 3px 0 #b9d6f6; pointer-events: none; }
+.uprow .buy.max .coin { display: none; }
+@media (max-height: 500px) { #gearPanel { gap: 8px; padding: 10px 12px 12px; zoom: 1.2; } .uprow { padding: 6px 8px; } }
+
 /* HUD: pause, the clock, the size meter with its three stars */
 #hud { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 12px; }
 #hud > * { pointer-events: none; }
@@ -151,7 +196,18 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     </div>
     <div class="logo"><span class="b">G</span><span class="b">O</span><span class="b">O</span><span class="b">B</span><span class="b">B</span><span class="b">L</span><span class="b">E</span></div>
     <div></div>
-    <button class="jelly goo big" id="btnPlay"><span class="play-tri"></span>PLAY</button>
+    <div class="home-bottom">
+      <button class="jelly gold" id="btnGear" aria-label="Gear"><svg viewBox="0 0 24 24"><path fill="#fff" d="M10.3 2h3.4l.5 2.6a8 8 0 0 1 2 1.1l2.5-.9 1.7 2.9-2 1.8a8 8 0 0 1 0 2.3l2 1.7-1.7 3-2.5-.9a8 8 0 0 1-2 1.1l-.5 2.6h-3.4l-.5-2.6a8 8 0 0 1-2-1.1l-2.5.9-1.7-3 2-1.7a8 8 0 0 1 0-2.3l-2-1.8 1.7-2.9 2.5.9a8 8 0 0 1 2-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg></button>
+      <button class="jelly goo big" id="btnPlay"><span class="play-tri"></span>PLAY</button>
+    </div>
+  </section>
+  <section id="gear" class="screen" hidden>
+    <button class="icon-btn" id="btnGearBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="pill" id="gearCoins"><span class="coin"></span><span id="gearCoinsT">0</span></div>
+    <div class="card gear-panel" id="gearPanel">
+      <div class="swatches" id="gearColors"></div>
+      <div class="ups" id="gearUps"></div>
+    </div>
   </section>
   <section id="hud" class="screen" hidden>
     <button id="btnPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#8a4a00"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
@@ -1912,6 +1968,8 @@ function gooFace(dt, camDir) {
   const tx = camDir[0] * (1 - k * 0.55) + mx * k * 0.9, ty = camDir[1] * 0.55 + 0.25, tz = camDir[2] * (1 - k * 0.55) + mz * k * 0.9;
   const tl = Math.hypot(tx, ty, tz);
   for (let i = 0; i < 3; i++) F.dir[i] = damp(F.dir[i], [tx, ty, tz][i] / tl, 6, dt);
+  // (never let a bad frame leave the face pointing nowhere)
+  if (!(Math.abs(F.dir[0]) + Math.abs(F.dir[1]) + Math.abs(F.dir[2]) > 1e-3)) { F.dir[0] = 0; F.dir[1] = 0.3; F.dir[2] = 1; }
   V3.norm(F.dir, F.dir);
   V3.cross(F.right, [0, 1, 0], F.dir); V3.norm(F.right, F.right);
   V3.cross(F.up, F.dir, F.right);
@@ -2718,7 +2776,7 @@ const GOALS = [12, 60, 220];  // the three stars: the goo's width in metres
 const G = {
   state: 'loading', t: 0, input: { x: 0, z: 0 }, save: null, stats: null,
   round: null, fly: [], stuck: [], debris: [], tinyT: 0,
-  cam: { x: 0, y: 0, z: 0, dist: 6, pitch: 0.9, shake: 0, intro: 0, home: 1, fov: 0.78 },
+  cam: { x: 0, y: 0, z: 0, ex: 0, ey: 5, ez: 5, dist: 6, pitch: 0.9, shake: 0, intro: 0, home: 1, fov: 0.78, gear: 0, gearShift: 0 },
 };
 function baseSpeed(r) { return 2.5 * Math.pow(r / 0.3, 0.8); }
 function newRound() {
@@ -2726,7 +2784,7 @@ function newRound() {
   genCity(1 + Math.floor(Math.random() * 1000));
   renderCity();
   gooReset(CITY.start[0], CITY.start[1], G.stats.startR);
-  GOO.color = G.stats.color;
+  GOO.color = G.stats.color.slice();
   G.fly = []; G.stuck = []; G.debris = []; PARTS.list.length = 0;
   G.round = { t: 0, T: G.stats.time, eaten: 0, stars: 0, maxD: GOO.r * 2, best: (G.save.best || 0), biggest: null, over: false, endT: 0, lastGulp: 0 };
   G.cam.x = GOO.x; G.cam.z = GOO.z; G.cam.dist = camDistFor(GOO.r);
@@ -3043,8 +3101,11 @@ function updateCamera(dt) {
   const D = dist * iD, P = pitch + iP;
   C.shake = Math.max(0, C.shake - dt * 2.5);
   const sk = C.shake * C.shake * D * 0.02;
-  C.ex = C.x + Math.sin(yawOff) * Math.cos(P) * D + rand(-sk, sk); C.ey = ty + Math.sin(P) * D + rand(-sk, sk); C.ez = C.z + Math.cos(yawOff) * Math.cos(P) * D;
-  setCamera([C.ex, C.ey, C.ez], [C.x + Math.sin(yawOff) * -0.0, ty + lerp(0, GOO.rv * 0.25, h), C.z], C.fov);
+  // the gear screen: the whole view slides right (along the screen) so the goo sits in the space left of the panel
+  const gz = C.gear = damp(C.gear || 0, G.gearOpen ? 1 : 0, 6, dt);
+  const so = gz * D * Math.tan(C.fov / 2) * (R.w / R.h) * (C.gearShift || 0), rx = Math.cos(yawOff) * so, rz = -Math.sin(yawOff) * so;
+  C.ex = C.x + rx + Math.sin(yawOff) * Math.cos(P) * D + rand(-sk, sk); C.ey = ty + Math.sin(P) * D + rand(-sk, sk); C.ez = C.z + rz + Math.cos(yawOff) * Math.cos(P) * D;
+  setCamera([C.ex, C.ey, C.ez], [C.x + rx, ty + lerp(0, GOO.rv * 0.25, h), C.z + rz], C.fov);
 }
 // ---------- stars and the end ----------
 function onStar(n) {
@@ -3155,7 +3216,7 @@ const SFX = {
 const UI = { shown: null, meterD: -1, clockS: -1, coinsShown: 0 };
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z"/></svg>';
 function show(id) {
-  for (const s of ['loading', 'home', 'hud', 'pause', 'results']) $(s).hidden = s !== id && !(id === 'pause' && s === 'hud') && !(id === 'results' && s === 'hud');
+  for (const s of ['loading', 'home', 'gear', 'hud', 'pause', 'results']) $(s).hidden = s !== id && !(id === 'pause' && s === 'hud') && !(id === 'results' && s === 'hud');
   UI.shown = id;
 }
 // the size meter runs on a log scale from the start size to the third star; the stars sit at their goals
@@ -3171,6 +3232,7 @@ function uiInit() {
   $('btnSound').onclick = snd; $('btnPauseSound').onclick = snd;
   window.addEventListener('resize', fitUi);
   fitUi();
+  gearInit();
 }
 function uiSound() { for (const id of ['btnSound', 'btnPauseSound']) $(id).classList.toggle('off', !G.save.settings.sound); }
 function uiHome() {
@@ -3178,6 +3240,7 @@ function uiHome() {
   $('homeBestPill').hidden = !G.save.best;
   $('homeBest').textContent = fmtSize(G.save.best);
   uiSound();
+  $('btnGear').classList.toggle('ready', canAffordAny());
   show('home');
 }
 function uiHud() {
@@ -3243,6 +3306,134 @@ function fitUi() {
   ui.style.setProperty('--vh', (h / z / 100) + 'px');
 }
 
+// ---- 09b-gear.js ----
+// ============================================================
+// The gear screen: the goo's colour and its upgrades
+// ============================================================
+// Opened from home. The real goo stays on screen (the camera slides it to the left of the panel), so a new colour or
+// an upgrade shows on it at once. Colours are free; upgrades cost coins (UPGRADES and upgradePrice in 11-save.js).
+const GEAR_UI = [
+  { key: 'size', name: 'SIZE', tile: 'linear-gradient(180deg, #c8ff9a, #4fd84a)', edge: '#2aa82e',
+    icon: '<circle cx="12" cy="12" r="5.2" fill="#fff"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' },
+  { key: 'speed', name: 'SPEED', tile: 'linear-gradient(180deg, #ffd27a, #ff8f1f)', edge: '#d0650a',
+    icon: '<path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>' },
+  { key: 'magnet', name: 'MAGNET', tile: 'linear-gradient(180deg, #ff9db4, #ff4d6a)', edge: '#c42a48',
+    icon: '<path d="M5 4h4.4v8a2.6 2.6 0 0 0 5.2 0V4H19v8a7 7 0 0 1-14 0z" fill="#fff"/><path d="M5 4h4.4v3H5zM14.6 4H19v3h-4.4z" fill="#ffe0e6"/>' },
+  { key: 'time', name: 'TIME', tile: 'linear-gradient(180deg, #8fd8ff, #2f8bff)', edge: '#1468d8',
+    icon: '<circle cx="12" cy="13" r="8" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 8.5V13l3 2" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9.5 2.5h5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>' },
+];
+// what a level gives, as the card shows it
+function upgradeValue(key, level) {
+  const u = UPGRADES[key];
+  if (key === 'size') return fmtSize(0.6 * (1 + u.per * level));
+  if (key === 'time') return fmtTime(180 + u.per * level);
+  return `+${Math.round(u.per * level * 100)}%`;
+}
+function canAffordAny() {
+  for (const g of GEAR_UI) { const L = G.save.blob.levels[g.key]; if (L < UPGRADES[g.key].max && G.save.coins >= upgradePrice(g.key, L)) return true; }
+  return false;
+}
+// the stats the goo plays with, after a change: on the home screen the goo shows it at once
+function applyStats() {
+  const r0 = GOO.r;
+  G.stats = blobStats();
+  if (G.state === 'home' && G.round && !G.round.used) {
+    GOO.r = G.stats.startR; GOO.eatS = GOO.r * EAT_RATIO; GOO.rvv += (GOO.r - r0) * 9;
+    G.round.T = G.stats.time; G.round.maxD = GOO.r * 2;
+  }
+}
+function gearInit() {
+  $('btnGear').onclick = () => { SFX.play('click'); openGear(); };
+  $('btnGearBack').onclick = () => { SFX.play('click'); closeGear(); };
+  // the colours: a swatch each
+  const C = $('gearColors');
+  for (const k in BLOB_COLORS) {
+    const b = document.createElement('button');
+    b.className = 'swatch'; b.dataset.k = k; b.style.setProperty('--c', BLOB_COLORS[k]); b.setAttribute('aria-label', k);
+    b.onclick = () => pickColor(k);
+    C.appendChild(b);
+  }
+  // the upgrades: a row each (icon, name and value, level pips, buy)
+  const L = $('gearUps');
+  for (const g of GEAR_UI) {
+    const row = document.createElement('div');
+    row.className = 'uprow'; row.id = 'up-' + g.key;
+    row.innerHTML = `<span class="tile" style="background:${g.tile};box-shadow:inset 0 -4px 0 ${g.edge},inset 0 2px 0 rgba(255,255,255,.5)"><svg viewBox="0 0 24 24">${g.icon}</svg></span>`
+      + `<span class="mid"><span class="nm">${g.name}</span><span class="val"><b></b><i></i></span><span class="pips"></span></span>`
+      + `<button class="jelly gold buy"><span class="coin"></span><span class="pr"></span></button>`;
+    const pips = row.querySelector('.pips');
+    for (let i = 0; i < UPGRADES[g.key].max; i++) pips.appendChild(document.createElement('i'));
+    row.querySelector('.buy').onclick = () => buyUpgrade(g.key);
+    L.appendChild(row);
+  }
+  window.addEventListener('resize', gearShift);
+}
+function openGear() {
+  if (G.state !== 'home') return;
+  G.gearOpen = true;
+  UI.gearCoins = G.save.coins; $('gearCoinsT').textContent = fmtNum(UI.gearCoins);
+  renderGear();
+  show('gear');
+  gearShift();
+}
+function closeGear() { G.gearOpen = false; uiHome(); }
+// how far the camera slides the goo left: half the panel's share of the screen
+function gearShift() {
+  const p = $('gearPanel');
+  G.cam.gearShift = p && !$('gear').hidden ? clamp(p.getBoundingClientRect().width / window.innerWidth, 0, 0.6) : 0;
+}
+function renderGear() {
+  const S = G.save, lv = S.blob.levels;
+  for (const b of $('gearColors').children) b.classList.toggle('sel', b.dataset.k === S.blob.color);
+  for (const g of GEAR_UI) {
+    const row = $('up-' + g.key), L = lv[g.key], u = UPGRADES[g.key], max = L >= u.max, price = max ? 0 : upgradePrice(g.key, L);
+    row.querySelector('.val b').textContent = upgradeValue(g.key, L);
+    row.querySelector('.val i').textContent = max ? '' : upgradeValue(g.key, L + 1);
+    row.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('on', i < L));
+    const buy = row.querySelector('.buy');
+    buy.classList.toggle('max', max);
+    buy.classList.toggle('poor', !max && S.coins < price);
+    row.querySelector('.pr').textContent = max ? 'MAX' : fmtNum(price);
+  }
+  $('btnGear').classList.toggle('ready', canAffordAny());
+}
+function pickColor(k) {
+  if (G.save.blob.color === k) return;
+  G.save.blob.color = k; saveGame(); applyStats();
+  SFX.play('squish', rand(1.1, 1.3), 0.8);
+  gooSquash(0, 1, 0, 0.7);
+  gooRipple([rand(-0.5, 0.5), 1, rand(-0.5, 0.5)], 1.6, 0.9);
+  GOO.face.mouth = 0.6;
+  renderGear();
+}
+function buyUpgrade(key) {
+  const S = G.save, L = S.blob.levels[key], u = UPGRADES[key], row = $('up-' + key);
+  if (L >= u.max) return;
+  const price = upgradePrice(key, L);
+  if (S.coins < price) {
+    // not enough: the coins pill shakes
+    SFX.play('boop', 0.6, 0.7);
+    const p = $('gearCoins'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake');
+    return;
+  }
+  const from = UI.gearCoins;
+  S.coins -= price; S.blob.levels[key] = L + 1; saveGame();
+  applyStats();
+  // the goo takes it in: a gulp, a squash and a ripple, a burst of drops in its colour (and it grows, for size)
+  SFX.play('coin', 1.1); setTimeout(() => SFX.play('gulp', 0.9 + L * 0.03, 0.9), 120);
+  gooSquash(0, 1, 0, -1.1);
+  gooRipple([0, 1, 0], 2.4, 1.2);
+  GOO.face.mouth = 1;
+  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; spawnPart({ x: GOO.x, y: GOO.cy + GOO.rv * 0.6, z: GOO.z, vx: Math.cos(a) * GOO.rv * 2.2, vy: GOO.rv * rand(3, 5), vz: Math.sin(a) * GOO.rv * 2.2, s: GOO.rv * rand(0.05, 0.09), col: GOO.color, life: 1.4, g: 9.8 * Math.sqrt(GOO.rv / 0.3) * 0.6, splat: true }); }
+  row.classList.remove('bump'); void row.offsetWidth; row.classList.add('bump');
+  const pip = row.querySelectorAll('.pips i')[L]; if (pip) { pip.classList.remove('pop'); void pip.offsetWidth; pip.classList.add('pop'); }
+  // the coins count down
+  const t0 = performance.now();
+  const step = () => { const k = Math.min(1, (performance.now() - t0) / 450); UI.gearCoins = Math.round(lerp(from, S.coins, easeOutCubic(k))); $('gearCoinsT').textContent = fmtNum(UI.gearCoins); if (k < 1 && G.gearOpen) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  renderGear();
+}
+
 // ---- 10-input.js ----
 // ============================================================
 // Input: keyboard, a touch stick where the thumb lands, gamepad
@@ -3260,7 +3451,7 @@ function inputInit(canvas) {
     SFX.unlock();
     if (k === 'p' && G.state === 'play') pauseGame();
     else if (k === 'p' && G.state === 'pause') resumeGame();
-    else if ((k === 'enter' || k === ' ') && G.state === 'home') startRound();
+    else if ((k === 'enter' || k === ' ') && G.state === 'home' && !G.gearOpen) startRound();
   });
   window.addEventListener('keyup', e => INPUT.keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => { INPUT.keys.clear(); touchRelease(); if (G.state === 'play') pauseGame(); });
@@ -3402,6 +3593,7 @@ async function boot() {
 // ---------- the round's flow ----------
 function startRound() {
   if (G.state !== 'home' && G.state !== 'results') return;
+  G.gearOpen = false;
   // from home the camera pulls back from the goo; a new round after another swoops down over a new city
   const fresh = !G.round.used;
   if (!fresh) newRound();
@@ -3452,6 +3644,8 @@ function step(dt) {
   R.time += dt;
   if (G.state !== 'pause') { G.t += dt; updateGame(dt); }
   else if (w !== R.w || h !== R.h) setCamera(R.cam, R.target, R.fov);
+  // (a new colour blends in)
+  for (let k = 0; k < 3; k++) GOO.color[k] = damp(GOO.color[k], G.stats.color[k], 9, dt);
   // the shadow map covers the view: centred up the screen from the goo, as wide as the camera is far
   const D = Math.hypot(R.cam[0] - R.target[0], R.cam[1] - R.target[1], R.cam[2] - R.target[2]);
   shadowSetup([R.target[0], 0, R.target[2] - D * 0.3], D * 1.25 + 3);

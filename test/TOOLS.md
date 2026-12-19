@@ -14,4 +14,5 @@ JavaScript costs `phases.mjs` prints are real CPU numbers for this machine.
 | `node test/magnet.mjs [secs] [seed]` | The bot plays for `secs`, then a 16-frame strip round the goo (things pulled in and sticking). |
 | `node test/landmarks.mjs` | Each landmark tower up close (`shots/landmarks.png`). |
 | `test/botlib.js` | The bot, loaded into the page by `phases.mjs` and `magnet.mjs`: `installBot(dt)`. (`bot.mjs` has its own copy with stall logging.) |
+| `node test/gear.mjs [w] [h] [touch]` | The gear screen with 900 coins: buys, a colour, the grey and MAX states, back to home, a round started; prints the saved levels and the round's stats. (The coins pill doesn't count down here: the held frame loop holds its animation too.) |
 | `node test/layout.mjs [w] [h] [touch]` | Home, play (with the touch stick shown when `touch`), pause and results at one window size. |

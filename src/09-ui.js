@@ -4,7 +4,7 @@
 const UI = { shown: null, meterD: -1, clockS: -1, coinsShown: 0 };
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z"/></svg>';
 function show(id) {
-  for (const s of ['loading', 'home', 'hud', 'pause', 'results']) $(s).hidden = s !== id && !(id === 'pause' && s === 'hud') && !(id === 'results' && s === 'hud');
+  for (const s of ['loading', 'home', 'gear', 'hud', 'pause', 'results']) $(s).hidden = s !== id && !(id === 'pause' && s === 'hud') && !(id === 'results' && s === 'hud');
   UI.shown = id;
 }
 // the size meter runs on a log scale from the start size to the third star; the stars sit at their goals
@@ -20,6 +20,7 @@ function uiInit() {
   $('btnSound').onclick = snd; $('btnPauseSound').onclick = snd;
   window.addEventListener('resize', fitUi);
   fitUi();
+  gearInit();
 }
 function uiSound() { for (const id of ['btnSound', 'btnPauseSound']) $(id).classList.toggle('off', !G.save.settings.sound); }
 function uiHome() {
@@ -27,6 +28,7 @@ function uiHome() {
   $('homeBestPill').hidden = !G.save.best;
   $('homeBest').textContent = fmtSize(G.save.best);
   uiSound();
+  $('btnGear').classList.toggle('ready', canAffordAny());
   show('home');
 }
 function uiHud() {
