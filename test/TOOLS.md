@@ -1,0 +1,14 @@
+# Test tools
+
+All run headless Chromium with SwiftShader (software GPU) on `dist/goobble.html`, so build first: `node build.mjs`.
+Screenshots go to `test/shots/` (not committed). Frame times under SwiftShader say nothing about a real GPU; the
+JavaScript costs `phases.mjs` prints are real CPU numbers for this machine.
+
+| Tool | What it does |
+| --- | --- |
+| `test/harness.mjs` | `open()` loads the game with its frame loop held (`requestAnimationFrame` is captured), `step(page, n, dt, render)` runs frames by hand, `shot(page, name)` takes a screenshot. `?scale=1` turns off the automatic resolution drop. |
+| `node test/smoke.mjs [w] [h]` | Boot, home, a round rolling about for 10 s; screenshots and any console errors. |
+| `node test/bot.mjs [rounds] [secs] [seed]` | Growth sim: a greedy bot (line-of-sight, gives up on blocked targets) plays whole rounds without drawing. Prints the goo's width every 10 s, when each star came, stalls, and logic cost. With a seed the cities are the same each run (seed, seed+1, ...). |
+| `node test/phases.mjs [w] [h] [seed]` | The bot plays a round; a screenshot at 3, 15, 40, 75, 110, 140, 165, 179.5 s and of the results, with the JavaScript cost of a frame at each point. |
+| `node test/wobble.mjs [width m]` | The goo swung left and right; a 16-frame strip cropped round it (`shots/wobble-strip-*.png`). |
+| `node test/layout.mjs [w] [h] [touch]` | Home, play (with the touch stick shown when `touch`), pause and results at one window size. |

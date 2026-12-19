@@ -1,0 +1,95 @@
+// ============================================================
+// Boot, the round's flow, and the frame loop
+// ============================================================
+const MAIN = { last: 0, acc: 0, n: 0, maxScale: 1, auto: true };
+const tick = () => new Promise(r => setTimeout(r, 0));
+async function boot() {
+  const bar = v => { $('loadBar').style.width = (v * 100) + '%'; };
+  G.save = loadSave();
+  SFX.setOn(G.save.settings.sound);
+  bar(0.1); await tick();
+  const canvas = $('gl');
+  gooInit();
+  let ok = false;
+  try { ok = renderInit(canvas); } catch (e) { console.error(e); ok = false; }
+  if (!ok) { const el = $('loadError'); el.textContent = 'Your browser could not start WebGL 2.'; el.hidden = false; return; }
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const el = $('loadError'); el.textContent = 'The graphics stopped. Reload the page to play on.'; el.hidden = false; show('loading'); G.state = 'loading'; });
+  bar(0.6); await tick();
+  // a sharp picture without drawing more than 1.5 pixels a CSS pixel; the frame loop lowers it if frames run slow
+  const dpr = window.devicePixelRatio || 1, q = new URLSearchParams(location.search);
+  MAIN.maxScale = Math.min(1, 1.5 / dpr);
+  R.scale = MAIN.maxScale;
+  if (q.has('scale')) { R.scale = MAIN.maxScale = +q.get('scale') || 1; MAIN.auto = false; }
+  uiInit();
+  inputInit(canvas);
+  newRound();
+  bar(1); await tick();
+  G.state = 'home'; G.cam.home = 1;
+  renderResize();
+  uiHome();
+  MAIN.last = performance.now();
+  requestAnimationFrame(frame);
+}
+// ---------- the round's flow ----------
+function startRound() {
+  if (G.state !== 'home' && G.state !== 'results') return;
+  // from home the camera pulls back from the goo; a new round after another swoops down over a new city
+  const fresh = !G.round.used;
+  if (!fresh) newRound();
+  G.round.used = true;
+  G.state = 'play';
+  G.cam.intro = fresh ? 0 : 1;
+  touchRelease();
+  uiHud();
+  SFX.play('boop', 1.2);
+}
+function goHome() { newRound(); G.state = 'home'; uiHome(); }
+function pauseGame() { if (G.state !== 'play') return; G.state = 'pause'; touchRelease(); INPUT.keys.clear(); uiSound(); show('pause'); }
+function resumeGame() { if (G.state !== 'pause') return; G.state = 'play'; show('hud'); MAIN.last = performance.now(); }
+function showResults() {
+  if (G.state !== 'end') return;
+  const R0 = G.round, coins = roundCoins(), best = R0.maxD > (G.save.best || 0) + 1e-6;
+  G.save.coins += coins; G.save.rounds++;
+  if (best) G.save.best = R0.maxD;
+  saveGame();
+  G.state = 'results';
+  SFX.play(R0.stars ? 'win' : 'coin');
+  uiResults(coins, best);
+}
+// ---------- the frame ----------
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = (now - MAIN.last) / 1000;
+  MAIN.last = now;
+  if (!(raw > 0)) return;
+  const dt = Math.min(raw, 1 / 20);
+  step(dt);
+  // slow frames: draw fewer pixels (and more again when there's room), checked every second
+  if (MAIN.auto) {
+    MAIN.acc += raw; MAIN.n++;
+    if (MAIN.acc > 1) {
+      const avg = MAIN.acc / MAIN.n;
+      if (avg > 1 / 45 && R.scale > 0.55) R.scale = Math.max(0.55, R.scale - 0.1);
+      else if (avg < 1 / 58 && R.scale < MAIN.maxScale) R.scale = Math.min(MAIN.maxScale, R.scale + 0.05);
+      MAIN.acc = 0; MAIN.n = 0;
+    }
+  }
+}
+function step(dt) {
+  if (G.state === 'loading') return;
+  readInput();
+  const w = R.w, h = R.h;
+  renderResize();
+  R.time += dt;
+  if (G.state !== 'pause') { G.t += dt; updateGame(dt); }
+  else if (w !== R.w || h !== R.h) setCamera(R.cam, R.target, R.fov);
+  // the shadow map covers the view: centred up the screen from the goo, as wide as the camera is far
+  const D = Math.hypot(R.cam[0] - R.target[0], R.cam[1] - R.target[1], R.cam[2] - R.target[2]);
+  shadowSetup([R.target[0], 0, R.target[2] - D * 0.3], D * 1.25 + 3);
+  collectScene(collectGooThings);
+  uploadGoo();
+  renderFrame({ goo: true });
+  drawOverlay();
+  uiFrame();
+}
+boot();

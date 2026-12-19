@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2f8bff">
+<title>Goobble</title>
+<style>
+/* The UI font, Fredoka (latin, weights 300-700), built in so the game makes no outside requests (web portals block
+   them). Copyright 2016 The Fredoka Project Authors, SIL Open Font License 1.1 (src/fonts/OFL.txt). */
+@font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 300 700; font-display: swap; src: url(data:font/woff2;base64,/*FONT*/) format('woff2'); }
+/* Project Gel's look: bright blue and white, bubbly outlined titles, jelly buttons, white pills and cards */
+:root {
+  --sky: #2f8bff; --sky-deep: #1468d8; --sky-shadow: #0b4fa8; --ink: #17498f; --ink-dim: #5a7fb3;
+  --gold: #ffc21f; --gold-deep: #e08e0b; --red: #ff4d5a; --goo: #6cf25a; --goo-deep: #2fae3a;
+  --font: 'Fredoka', 'Nunito', ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: linear-gradient(180deg, #1d7ff0, #4aa8ff); color: #fff; font: 600 17px/1.3 var(--font);
+  user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none; -webkit-touch-callout: none; }
+canvas#gl, canvas#overlay { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+canvas#overlay { pointer-events: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; --vw: 1vw; --vh: 1vh; }
+.screen { position: absolute; inset: 0; pointer-events: none; padding: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
+.screen > * { pointer-events: auto; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; transition: translate .25s cubic-bezier(.2, .9, .3, 1.25); }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (hover: hover) { .jelly:not(:disabled):hover { translate: 0 -3px; } }
+/* a phone held upright: the game plays sideways only */
+#rotate { display: none; position: fixed; inset: 0; z-index: 1000; place-content: center; justify-items: center; gap: 22px; padding: 24px; text-align: center; color: #fff; font: 700 clamp(22px, 6.5vw, 34px)/1.2 var(--font); background: radial-gradient(ellipse at 50% 40%, #7cc8ff, #2f8bff 55%, #1462d0); -webkit-text-stroke: 5px var(--sky-deep); paint-order: stroke fill; }
+#rotate svg { width: min(44vw, 190px); height: auto; animation: rotateHint 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(11, 79, 168, .45)); }
+@keyframes rotateHint { 0%, 25% { transform: rotate(0deg); } 55%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
+
+/* bubbly title text */
+.logo { font-weight: 700; line-height: 0.9; text-align: center; color: var(--goo); letter-spacing: 0.01em;
+  -webkit-text-stroke: 10px #fff; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(11, 79, 168, .4); }
+.logo .b { display: inline-block; animation: wob 3.2s ease-in-out infinite; }
+.logo .b:nth-child(2) { animation-delay: -.4s; } .logo .b:nth-child(3) { animation-delay: -.8s; } .logo .b:nth-child(4) { animation-delay: -1.2s; }
+.logo .b:nth-child(5) { animation-delay: -1.6s; } .logo .b:nth-child(6) { animation-delay: -2s; } .logo .b:nth-child(7) { animation-delay: -2.4s; }
+@keyframes wob { 0%, 100% { transform: translateY(0) scale(1, 1); } 40% { transform: translateY(-5px) scale(.96, 1.05); } 60% { transform: translateY(1px) scale(1.04, .95); } }
+/* jelly buttons */
+.jelly { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 26px 14px; border-radius: 20px; font-weight: 700; letter-spacing: 0.03em; color: #fff; font-size: 22px;
+  text-shadow: 0 2px 0 rgba(11, 79, 168, 0.55);
+  background: linear-gradient(180deg, #7fdcff 0%, #2eb0ff 50%, #1d94f2 100%);
+  box-shadow: inset 0 -6px 0 #1478d6, inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 5px 0 var(--sky-shadow), 0 10px 20px rgba(0, 40, 110, 0.3);
+  transition: transform 0.22s cubic-bezier(.3, 1.8, .5, 1), translate .25s cubic-bezier(.2, .9, .3, 1.25); }
+.jelly:active { transform: scale(1.05, 0.9) translateY(3px); transition-duration: 0.06s; }
+.jelly.gold { text-shadow: 0 2px 0 rgba(190, 100, 0, 0.6); background: linear-gradient(180deg, #ffec8a 0%, var(--gold) 52%, #ffae0f 100%); box-shadow: inset 0 -6px 0 var(--gold-deep), inset 0 2px 0 rgba(255,255,255,.65), 0 5px 0 #a86006, 0 10px 20px rgba(0,40,110,.3); }
+.jelly.goo { text-shadow: 0 2px 0 rgba(20, 110, 30, 0.6); background: linear-gradient(180deg, #c8ff9a 0%, #6cf25a 50%, #3fd23a 100%); box-shadow: inset 0 -7px 0 #2aa82e, inset 0 3px 0 rgba(255,255,255,.6), 0 6px 0 #1c7a22, 0 12px 24px rgba(0,60,20,.3); }
+.jelly.ghost { color: var(--ink); text-shadow: none; background: #fff; box-shadow: inset 0 -5px 0 #d6e8fd, 0 4px 0 #8fbcef, 0 8px 16px rgba(0,40,110,.2); }
+.jelly.big { min-height: 80px; font-size: 40px; border-radius: 26px; padding: 8px 54px 16px; letter-spacing: 0.06em; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 16px 5px 5px; border-radius: 999px; color: var(--ink); background: #fff; box-shadow: 0 3px 0 #9cc6f5, 0 6px 14px rgba(0,40,110,.2); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; }
+.coin { width: 30px; height: 30px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 32%, #fff6cc, #ffc93a 55%, #d98f0c); box-shadow: inset 0 -2px 0 rgba(150, 90, 0, 0.45); }
+.icon-btn { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(180deg, #6fcbff, var(--sky)); box-shadow: inset 0 -4px 0 var(--sky-deep), inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 var(--sky-shadow); }
+.icon-btn:active { transform: scale(0.94); }
+.icon-btn svg { width: 28px; height: 28px; }
+.icon-btn.off .on-only { display: none; } .icon-btn:not(.off) .off-only { display: none; }
+.trophy { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
+
+/* loading */
+#loading { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 42%, #7cc8ff, #2f8bff 55%, #1462d0); pointer-events: auto; }
+#loading .logo { font-size: clamp(60px, calc(var(--vw) * 13), 104px); }
+.loadbar { width: min(calc(var(--vw) * 70), 320px); height: 22px; border-radius: 12px; margin: 28px auto 12px; background: #fff; box-shadow: 0 4px 0 #9cc6f5; overflow: hidden; padding: 3px; }
+.loadbar b { display: block; height: 100%; width: 0%; border-radius: 9px; background: linear-gradient(180deg, #c8ff9a, var(--goo)); box-shadow: inset 0 -3px 0 var(--goo-deep); transition: width 0.25s; }
+#loadError { max-width: 380px; text-align: center; color: #fff; font-weight: 500; }
+
+/* home: the title over the goo, coins and best size at the top, a big PLAY under it */
+#home { display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; }
+.home-top { justify-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.home-top .left { display: flex; gap: 10px; align-items: center; }
+#home .logo { font-size: clamp(64px, calc(var(--vw) * 12), 118px); margin-top: calc(var(--vh) * 2); }
+#btnPlay { margin-bottom: calc(var(--vh) * 6); animation: breathe 2.6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.04); filter: brightness(1.06); } }
+#btnPlay:active { animation: none; }
+.play-tri { width: 0; height: 0; border-style: solid; border-width: 15px 0 15px 24px; border-color: transparent transparent transparent #fff; filter: drop-shadow(0 2px 0 rgba(20,110,30,.6)); margin-right: 4px; }
+
+/* HUD: pause, the clock, the size meter with its three stars */
+#hud { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 12px; }
+#hud > * { pointer-events: none; }
+#btnPause { pointer-events: auto; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(180deg, #ffe066, #ffb51f); box-shadow: inset 0 -4px 0 #e08e0b, inset 0 2px 0 rgba(255,255,255,.6), 0 3px 0 #9c5c05; }
+#btnPause svg { width: 26px; height: 26px; }
+.hud-mid { justify-self: center; display: grid; justify-items: center; gap: 8px; width: min(100%, 560px); }
+#clock { font-size: 26px; padding: 4px 18px 4px 6px; }
+#clock .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sky); }
+#clock.low { color: var(--red); animation: tick 1s ease-in-out infinite; }
+#clock.low .ic { background: var(--red); }
+@keyframes tick { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.12); } }
+.meter { position: relative; width: 100%; height: 36px; border-radius: 14px; background: rgba(9, 32, 72, .55); box-shadow: inset 0 0 0 3px rgba(255,255,255,.85), 0 3px 0 rgba(0,0,0,.2); }
+.meter > i { position: absolute; left: 3px; top: 3px; bottom: 3px; width: 0; border-radius: 11px; background: linear-gradient(180deg, #c8ff9a, var(--goo) 55%, #3fd23a); box-shadow: inset 0 -4px 0 rgba(20,110,30,.35); transition: width .25s cubic-bezier(.3, 1.4, .5, 1); }
+.meter > span { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 16px; font-size: 22px; font-weight: 700; color: #fff; -webkit-text-stroke: 5px #133a72; paint-order: stroke fill; font-variant-numeric: tabular-nums; }
+.meter .st { position: absolute; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.3)); transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); }
+.meter .st path { fill: #c9d6e8; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
+.meter .st.on path { fill: var(--gold); }
+.meter .st.on { transform: scale(1.18); }
+.meter.bump { animation: mbump .3s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes mbump { 40% { transform: scale(1.04, 1.12); } }
+.hud-right { justify-self: end; }
+#bigStar { position: absolute; left: 50%; top: 42%; width: 160px; height: 160px; margin: -80px 0 0 -80px; pointer-events: none; opacity: 0; }
+#bigStar path { fill: var(--gold); stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+#bigStar.go { animation: bigstar 1.3s cubic-bezier(.2, .9, .3, 1) forwards; }
+@keyframes bigstar { 0% { opacity: 0; transform: scale(.2) rotate(-40deg); } 20% { opacity: 1; transform: scale(1.15) rotate(8deg); } 35% { transform: scale(1) rotate(0); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translate(var(--tx, 0), var(--ty, -260px)) scale(.25); } }
+#banner { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: clamp(56px, calc(var(--vw) * 11), 110px); font-weight: 700; color: var(--gold); -webkit-text-stroke: 10px #fff; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(160, 80, 0, .35); opacity: 0; pointer-events: none; }
+#banner.show { animation: banner 2.2s ease forwards; }
+@keyframes banner { 0% { opacity: 0; transform: scale(.5); } 14% { opacity: 1; transform: scale(1.1); } 24% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.04); } }
+
+/* modals */
+.modal { display: grid; place-items: center; background: rgba(8, 34, 80, 0.55); pointer-events: auto; }
+.modal-body { width: min(100%, 420px); display: grid; gap: 14px; justify-items: center; animation: pop 0.38s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes pop { from { transform: scale(0.82); opacity: 0; } to { transform: none; opacity: 1; } }
+.title { font-size: clamp(44px, calc(var(--vw) * 8), 64px); font-weight: 700; line-height: 1; margin: 0; color: var(--sky); -webkit-text-stroke: 8px #fff; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(11, 79, 168, 0.35); }
+.row { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.card { width: 100%; border-radius: 26px; color: var(--ink); background: #fff; box-shadow: 0 6px 0 #a9cdf5, 0 14px 28px rgba(0, 40, 110, 0.28); padding: 16px 18px 18px; display: grid; justify-items: center; gap: 8px; }
+.res-size { font-size: 64px; font-weight: 700; line-height: 1; color: var(--goo-deep); font-variant-numeric: tabular-nums; }
+.res-stars { display: flex; gap: 10px; }
+.res-stars svg { width: 64px; height: 64px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); }
+.res-stars path { fill: #dfe8f4; stroke: #c4d4ea; stroke-width: 2; stroke-linejoin: round; }
+.res-stars svg.on { animation: starIn .5s cubic-bezier(.3, 1.8, .5, 1) both; }
+.res-stars svg.on path { fill: var(--gold); stroke: #e8a000; }
+@keyframes starIn { from { transform: scale(0) rotate(-60deg); } to { transform: none; } }
+.res-coins { font-size: 30px; }
+.newbest { font-size: 20px; letter-spacing: .12em; color: #fff; background: var(--red); border-radius: 12px; padding: 2px 14px 4px; box-shadow: 0 3px 0 #a8202c; animation: pop .4s cubic-bezier(.3, 1.8, .5, 1) both; }
+.res-eat { display: flex; align-items: center; gap: 8px; font-size: 20px; color: var(--ink-dim); }
+@media (max-height: 500px) { .res-size { font-size: 52px; } .res-stars svg { width: 52px; height: 52px; } .card { padding: 10px 16px 12px; gap: 4px; } .modal-body { gap: 10px; } }
+/* a touch screen: a bigger pause button */
+@media (pointer: coarse) { #btnPause { width: 60px; height: 60px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+</style>
+</head>
+<body>
+<div id="rotate" role="alert"><svg viewBox="0 0 100 160" aria-hidden="true"><rect x="8" y="6" width="84" height="148" rx="16" fill="#fff" stroke="#0b4fa8" stroke-width="6"/><rect x="18" y="22" width="64" height="112" rx="6" fill="#2f8bff"/><circle cx="50" cy="144" r="5" fill="#0b4fa8"/><circle cx="50" cy="80" r="18" fill="#6cf25a"/><circle cx="44" cy="76" r="3" fill="#0b2050"/><circle cx="56" cy="76" r="3" fill="#0b2050"/></svg><span>Turn your phone sideways</span></div>
+<canvas id="gl"></canvas>
+<canvas id="overlay"></canvas>
+<div id="ui">
+  <section id="loading" class="screen">
+    <div>
+      <div class="logo">GOOBBLE</div>
+      <div class="loadbar"><b id="loadBar"></b></div>
+      <div id="loadError" hidden></div>
+    </div>
+  </section>
+  <section id="home" class="screen" hidden>
+    <div class="home-top">
+      <div class="left">
+        <div class="pill"><span class="coin"></span><span id="homeCoins">0</span></div>
+        <div class="pill" id="homeBestPill" hidden><span class="trophy"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 3h10v3h3v2a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.6 13 5 5 0 0 1 4 8V6h3V3zm0 5H6a3 3 0 0 0 1.3 2.4L7 8zm10 0l-.3 2.4A3 3 0 0 0 18 8h-1z" fill="#ffc21f" stroke="#e08e0b" stroke-width="1"/></svg></span><span id="homeBest">0 m</span></div>
+      </div>
+      <button class="icon-btn" id="btnSound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on-only" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path class="off-only" d="M16 9l5 6m0-6l-5 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="logo"><span class="b">G</span><span class="b">O</span><span class="b">O</span><span class="b">B</span><span class="b">B</span><span class="b">L</span><span class="b">E</span></div>
+    <div></div>
+    <button class="jelly goo big" id="btnPlay"><span class="play-tri"></span>PLAY</button>
+  </section>
+  <section id="hud" class="screen" hidden>
+    <button id="btnPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#8a4a00"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+    <div class="hud-mid">
+      <div class="pill" id="clock"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 7v5l3.5 2" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></span><span id="clockT">3:00</span></div>
+      <div class="meter" id="meter"><i id="meterFill"></i><span id="meterT">60 cm</span></div>
+    </div>
+    <div class="hud-right"></div>
+    <svg id="bigStar" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z"/></svg>
+    <div id="banner"></div>
+  </section>
+  <section id="pause" class="screen modal" hidden>
+    <div class="modal-body">
+      <h2 class="title">PAUSED</h2>
+      <button class="jelly goo big" id="btnResume"><span class="play-tri"></span></button>
+      <div class="row">
+        <button class="jelly ghost" id="btnPauseHome"><svg viewBox="0 0 24 24" width="28" height="28" fill="#17498f"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></svg></button>
+        <button class="jelly ghost" id="btnPauseSound"><svg viewBox="0 0 24 24" width="28" height="28" fill="#17498f"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on-only" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#17498f" stroke-width="2" fill="none" stroke-linecap="round"/><path class="off-only" d="M16 9l5 6m0-6l-5 6" stroke="#17498f" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section id="results" class="screen modal" hidden>
+    <div class="modal-body">
+      <div class="card">
+        <div id="resBest" class="newbest" hidden>NEW BEST</div>
+        <div class="res-size" id="resSize">0 m</div>
+        <div class="res-stars" id="resStars"></div>
+        <div class="pill res-coins"><span class="coin"></span><span id="resCoins">+0</span></div>
+      </div>
+      <div class="row">
+        <button class="jelly ghost" id="btnResHome" aria-label="Home"><svg viewBox="0 0 24 24" width="30" height="30" fill="#17498f"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></svg></button>
+        <button class="jelly goo big" id="btnAgain"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4" stroke-linejoin="round"/></svg>PLAY</button>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
