@@ -9,6 +9,62 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
+## Round 3b (2026-12-19): a full city, placed the way it would really be
+
+"Done" stated first: streets with cars parked in marked bays; the start park, gardens, shops, parks, plazas and the
+shore filled with scenes in place of random scatter; a few building sites; loading and frame costs measured before
+and after; bot pacing re-checked; no errors at both sizes.
+
+### What's in
+- **Scenes** (new `src/04d-scenes.js`; 30 new props in `src/03c-scene-props.js`). A scene is a group placed
+  together: a café terrace (tables in rows, a chair either side, cups on the tables), a picnic (blanket, basket,
+  people round it), a market stall (crates and pallets behind, a seller, people browsing), a playground (sandbox,
+  slide, swings, seesaw, parents' benches, children), a pigeon feeder on a bench, a food truck and its queue.
+- **Parking**: the road is re-striped (lanes at 1.2 and 3.0 m from the middle, cyclists at 3.85, a parking line at
+  4.1 and a tick every 6.2 m). Cars park in the bays facing the way that side's traffic goes; none near corners,
+  driveways, hydrants or bus stops.
+- **Houses**: each lot has a path and a drive (part of the house), a car in the drive, a fence or low hedge with
+  gaps for both, flowers under the window, a shed and trees at the back, a trampoline, a table and chairs under an
+  umbrella, or a sandbox; bins out at the kerb or by the house; a mailbox at the gate.
+- **Shops**: each shop puts something out on its pavement (a café terrace, a grocer's crates, a florist's beds,
+  bikes, a news box, an extinguisher by the door). Behind them, a service yard: dumpsters at the back walls, stacked
+  pallets, a delivery, staff cars in a row. Bus stops have people waiting with their cases.
+- **Offices and towers**: planters in rows with benches between, a food truck with a queue, bike racks; taxis at the
+  kerb. **Flats**: a playground in the courtyard, trees round it, the residents' cars in a row.
+- **Parks**: benches beside the paths facing them (bins by some), flower beds round the ring, a playground in one
+  quarter, picnics in another, groves in the rest, nothing on the paths; dog walkers. **Landmark plazas**: an
+  avenue of trees round the edge, benches facing the landmark.
+- **Building sites** (about 6% of shop and office blocks): hoardings, a crane, a frame going up, containers (one
+  stacked), a digger, pallets, cones at the gate, workers.
+- **The beach**: twelve busy stretches round the island (two rows of umbrellas with towels and people, a lifeguard
+  tower, an ice cream cart, boats moored off), quiet sand between. People can walk on the sand now (movers stopped
+  at island distance 0.96 before; 0.995 now).
+- **The start park**: the goo starts at the edge of a café terrace, an ice cream cart and a row of picnics beside
+  it, a market round the east of the plaza, benches round the fountain (one with a pigeon feeder), vendors with their
+  crates on the ring path, a playground on the west lawn, picnics on the lawns, a stretch of path being mended,
+  teenagers with skateboards, a bus stop with travellers. Trees keep off the paths and the scenes.
+- **Small things come from the scenes**: the lazy small-things pass (`genTiny`) now makes the cups on the tables,
+  the things on the blankets and towels, litter round the bins, toys in the gardens, baskets at the grocer's and so
+  on, plus a little litter along the kerbs; the random scatter of cans, cones and extinguishers is gone.
+- **Things standing on things** (cups on tables, crates on pallets, a container on a container) tumble to the
+  ground when the one under them is eaten or pulled (07-game.js `leaveWorld`).
+
+### Verified
+- Screenshots of the start (two sizes), houses (front and back gardens), flats, shops (front and yard), a park, a
+  building site, a beach stretch: scenes read as placed, not scattered.
+- Things on a table fall to the ground and go back in the world when the table is grabbed (scratch test).
+- Pacing (`bot.mjs` 180 s): seed 100 stars at 51/98/120 s (before 67/106/141), seed 103 at 64/114/134 (before
+  68/106/126). Near the start: 112 things a new goo can eat within 10 m (149 before).
+- `phases.mjs` 1100x720 (seed 101) and 844x390 (seed 102), smoke: no errors. Game logic 1.4-6.5 ms a frame (was
+  1.1-4), highest at about 90 m wide.
+- Cost: 63k things in the city (34k before); making the city 153 ms (newRound 194 ms, was 140-170). Collecting
+  what to draw (`cull.mjs`, warm): about the same up to 30 m, +10-25% beyond (start at 100 m: 3.9 ms, was 3.2).
+  Drawn instances at 100 m: 38k (26k before), mostly parked cars.
+
+### Not verified
+- Frame rate on a real GPU with the extra instances (the next step is cheaper distant meshes for the commonest
+  props, which should more than pay for them).
+
 ## Round 3a (2026-12-19): the magnet and the steering
 
 "Done" stated first: things visibly travel in from an outer zone with a strand on the leap; a full-speed reversal

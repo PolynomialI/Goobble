@@ -240,7 +240,14 @@ function tugMovers(dt) {
     leanToward(it.q, it.q, dx, dz, (0.1 + 0.35 * p) + 0.05 * Math.sin(GOO.t * 31 + it.id) * (0.3 + p));
   }
 }
-function leaveWorld(it) { if (it.gk >= 0) WORLD.grids[it.def.band].remove(it); }
+function leaveWorld(it) {
+  if (it.gk >= 0) WORLD.grids[it.def.band].remove(it);
+  // whatever stood on it (a cup on a table, a crate on a pallet) tumbles off
+  if (it.kids) {
+    for (const k of it.kids) if (k.st === ST.idle && k.gk >= 0) { leaveWorld(k); k.st = ST.fly; k.vel = [rand(-0.6, 0.6), rand(0.3, 1.2), rand(-0.6, 0.6)]; G.debris.push(k); }
+    it.kids = null;
+  }
+}
 // small things go straight in: a little growth and a fleck
 function swallow(it) {
   leaveWorld(it);

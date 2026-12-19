@@ -28,7 +28,8 @@ function loopPos(it, mv) {
 
 // ---------- roads and traffic ----------
 // lanes: two each way, right-hand traffic, at these distances from the road's centre line
-const LANES = [1.6, 4.4], BIKE_LANE = 5.4;
+// (from the road's centre line: two lanes each way, then the cyclists, then the parking bays at the curb)
+const LANES = [1.2, 3.0], BIKE_LANE = 3.85, PARK_OFF = 5.05, BAY = 6.2;
 function roadSegments(ax, c) {
   // the stretch of a road line inside the island, minus the merged blocks it would cross
   const { X0, Z0, P, NX, NZ, ROAD } = CITY, lo = ax === 0 ? X0 - 60 : Z0 - 60, hi = ax === 0 ? X0 + NX * P + 60 : Z0 + NZ * P + 60;
@@ -140,7 +141,7 @@ function updateMovers(dt, ball) {
         const step = Math.min(el, sp * dt);
         it.x += ex / el * step; it.z += ez / el * step;
         // (out of the sea, and not through buildings)
-        if (islandD(it.x, it.z) > 0.96) { it.x -= ex / el * step * 2; it.z -= ez / el * step * 2; mv.flee = 0; }
+        if (islandD(it.x, it.z) > 0.995) { it.x -= ex / el * step * 2; it.z -= ez / el * step * 2; mv.flee = 0; }
         pushOutOfBuildings(it);
         it.yaw = angleTo(it.yaw, Math.atan2(ex, ez), 10 * dt);
         moved = sp;

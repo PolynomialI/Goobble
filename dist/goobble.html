@@ -1193,6 +1193,227 @@ prop('lm_wheel', { s: 92, e: 46, band: 2, landmark: true, col: { hx: 18, hz: 8, 
   }
 } });
 
+// ---- 03c-scene-props.js ----
+// ============================================================
+// Props for the city's scenes: café terraces, picnics, markets, playgrounds, gardens, service yards, building
+// sites, the beach. Same rules as 03-props.js: built at the origin standing on y = 0, the front facing +z;
+// color slot 1 takes a bright colour from the palette by the item's seed (5 a light wall colour, 6 an earthy one).
+// ============================================================
+
+// ---------- café, picnic, market: small things (band 0) ----------
+prop('chair', { s: 0.95, e: 0.6, band: 0, col: { hx: 0.22, hz: 0.22, h: 0.85 }, snd: 'clank', build(m) {
+  m.color('#3a3f4c');
+  for (const [x, z] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) m.boxB(x, 0, z, 0.035, 0.45, 0.035);
+  m.boxB(-0.18, 0.45, -0.19, 0.035, 0.42, 0.035).boxB(0.18, 0.45, -0.19, 0.035, 0.42, 0.035);
+  m.color(WHITE, 1).boxB(0, 0.45, 0, 0.44, 0.05, 0.42).boxB(0, 0.62, -0.2, 0.42, 0.2, 0.04);
+} });
+prop('table', { s: 1.0, e: 0.7, band: 0, col: { r: 0.4, h: 0.75 }, snd: 'clank', build(m) {
+  m.color('#3a3f4c').cyl(0, 0, 0, 0.24, 0.2, 0.04, 8, true).cyl(0, 0.04, 0, 0.035, 0.035, 0.66, 6, false);
+  m.color('#f4f1ea').cyl(0, 0.7, 0, 0.4, 0.4, 0.04, 12, true);
+  m.color('#d8d2c4').cyl(0, 0.68, 0, 0.4, 0.4, 0.02, 12, false);
+} });
+prop('blanket', { s: 1.1, e: 0.5, band: 0, col: { hx: 0.9, hz: 0.7, h: 0.04 }, snd: 'flap', build(m) {
+  // a checked picnic blanket, a little rumpled at one corner
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 5; k++) {
+    m.color((i + k) % 2 ? '#fbf6ec' : WHITE, (i + k) % 2 ? 0 : 1).boxB(-0.75 + i * 0.3, (i === 5 && k === 0) ? 0.02 : 0, -0.56 + k * 0.28, 0.3, 0.025, 0.28);
+  }
+} });
+prop('basket', { s: 0.45, e: 0.3, band: 0, col: { hx: 0.2, hz: 0.14, h: 0.32 }, snd: 'crunch', build(m) {
+  m.color('#c99a5a').boxB(0, 0, 0, 0.4, 0.2, 0.28);
+  m.color('#a87a3e').boxB(0, 0.2, 0, 0.42, 0.03, 0.3);
+  m.color('#ff4d5a').boxB(0, 0.21, 0, 0.36, 0.02, 0.24);
+  m.color('#a87a3e').boxB(-0.17, 0.2, 0, 0.025, 0.12, 0.025).boxB(0.17, 0.2, 0, 0.025, 0.12, 0.025).boxB(0, 0.31, 0, 0.36, 0.025, 0.025);
+} });
+prop('bucket', { s: 0.3, e: 0.2, band: 0, col: { r: 0.1, h: 0.2 }, snd: 'tink', build(m) {
+  m.color(WHITE, 1).cyl(0, 0, 0, 0.08, 0.1, 0.17, 8, false).color('#f4f1ea').cyl(0, 0, 0, 0.078, 0.078, 0.01, 8, true);
+  m.color('#3a3f4c').push().translate(0, 0.17, 0).rotZ(0.3).boxB(0, 0, 0, 0.18, 0.012, 0.012).pop();
+} });
+prop('aboard', { s: 1.0, e: 0.55, band: 0, col: { hx: 0.3, hz: 0.3, h: 0.95 }, snd: 'clank', build(m) {
+  // a café's chalk board, standing open on the pavement
+  for (const s of [1, -1]) {
+    m.push().translate(0, 0, s * 0.02).rotX(s * 0.2);
+    m.color(WHITE, 1).boxB(0, 0, s * 0.02, 0.56, 0.92, 0.04);
+    m.color('#2a2f2c').boxB(0, 0.1, s * 0.045, 0.46, 0.66, 0.01);
+    m.color('#f4f1ea').boxB(0, 0.56, s * 0.05, 0.3, 0.04, 0.005).boxB(0.02, 0.44, s * 0.05, 0.34, 0.03, 0.005).boxB(-0.04, 0.34, s * 0.05, 0.26, 0.03, 0.005);
+    m.pop();
+  }
+} });
+prop('pallet', { s: 1.2, e: 0.7, band: 0, col: { hx: 0.6, hz: 0.5, h: 0.15 }, snd: 'crunch', build(m) {
+  m.color('#b88a52');
+  for (const z of [-0.42, 0, 0.42]) m.boxB(0, 0, z, 1.2, 0.09, 0.12);
+  m.color('#c99a5e');
+  for (let i = 0; i < 6; i++) m.boxB(-0.5 + i * 0.2, 0.09, 0, 0.15, 0.03, 1.0);
+} });
+prop('newsbox', { s: 1.1, e: 0.7, band: 0, col: { hx: 0.25, hz: 0.22, h: 1.05 }, snd: 'clank', build(m) {
+  m.color('#3a3f4c').boxB(-0.15, 0, 0, 0.04, 0.35, 0.04).boxB(0.15, 0, 0, 0.04, 0.35, 0.04);
+  m.color(WHITE, 1).boxB(0, 0.35, 0, 0.48, 0.66, 0.42);
+  m.color('#cfe6f4').boxB(0, 0.6, 0.212, 0.36, 0.3, 0.01);
+  m.color('#f4f1ea').boxB(0, 0.62, 0.205, 0.3, 0.22, 0.01);
+} });
+prop('flowers', { s: 0.9, e: 0.6, band: 0, col: { hx: 0.8, hz: 0.35, h: 0.45 }, snd: 'crunch', build(m) {
+  // a bed of flowers in a low timber edge
+  m.color('#9a6a3e').boxB(0, 0, 0, 1.6, 0.14, 0.7);
+  m.color('#6a4a2e').boxB(0, 0.02, 0, 1.5, 0.13, 0.6);
+  m.mat = MAT.leaves; m.color('#3fa850');
+  for (let i = 0; i < 6; i++) m.ball(-0.62 + i * 0.25, 0.22, (i % 2 ? 0.1 : -0.12), 0.14, 0, 0.8);
+  m.mat = 0;
+  const cols = ['#ff4d5a', '#ffc21f', '#ff6cc4', '#f4f1ea', '#9a6cff', '#ff8f1f'];
+  for (let i = 0; i < 12; i++) m.color(cols[i % cols.length]).ball(-0.68 + i * 0.125, 0.34 + (i % 3) * 0.03, ((i * 37) % 5 - 2) * 0.07, 0.05, 0);
+} });
+prop('towel', { s: 1.0, e: 0.4, band: 0, col: { hx: 0.45, hz: 0.9, h: 0.03 }, snd: 'flap', build(m) {
+  for (let i = 0; i < 6; i++) m.color(i % 2 ? '#fbf6ec' : WHITE, i % 2 ? 0 : 1).boxB(0, 0, -0.75 + i * 0.3, 0.9, 0.02, 0.3);
+} });
+
+// ---------- bigger street and park things (band 1) ----------
+prop('icecream', { s: 2.3, e: 1.6, band: 1, col: { hx: 0.9, hz: 0.5, h: 2.3 }, snd: 'boop', build(m) {
+  m.color('#f4f1ea').boxB(0, 0.3, 0, 1.5, 0.75, 0.8);
+  m.color('#ff9ac4').boxB(0, 0.35, 0.405, 1.4, 0.5, 0.01);
+  m.color('#3a3f4c').cylX(-0.5, 0.2, 0, 0.2, 0.9, 10).cylX(0.5, 0.2, 0, 0.2, 0.9, 10).boxB(0.95, 0.75, 0, 0.5, 0.04, 0.04);
+  m.color('#e8e2d6').cyl(0, 1.05, 0, 0.03, 0.03, 1.05, 5, false);
+  for (let i = 0; i < 8; i++) { m.color(i % 2 ? '#ffffff' : '#ff9ac4'); const a0 = i / 8 * TAU, a1 = (i + 1) / 8 * TAU; m.tri([0, 2.25, 0], [Math.cos(a1) * 1.0, 1.85, Math.sin(a1) * 1.0], [Math.cos(a0) * 1.0, 1.85, Math.sin(a0) * 1.0]); }
+  m.color('#ffc21f').cyl(-0.4, 1.05, 0.1, 0.06, 0.0, 0.18, 6, false).color('#ff6cc4').ball(-0.4, 1.25, 0.1, 0.08, 0);
+} });
+prop('stall', { s: 3.4, e: 2.4, band: 1, col: { hx: 1.6, hz: 1.1, h: 2.7 }, snd: 'crunch', build(m) {
+  // a market stall: a counter of produce in crates under a striped awning
+  m.color('#c98a4b').boxB(0, 0, 0.3, 3.0, 0.85, 1.0);
+  m.color('#a8733a').boxB(0, 0.85, 0.3, 3.1, 0.06, 1.1);
+  const prod = ['#ff4d5a', '#ffc21f', '#3fbf6a', '#ff8f1f', '#9a6cff', '#7fd04a'];
+  for (let i = 0; i < 5; i++) {
+    m.color('#d8b07a').boxB(-1.2 + i * 0.6, 0.91, 0.3, 0.52, 0.16, 0.8);
+    m.color(prod[i]);
+    for (let k = 0; k < 6; k++) m.ball(-1.36 + i * 0.6 + (k % 3) * 0.16, 1.08, 0.08 + Math.floor(k / 3) * 0.3 + (k % 2) * 0.08, 0.085, 0);
+  }
+  m.color('#3a4252');
+  for (const x of [-1.5, 1.5]) m.boxB(x, 0, -0.35, 0.07, 2.5, 0.07).boxB(x, 0, 0.85, 0.07, 2.25, 0.07);
+  for (let i = 0; i < 7; i++) { m.color(i % 2 ? '#ffffff' : WHITE, i % 2 ? 0 : 1); m.push().translate(-1.55 + i * 0.443 + 0.221, 2.42, 0.2).rotX(0.22).boxB(0, 0, 0, 0.443, 0.06, 1.6).pop(); }
+} });
+prop('slide', { s: 3.2, e: 2.0, band: 1, col: { hx: 0.5, hz: 1.7, h: 2.3 }, snd: 'clank', build(m) {
+  m.color('#3a4252');
+  for (const x of [-0.35, 0.35]) for (const z of [-1.0, -0.3]) m.boxB(x, 0, z, 0.06, 1.55, 0.06);
+  m.color('#ffc21f').boxB(0, 1.5, -0.65, 0.82, 0.08, 0.82);
+  for (const x of [-0.38, 0.38]) m.boxB(x, 1.58, -0.65, 0.05, 0.6, 0.8);
+  m.color('#3a4252');
+  for (let i = 0; i < 5; i++) m.boxB(0, 0.28 + i * 0.28, -1.12, 0.6, 0.04, 0.06);
+  m.color(WHITE, 1).push().translate(0, 1.5, -0.25).rotX(0.62).boxB(0, 0, 0.9, 0.62, 0.05, 1.9).boxB(-0.31, 0, 0.9, 0.05, 0.16, 1.9).boxB(0.31, 0, 0.9, 0.05, 0.16, 1.9).pop();
+} });
+prop('swing', { s: 3.4, e: 2.0, band: 1, col: { hx: 1.6, hz: 0.8, h: 2.4 }, snd: 'clank', build(m) {
+  m.color('#ff4d5a');
+  for (const x of [-1.5, 1.5]) { m.push().translate(x, 0, 0).rotX(0.32).boxB(0, 0, 0, 0.08, 2.4, 0.08).pop().push().translate(x, 0, 0).rotX(-0.32).boxB(0, 0, 0, 0.08, 2.4, 0.08).pop(); }
+  m.boxB(0, 2.24, 0, 3.1, 0.09, 0.09);
+  for (const x of [-0.65, 0.65]) {
+    m.color('#8a8f99').boxB(x - 0.2, 0.5, 0, 0.02, 1.74, 0.02).boxB(x + 0.2, 0.5, 0, 0.02, 1.74, 0.02);
+    m.color(WHITE, 1).boxB(x, 0.45, 0, 0.5, 0.05, 0.22);
+  }
+} });
+prop('sandbox', { s: 2.6, e: 1.2, band: 1, col: { hx: 1.3, hz: 1.3, h: 0.3 }, snd: 'crunch', build(m) {
+  m.color('#e8d29a').boxB(0, 0, 0, 2.5, 0.2, 2.5);
+  m.color('#c98a4b').boxB(0, 0, 1.2, 2.6, 0.3, 0.12).boxB(0, 0, -1.2, 2.6, 0.3, 0.12).boxB(1.2, 0, 0, 0.12, 0.3, 2.4).boxB(-1.2, 0, 0, 0.12, 0.3, 2.4);
+  m.color('#dcc488').ball(0.4, 0.15, -0.3, 0.35, 1, 0.4).ball(-0.5, 0.15, 0.4, 0.28, 1, 0.45);
+} });
+prop('seesaw', { s: 3.0, e: 1.4, band: 1, col: { hx: 0.2, hz: 1.5, h: 0.9 }, snd: 'clank', build(m) {
+  m.color('#3a4252').taper(0, 0, 0, 0.3, 0.4, 0.12, 0.2, 0.42, true, false);
+  m.color(WHITE, 1).push().translate(0, 0.45, 0).rotX(0.18).boxB(0, 0, 0, 0.3, 0.06, 2.9).pop();
+  m.color('#3a4252').push().translate(0, 0.45, 0).rotX(0.18).boxB(0, 0.06, 1.25, 0.32, 0.25, 0.04).boxB(0, 0.06, -1.25, 0.32, 0.25, 0.04).pop();
+} });
+prop('fence', { s: 1.6, e: 0.7, band: 1, col: { hx: 1.5, hz: 0.06, h: 0.95 }, snd: 'crunch', build(m) {
+  // three metres of white picket fence
+  m.color('#f4f1ea');
+  m.boxB(-1.46, 0, 0, 0.08, 0.95, 0.08).boxB(1.46, 0, 0, 0.08, 0.95, 0.08);
+  m.boxB(0, 0.25, -0.04, 3.0, 0.07, 0.03).boxB(0, 0.62, -0.04, 3.0, 0.07, 0.03);
+  for (let i = 0; i < 12; i++) { const x = -1.33 + i * 0.242; m.boxB(x, 0.05, 0, 0.09, 0.78, 0.025); m.push().translate(x, 0.83, 0).rotZ(Math.PI / 4).box(0, 0, 0, 0.064, 0.064, 0.025).pop(); }
+} });
+prop('hedge', { s: 2.0, e: 1.2, band: 1, col: { hx: 1.5, hz: 0.4, h: 1.15 }, snd: 'crunch', build(m) {
+  m.mat = MAT.leaves;
+  m.color('#3a9a4e').boxB(0, 0, 0, 3.0, 1.05, 0.8);
+  m.color('#45ad58').box(-0.7, 1.05, 0, 1.2, 0.18, 0.7).box(0.6, 1.06, 0.05, 1.4, 0.16, 0.66);
+  m.mat = 0;
+} });
+prop('shed', { s: 3.0, e: 2.0, band: 1, col: { hx: 1.25, hz: 1.0, h: 2.5 }, snd: 'crunch', build(m) {
+  m.color(WHITE, 5).boxB(0, 0, 0, 2.4, 1.9, 1.9);
+  m.color('#5a4636').gable(0, 1.9, 0, 2.6, 2.1, 0.6);
+  m.color('#8a5a36').boxB(0.4, 0, 0.955, 0.8, 1.6, 0.03);
+  m.color('#cfe6f4').boxB(-0.6, 0.95, 0.955, 0.5, 0.45, 0.02);
+  for (let i = 0; i < 5; i++) m.color('#a89a88').boxB(0, 0.35 * i + 0.1, -0.96, 2.4, 0.015, 0.01);
+} });
+prop('trampoline', { s: 3.2, e: 1.6, band: 1, col: { r: 1.6, h: 0.9 }, snd: 'boop', build(m) {
+  m.color('#3a4252');
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; m.boxB(Math.cos(a) * 1.45, 0, Math.sin(a) * 1.45, 0.06, 0.75, 0.06); }
+  m.color(WHITE, 1).cyl(0, 0.72, 0, 1.6, 1.6, 0.08, 16, false);
+  m.color('#22252e').cyl(0, 0.74, 0, 1.4, 1.4, 0.02, 16, true);
+} });
+prop('hoop', { s: 3.6, e: 1.6, band: 1, col: { r: 0.3, h: 3.5 }, snd: 'clank', build(m) {
+  m.color('#3a4252').cyl(0, 0, 0, 0.1, 0.08, 3.05, 6, true).boxB(0, 2.9, 0.25, 0.08, 0.08, 0.5);
+  m.color('#f4f1ea').boxB(0, 2.75, 0.5, 1.4, 0.9, 0.05);
+  m.color('#ff4d5a').boxB(0, 2.95, 0.53, 0.5, 0.4, 0.01);
+  m.color('#ff8f1f').cyl(0, 3.05, 0.78, 0.24, 0.24, 0.03, 10, false);
+} });
+prop('planter', { s: 1.8, e: 1.1, band: 1, col: { hx: 0.9, hz: 0.5, h: 1.1 }, snd: 'crumble', build(m) {
+  m.color('#bfc2c6').boxB(0, 0, 0, 1.8, 0.55, 0.9);
+  m.color('#5a4030').boxB(0, 0.5, 0, 1.66, 0.04, 0.76);
+  m.mat = MAT.leaves; m.color('#3fa850').ball(-0.4, 0.72, 0, 0.36, 1, 0.8).ball(0.35, 0.74, 0.05, 0.4, 1, 0.8); m.mat = 0;
+} });
+prop('dumpster', { s: 2.3, e: 1.6, band: 1, col: { hx: 1.0, hz: 0.6, h: 1.35 }, snd: 'clank', build(m) {
+  m.color(WHITE, 6).taper(0, 0.15, 0, 1.8, 1.0, 1.95, 1.15, 1.05, false, true);
+  m.color('#2a2d36').push().translate(0, 1.2, -0.55).rotX(-0.12).boxB(0, 0, 0.55, 1.98, 0.06, 1.15).pop();
+  m.color('#22252e').cylX(-0.7, 0.08, 0.35, 0.08, 0.1, 6).cylX(0.7, 0.08, 0.35, 0.08, 0.1, 6).cylX(-0.7, 0.08, -0.35, 0.08, 0.1, 6).cylX(0.7, 0.08, -0.35, 0.08, 0.1, 6);
+} });
+prop('foodtruck', { s: 6.0, e: 4.0, band: 1, col: { hx: 1.1, hz: 3.0, h: 2.9 }, snd: 'honk', build(m) {
+  m.mat = MAT.shiny; m.color(WHITE, 1).boxB(0, 0.35, -0.4, 2.1, 2.3, 4.4); m.boxB(0, 0.35, 2.25, 2.0, 1.2, 1.3);
+  m.mat = 0; m.color('#24324a').boxB(0, 1.15, 2.85, 1.8, 0.5, 0.05);
+  // the serving hatch on the right side, its awning propped up, the menu
+  m.color('#3a3f4c').boxB(1.06, 1.1, -0.5, 0.02, 1.0, 2.6);
+  m.color('#f4f1ea').push().translate(1.06, 2.15, -0.5).rotZ(-0.9).boxB(0, 0, 0, 0.05, 0.9, 2.7).pop();
+  m.color('#f4f1ea').boxB(1.25, 1.05, -0.5, 0.4, 0.05, 2.6);
+  m.color('#ffc21f').boxB(1.065, 2.0, 0.9, 0.01, 0.5, 0.9);
+  m.color('#22252e').cylX(-0.95, 0.35, 1.8, 0.35, 0.22, 10).cylX(0.95, 0.35, 1.8, 0.35, 0.22, 10).cylX(-0.95, 0.35, -1.7, 0.35, 0.22, 10).cylX(0.95, 0.35, -1.7, 0.35, 0.22, 10);
+} });
+
+// ---------- the building site ----------
+prop('container', { s: 6.2, e: 4.2, band: 1, col: { hx: 3.05, hz: 1.22, h: 2.6 }, snd: 'clank', build(m) {
+  m.color(WHITE, 6).boxB(0, 0, 0, 6.1, 2.6, 2.44);
+  for (let i = 0; i < 15; i++) m.boxB(-2.8 + i * 0.4, 0.08, 0, 0.12, 2.44, 2.5);
+  m.color('#3a3f4c').boxB(3.06, 0.1, 0, 0.04, 2.4, 2.3);
+} });
+prop('digger', { s: 6.0, e: 4.0, band: 1, col: { hx: 1.4, hz: 2.4, h: 3.0 }, snd: 'honk', build(m) {
+  m.color('#2a2d36').boxB(-0.95, 0, 0, 0.55, 0.7, 3.4).boxB(0.95, 0, 0, 0.55, 0.7, 3.4);
+  m.color('#3a3f4c').cyl(0, 0.7, 0, 0.6, 0.6, 0.25, 10, true);
+  m.color('#ffc21f').boxB(0, 0.95, -0.4, 2.3, 0.9, 2.4).boxB(-0.45, 1.85, 0.1, 1.2, 1.25, 1.2);
+  m.color('#24324a').boxB(-0.45, 2.15, 0.71, 1.1, 0.8, 0.02).boxB(0.16, 2.15, 0.1, 0.02, 0.8, 1.1);
+  m.color('#ffc21f').push().translate(0.55, 1.5, 0.8).rotX(-0.75).boxB(0, 0, 0, 0.35, 2.6, 0.4).pop();
+  m.push().translate(0.55, 3.35, 2.45).rotX(-2.3).boxB(0, 0, 0, 0.3, 2.0, 0.32).pop();
+  m.color('#3a3f4c').push().translate(0.55, 2.05, 3.8).rotX(0.4).boxB(0, -0.5, 0, 0.9, 0.6, 0.5).pop();
+} });
+prop('crane', { s: 34, e: 18, band: 2, col: { hx: 1.4, hz: 1.4, h: 44 }, snd: 'clank', build(m) {
+  // a tower crane: a lattice mast, the jib and its counterweight, the cab
+  const H = 38, Y = '#ffc21f';
+  m.color('#9a9ea6').boxB(0, 0, 0, 3.2, 0.8, 3.2);
+  m.color(Y);
+  for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) m.boxB(x, 0.8, z, 0.18, H, 0.18);
+  for (let y = 2.5; y < H; y += 2.6) { m.boxB(0, y, -0.8, 1.6, 0.1, 0.1).boxB(0, y, 0.8, 1.6, 0.1, 0.1).boxB(-0.8, y, 0, 0.1, 0.1, 1.6).boxB(0.8, y, 0, 0.1, 0.1, 1.6); }
+  m.boxB(0, H + 0.8, 4, 1.2, 1.0, 30).boxB(0, H + 1.8, 0, 0.3, 4.5, 0.3);
+  m.color('#9a9ea6').boxB(0, H, -10, 2.0, 1.8, 3);
+  m.color(Y).boxB(0.9, H - 1.6, 0.6, 1.4, 1.6, 1.6);
+  m.color('#24324a').boxB(0.9, H - 1.2, 1.41, 1.2, 0.9, 0.02);
+  m.color('#3a3f4c').boxB(0, H - 7, 14, 0.05, 7.8, 0.05).boxB(0, H - 7.6, 14, 0.8, 0.6, 0.8);
+} });
+
+// ---------- the beach ----------
+prop('lifeguard', { s: 4.0, e: 2.4, band: 1, col: { hx: 1.0, hz: 1.0, h: 3.6 }, snd: 'crunch', build(m) {
+  m.color('#f4f1ea');
+  for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) m.boxB(x, 0, z, 0.12, 1.8, 0.12);
+  m.color('#c98a4b').boxB(0, 1.8, 0, 2.0, 0.12, 2.0);
+  m.color('#ff4d5a').boxB(0, 1.92, -0.3, 1.6, 1.2, 1.2);
+  m.color('#f4f1ea').boxB(0, 2.2, 0.31, 1.0, 0.5, 0.02).boxB(0, 3.1, -0.3, 1.9, 0.12, 1.6);
+  m.color('#c98a4b'); for (let i = 0; i < 6; i++) m.boxB(0, 0.25 + i * 0.28, 1.25 + i * 0.08, 0.7, 0.05, 0.14);
+} });
+prop('boat', { s: 5.0, e: 3.0, band: 1, col: { hx: 1.0, hz: 2.5, h: 1.8 }, snd: 'splash', build(m) {
+  m.mat = MAT.shiny; m.color(WHITE, 1).taper(0, -0.3, 0, 1.0, 3.6, 1.9, 4.6, 0.9, false, true);
+  m.color('#f4f1ea').taper(0, 0.6, 0.1, 1.86, 4.5, 1.9, 4.6, 0.12, true, false); m.mat = 0;
+  m.color('#f4f1ea').boxB(0, 0.72, -0.5, 1.3, 0.8, 1.5);
+  m.color('#24324a').boxB(0, 1.12, 0.26, 1.2, 0.32, 0.02);
+  m.color('#c98a4b').boxB(0, 0.72, 1.3, 1.5, 0.04, 1.4);
+} });
+
 // ---- 04-world.js ----
 // ============================================================
 // The world's things: items, their spatial grids, their draw records
@@ -1369,6 +1590,7 @@ function genCity(seed = 1) {
   for (const b of CITY.blocks) {
     const rng = RNG(seed * 131 + b.i * 977 + b.j * 31);
     if (b.type === BT.house) { if (b.apt) genFlats(b, rng); else genHouses(b, rng); }
+    else if ((b.type === BT.shop || b.type === BT.office) && hash2(b.i * 13 + 5, b.j * 17 + 3) < 0.06) buildingSite(b, rng);
     else if (b.type === BT.shop) genShops(b, rng);
     else if (b.type === BT.office) genOffices(b, rng);
     else if (b.type === BT.tower) genTowers(b, rng);
@@ -1379,9 +1601,10 @@ function genCity(seed = 1) {
     const r = mergedRect(L.i, L.j, L.i + L.w - 1, L.j + L.w - 1), cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     const it = addStatic(mkItem(PROPS[L.def], cx, cz, 0, 1));
     it.landmark = true;
-    if (L.def !== 'lm_wheel') genPlaza(r, RNG(seed + L.i * 7 + L.j), it);
+    if (L.def !== 'lm_wheel') genPlaza(r, RNG(seed + L.i * 7 + L.j), it, L);
   }
   genStartPark(sp, RNG(seed * 3 + 5));
+  genBeach(RNG(seed * 11 + 7));
   genTraffic(RNG(seed * 5 + 3));
 }
 
@@ -1411,36 +1634,42 @@ function genHouses(b, rng) {
   const { SIDE } = CITY, x0 = b.x0 + SIDE, x1 = b.x1 - SIDE, z0 = b.z0 + SIDE, z1 = b.z1 - SIDE, W = x1 - x0, D = z1 - z0;
   const lots = 4, lw = W / lots;
   for (let row = 0; row < 2; row++) for (let k = 0; k < lots; k++) {
-    const lx = x0 + lw * (k + 0.5), north = row === 0, yaw = north ? Math.PI : 0, front = north ? z0 : z1, dir = north ? 1 : -1;
-    if (rng.chance(0.08)) { for (let t = 0; t < 3; t++) scatter(pick(['tree', 'tree2', 'pine']), lx + rng.r(-5, 5), front + dir * rng.r(6, 26), rng, { sc: rng.r(0.8, 1.4) }); continue; }
-    const w = rng.r(7.5, 11), d = rng.r(7.5, 9.5), floors = rng.chance(0.6) ? 2 : 1, h = floors * 3 + 0.4, rh = rng.r(2.6, 3.8);
-    const hz = front + dir * (6 + d / 2), hx = lx + rng.r(-1, 1);
+    // the lot's frame: the middle of its front edge, +z out to the street (so the house faces the street)
+    const north = row === 0, yaw = north ? Math.PI : 0, cx = x0 + lw * (k + 0.5), cz = north ? z0 : z1;
+    if (rng.chance(0.06)) { for (let t = 0; t < 3; t++) placeL(rng.pick(['tree', 'tree2', 'pine']), cx, cz, yaw, rng.r(-5, 5), -rng.r(6, 26), 0, rng, { sc: rng.r(0.8, 1.4) }); continue; }
+    const w = rng.r(7.5, 9.5), d = rng.r(7.5, 9.5), floors = rng.chance(0.6) ? 2 : 1, h = floors * 3 + 0.4, rh = rng.r(2.6, 3.8);
+    // the house and its drive side by side, the pair in the middle of the lot
+    const side = rng.chance(0.5) ? 1 : -1, jx = -side * 1.65 + rng.r(-0.3, 0.3), drive = jx + side * (w / 2 + 1.9), door = jx - w * 0.2;
+    const [hx, hz] = toWorld(cx, cz, yaw, jx, -(6 + d / 2));
     const wall = rng.pick(HOUSE_WALL), roof = rng.pick(HOUSE_ROOF);
     const parts = [
       part('p_box', 0, 0, 0, w, h, d, wall, MAT.facade),
       part('p_gable', 0, h, 0, w + 0.7, rh, d + 0.8, roof),
       part('p_box', w * 0.27, h + rh * 0.35, -d * 0.18, 0.8, rh * 0.85, 0.8, '#a8604a'),
       part('p_box', -w * 0.2, 0, d / 2 + 0.02, 1.1, 2.2, 0.12, '#7a4a2e'),
+      // the path from the door and the drive, out to the pavement
+      part('p_box', -w * 0.2, 0, d / 2 + 3, 1.2, 0.03, 6, '#d8d2c4'),
+      part('p_box', side * (w / 2 + 1.9), 0, d / 2 + 3, 2.8, 0.03, 6, '#bcb8b0'),
     ];
     if (rng.chance(0.4)) parts.push(part('p_box', w * 0.25, 0, d / 2 + 0.9, 2.4, 0.25, 1.8, '#d8d2c4'));
-    building(hx, hz, yaw, parts, w + 0.7, d + 0.8, h + rh);
-    // the yard: a car in the drive, trees out back, bushes, a mailbox, bins
-    const side = rng.chance(0.5) ? 1 : -1;
-    if (rng.chance(0.65)) scatter(pick(['car', 'car', 'van', 'taxi']), hx + side * (w / 2 + 2.4), front + dir * rng.r(3.5, 5.5), rng, { yaw: north ? 0 : Math.PI, still: true });
-    else if (rng.chance(0.5)) scatter('bike', hx + side * (w / 2 + 1.6), front + dir * 4, rng, { yaw: rng.r(0, TAU) });
-    for (let t = 0, n = rng.i(1, 2); t < n; t++) scatter(pick(['tree', 'tree2', 'pine']), hx + rng.r(-lw / 2 + 2, lw / 2 - 2), front + dir * rng.r(6 + d + 3, D / 2 - 2), rng, { sc: rng.r(0.75, 1.3) });
-    for (let t = 0, n = rng.i(0, 2); t < n; t++) scatter('bush', hx + rng.r(-w / 2, w / 2), front + dir * rng.r(3.5, 5), rng, { sc: rng.r(0.7, 1.1) });
-    if (rng.chance(0.55)) scatter('mailbox', hx - side * (w / 2 - 0.5), front + dir * 0.9, rng, { yaw });
-    if (rng.chance(0.4)) scatter('bin', hx + side * (w / 2 + 0.8), front + dir * (6 + d * 0.8), rng);
-    if (rng.chance(0.25)) scatter(pick(['dog', 'cat']), hx + rng.r(-4, 4), front + dir * rng.r(3, 6), rng);
-    if (rng.chance(0.2)) scatter('umbrella', hx + rng.r(-3, 3), front + dir * (6 + d + 4), rng);
+    const house = building(hx, hz, yaw, parts, w + 0.7, d + 0.8, h + rh);
+    house.br = Math.max(house.br, Math.hypot(w / 2 + 3.5, d / 2 + 6));
+    // a car in the drive, nose to the house, or a bike by it; no parking across the drive at the kerb
+    if (rng.chance(0.65)) placeL(rng.pick(['car', 'car', 'van', 'taxi']), cx, cz, yaw, drive, -3.1, Math.PI, rng, { still: true });
+    else if (rng.chance(0.5)) placeL('bike', cx, cz, yaw, drive + side * 0.9, -4.5, 0, rng);
+    noPark(b, ...toWorld(cx, cz, yaw, drive, SIDE + 1), 4.4);
+    houseYard(b, { cx, cz, yaw, lw, depth: D / 2, w, d, jx, door, drive }, rng);
+    if (rng.chance(0.2)) placeL(rng.pick(['dog', 'cat']), cx, cz, yaw, rng.r(-4, 4), -rng.r(2, 5), rng.r(0, TAU), rng);
   }
   sidewalkLife(b, rng, { people: 5, lamps: 16, trees: 0 });
+  curbParking(b, [0, 2], 0.5, rng);
+  curbParking(b, [1, 3], 0.3, rng);
 }
-
 function genShops(b, rng) {
   const { SIDE } = CITY, x0 = b.x0 + SIDE, x1 = b.x1 - SIDE, z0 = b.z0 + SIDE, z1 = b.z1 - SIDE, W = x1 - x0;
-  // rows along the north and south edges, facing out, then one or two on the east and west sides
+  // rows along the north and south edges, facing out, then one or two on the east and west sides; each shop's
+  // pavement (1.75 m out from its window) gets what it puts out front
+  const deep = [0, 0, 0, 0];
   for (let row = 0; row < 2; row++) {
     const north = row === 0, yaw = north ? Math.PI : 0;
     let x = x0;
@@ -1448,6 +1677,8 @@ function genShops(b, rng) {
       const w = Math.min(x1 - x, rng.r(11, 20)), d = rng.r(13, 19), floors = rng.i(2, 6), h = floors * 3.4 + 1;
       const cz = north ? z0 + d / 2 : z1 - d / 2;
       shopBuilding(x + w / 2, cz, yaw, w - 0.4, d, h, rng);
+      if (w > 6) shopFront(b, x + w / 2, north ? z0 - 1.75 : z1 + 1.75, yaw, w - 0.4, rng);
+      deep[north ? 0 : 2] = Math.max(deep[north ? 0 : 2], d);
       x += w;
     }
   }
@@ -1456,12 +1687,13 @@ function genShops(b, rng) {
     if (len < 10) continue;
     const w = len, d = rng.r(11, 15), floors = rng.i(2, 5), h = floors * 3.4 + 1;
     shopBuilding(east ? x1 - d / 2 : x0 + d / 2, (gap0 + gap1) / 2, yaw, w - 0.5, d, h, rng);
+    shopFront(b, east ? x1 + 1.75 : x0 - 1.75, (gap0 + gap1) / 2, yaw, Math.min(w - 0.5, 12), rng);
+    deep[east ? 1 : 3] = d;
   }
-  // the yard inside: parked cars round a tree
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  for (let k = 0; k < rng.i(3, 7); k++) scatter(pick(['car', 'car', 'van', 'taxi']), cx + rng.r(-14, 14), cz + rng.r(-6, 6), rng, { yaw: rng.chance(0.5) ? Math.PI / 2 : -Math.PI / 2, still: true });
-  if (rng.chance(0.6)) scatter('truck', cx + rng.r(-8, 8), cz + rng.r(-3, 3), rng, { yaw: Math.PI / 2, still: true });
+  // the yard inside, behind the shops
+  serviceYard(b, x0 + deep[3] + 1, z0 + deep[0] + 1, x1 - deep[1] - 1, z1 - deep[2] - 1, rng);
   sidewalkLife(b, rng, { people: 13, lamps: 18, trees: 14, shop: true });
+  curbParking(b, [0, 1, 2, 3], 0.7, rng);
 }
 function shopBuilding(x, z, yaw, w, d, h, rng) {
   const wall = rng.pick(SHOP_WALL), awn = rng.pick(AWNING), parts = [part('p_box', 0, 0, 0, w, h, d, wall, MAT.facade)];
@@ -1490,8 +1722,9 @@ function genOffices(b, rng) {
     if (rng.chance(0.3)) parts.push(part('p_cone', 0, top + 3.5, 0, 0.8, rng.r(8, 16), 0.8, '#c8d0d8'));
     building(cx, cz, 0, parts, w, d, top + 3.5);
   }
-  plazaLife(b, rng, 6);
+  plazaScenes(b, rng, 3);
   sidewalkLife(b, rng, { people: 11, lamps: 20, trees: 16 });
+  curbParking(b, [0, 1, 2, 3], 0.35, rng, ['car', 'taxi', 'taxi', 'car', 'van']);
 }
 
 // blocks of flats: two to four slabs of five to nine floors round a green courtyard
@@ -1517,14 +1750,21 @@ function genFlats(b, rng) {
     parts.push(part('p_box', 0, 0, 0, w + 0.3, 3.4, d + 0.3, rng.pick(SHOP_WALL), MAT.facade));
     building(cx, cz, 0, parts, w + 0.6, d + 0.6, h + 3.2);
   }
-  // the courtyard: trees, benches, a playground of bits
+  // the courtyard: a playground in the middle, trees round it, the residents' cars in a row along an open side
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const yard = (def, n, k, o) => { for (let t = 0; t < n; t++) { const x = cx + rng.r(-W, W) * k, z = cz + rng.r(-D, D) * k; if (!blockedByBuilding(x, z, 2.5)) scatter(rng.pick(def), x, z, rng, o()); } };
-  yard(['tree', 'tree2', 'pine'], 7, 0.3, () => ({ sc: rng.r(0.8, 1.3) }));
-  yard(['bench'], 3, 0.25, () => ({}));
-  yard(['car', 'van', 'taxi', 'car'], 4, 0.35, () => ({ still: true }));
-  plazaLife(b, rng, 5);
+  if (!blockedByBuilding(cx, cz, 8)) playground(b, cx, cz, along ? 0 : Math.PI / 2, rng);
+  for (let t = 0; t < 9; t++) {
+    const x = cx + rng.r(-W, W) * 0.38, z = cz + rng.r(-D, D) * 0.38;
+    if (Math.abs(x - cx) < 9 && Math.abs(z - cz) < 9) continue;
+    if (!blockedByBuilding(x, z, 2.5)) scatter(rng.pick(['tree', 'tree2', 'pine']), x, z, rng, { sc: rng.r(0.8, 1.3) });
+  }
+  for (let t = -4; t <= 4; t++) {
+    const x = along ? x0 + 2.4 : cx + t * 2.6, z = along ? cz + t * 2.6 : z0 + 2.4;
+    if (rng.chance(0.65) && !blockedByBuilding(x, z, 2.4)) scatter(rng.pick(['car', 'van', 'taxi', 'car']), x, z, rng, { yaw: along ? Math.PI / 2 : 0, still: true });
+  }
+  for (const s of [-1, 1]) if (!blockedByBuilding(cx + s * 10, cz + s * 6, 1.5)) spot(b, 'bin', scatter('bin', cx + s * 10, cz + s * 6, rng));
   sidewalkLife(b, rng, { people: 8, lamps: 16, trees: 12 });
+  curbParking(b, [0, 1, 2, 3], 0.45, rng);
 }
 
 function genTowers(b, rng) {
@@ -1532,8 +1772,9 @@ function genTowers(b, rng) {
   const two = rng.chance(0.45);
   const spots = two ? (rng.chance(0.5) ? [[x0 + W * 0.27, (z0 + z1) / 2, W * 0.46], [x0 + W * 0.73, (z0 + z1) / 2, W * 0.46]] : [[(x0 + x1) / 2, z0 + D * 0.27, D * 0.46], [(x0 + x1) / 2, z0 + D * 0.73, D * 0.46]]) : [[(x0 + x1) / 2, (z0 + z1) / 2, Math.min(W, D) * 0.66]];
   for (const [cx, cz, room] of spots) tower(cx, cz, Math.min(room, rng.r(24, 40)), rng, two);
-  plazaLife(b, rng, 4);
+  plazaScenes(b, rng, 2);
   sidewalkLife(b, rng, { people: 10, lamps: 22, trees: 18 });
+  curbParking(b, [0, 1, 2, 3], 0.3, rng, ['taxi', 'taxi', 'car', 'car']);
 }
 function tower(cx, cz, w, rng, slim) {
   const floors = Math.round(rng.r(30, 58) * (slim ? 0.85 : 1)), fh = 3.8, H = floors * fh, glassCol = rng.pick(GLASS), parts = [];
@@ -1564,46 +1805,55 @@ function genPark(b, rng) {
     const it = addStatic(mkItem(PROPS[b.lm.def], cx, cz, 0, 1));
     it.landmark = true;
   }
-  for (let k = 0; k < rng.i(14, 22); k++) {
-    const a = rng.r(0, TAU), r = rng.r(R * 0.45, R);
-    scatter(pick(['tree', 'tree2', 'pine', 'tree']), cx + Math.cos(a) * r, cz + Math.sin(a) * r, rng, { sc: rng.r(0.8, 1.5) });
-  }
-  for (let k = 0; k < rng.i(4, 8); k++) { const a = rng.r(0, TAU), r = rng.r(R * 0.3, R * 0.9); scatter('bush', cx + Math.cos(a) * r, cz + Math.sin(a) * r, rng, { sc: rng.r(0.7, 1.3) }); }
   if (!b.lm) {
     scatter(rng.chance(0.5) ? 'fountain' : 'statue', cx, cz, rng, { yaw: 0, sc: rng.r(0.8, 1.1) });
-    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; scatter('bench', cx + Math.cos(a) * 11, cz + Math.sin(a) * 11, rng, { yaw: -a + Math.PI / 2 + Math.PI }); }
-    for (let k = 0; k < rng.i(1, 3); k++) { const a = rng.r(0, TAU); scatter('picnic', cx + Math.cos(a) * 19, cz + Math.sin(a) * 19, rng); }
-    if (rng.chance(0.6)) scatter(pick(['kiosk', 'hotdog']), cx + rng.r(-15, 15), cz + rng.r(-15, 15), rng, { yaw: rng.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]) });
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; spot(b, 'bench', scatter('bench', cx + Math.cos(a) * 11, cz + Math.sin(a) * 11, rng, { yaw: -a + Math.PI / 2 + Math.PI })); }
+    if (rng.chance(0.6)) { const a = rng.r(0, TAU); scatter(rng.pick(['kiosk', 'hotdog', 'icecream']), cx + Math.cos(a) * 17, cz + Math.sin(a) * 17, rng, { yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) }); }
+    parkScenes(b, rng, R);
   }
-  for (let k = 0; k < rng.i(6, 11); k++) { const a = rng.r(0, TAU), r = rng.r(4, R); scatter(pick(['person', 'person2']), cx + Math.cos(a) * r, cz + Math.sin(a) * r, rng, { wander: 18 }); }
-  for (let k = 0; k < rng.i(1, 3); k++) scatter(pick(['dog', 'pigeon', 'pigeon']), cx + rng.r(-R, R), cz + rng.r(-R, R), rng);
+  // trees: a loose ring round the edge and groves in the quarters the scenes left, none on the paths
+  const grove = q => !b.groves || b.groves.some(g => g[0] === Math.sign(q[0]) && g[1] === Math.sign(q[1]));
+  for (let k = 0, n = rng.i(26, 36); k < n; k++) {
+    const a = rng.r(0, TAU), r = rng.r(R * 0.45, R), qx = Math.cos(a) * r, qz = Math.sin(a) * r;
+    if (parkPaths(qx, qz) < 3.5 || (r < R * 0.8 && !grove([qx, qz]))) continue;
+    scatter(rng.pick(['tree', 'tree2', 'pine', 'tree']), cx + qx, cz + qz, rng, { sc: rng.r(0.8, 1.5) });
+  }
+  for (let k = 0; k < rng.i(4, 8); k++) { const a = rng.r(0, TAU), r = rng.r(R * 0.3, R * 0.9), qx = Math.cos(a) * r, qz = Math.sin(a) * r; if (parkPaths(qx, qz) > 2.8) scatter('bush', cx + qx, cz + qz, rng, { sc: rng.r(0.7, 1.3) }); }
+  for (let k = 0; k < rng.i(5, 9); k++) { const qx = rng.r(-R, R), qz = Math.sin(qx * 0.05) * 9; scatter(rng.pick(['person', 'person2']), cx + qx, cz + qz, rng, { wander: 14 }); }
   sidewalkLife(b, rng, { people: 4, lamps: 20, trees: 0 });
+  curbParking(b, [0, 1, 2, 3], 0.25, rng);
 }
+// grass by the sea: pines, benches looking out to sea, a picnic or two
 function genShore(b, rng) {
-  // grass by the sea: trees and the odd bench
   const R = (b.x1 - b.x0) / 2;
   for (let k = 0; k < rng.i(3, 9); k++) {
     const x = b.cx + rng.r(-R, R), z = b.cz + rng.r(-R, R);
     if (islandD(x, z) > 0.955) continue;
-    scatter(pick(['pine', 'tree', 'tree2']), x, z, rng, { sc: rng.r(0.8, 1.5) });
+    scatter(rng.pick(['pine', 'tree', 'tree2']), x, z, rng, { sc: rng.r(0.8, 1.5) });
   }
+  for (let k = 0; k < 3; k++) {
+    const x = b.cx + rng.r(-R, R), z = b.cz + rng.r(-R, R), d = islandD(x, z);
+    if (d < 0.945 || d > 0.96) continue;
+    spot(b, 'bench', scatter('bench', x, z, rng, { yaw: seaYaw(x, z) }));
+  }
+  for (let k = 0, n = rng.i(0, 2); k < n; k++) { const x = b.cx + rng.r(-R, R), z = b.cz + rng.r(-R, R); if (islandD(x, z) < 0.95) picnic(b, x, z, rng); }
 }
-function genPlaza(r, rng, lm) {
+function genPlaza(r, rng, lm, L) {
   const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, hw = (r.x1 - r.x0) / 2 - 6, hd = (r.z1 - r.z0) / 2 - 6;
-  for (let k = 0; k < 14; k++) {
-    const x = cx + rng.r(-hw, hw), z = cz + rng.r(-hd, hd);
-    if (Math.abs(x - cx) < lm.hx + 4 && Math.abs(z - cz) < lm.hz + 4) continue;
-    scatter(rng.chance(0.6) ? 'tree' : 'bench', x, z, rng);
+  const clear = (x, z, pad) => !(Math.abs(x - cx) < lm.hx + pad && Math.abs(z - cz) < lm.hz + pad);
+  // trees every 9 m round the edge
+  for (let t = -hw; t <= hw; t += 9) for (const z of [cz - hd, cz + hd]) if (clear(cx + t, z, 3)) scatter('tree', cx + t, z, rng, { sc: rng.r(0.8, 1.0) });
+  for (let t = -hd + 9; t <= hd - 9; t += 9) for (const x of [cx - hw, cx + hw]) if (clear(x, cz + t, 3)) scatter('tree', x, cz + t, rng, { sc: rng.r(0.8, 1.0) });
+  // benches facing the landmark, a bin by each pair, tourists looking up at it
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * TAU + 0.39, rx = Math.max(lm.hx + 6, Math.min(hw - 4, lm.hx + 12)), rz = Math.max(lm.hz + 6, Math.min(hd - 4, lm.hz + 12));
+    const x = cx + Math.cos(a) * rx, z = cz + Math.sin(a) * rz;
+    if (!clear(x, z, 2)) continue;
+    spot(L, 'bench', scatter('bench', x, z, rng, { yaw: Math.atan2(cx - x, cz - z) }));
+    if (k % 2) spot(L, 'bin', scatter('bin', x + Math.sin(a) * 1.6, z - Math.cos(a) * 1.6, rng));
   }
-  for (let k = 0; k < 12; k++) { const x = cx + rng.r(-hw, hw), z = cz + rng.r(-hd, hd); if (Math.abs(x - cx) < lm.hx + 2 && Math.abs(z - cz) < lm.hz + 2) continue; scatter(pick(['person', 'person2']), x, z, rng, { wander: 16 }); }
-}
-// a plaza between towers: trees in rows, benches, a statue or fountain
-function plazaLife(b, rng, n) {
-  for (let k = 0; k < n; k++) {
-    const x = rng.r(b.x0 + 6, b.x1 - 6), z = rng.r(b.z0 + 6, b.z1 - 6);
-    if (blockedByBuilding(x, z, 3)) continue;
-    scatter(pick(['tree', 'tree2', 'bench', 'bench', 'statue', 'vending']), x, z, rng, { yaw: rng.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]) });
-  }
+  for (let k = 0; k < 14; k++) { const x = cx + rng.r(-hw, hw), z = cz + rng.r(-hd, hd); if (!clear(x, z, 2)) continue; scatter(rng.pick(['person', 'person2']), x, z, rng, { wander: 12 }); }
+  if (rng.chance(0.7)) { const a = rng.r(0, TAU), x = cx + Math.cos(a) * (hw - 8), z = cz + Math.sin(a) * (hd - 8); if (clear(x, z, 3)) scatter(rng.pick(['icecream', 'hotdog', 'kiosk']), x, z, rng, { yaw: Math.atan2(cx - x, cz - z) }); }
 }
 function blockedByBuilding(x, z, pad) {
   let hit = false;
@@ -1620,11 +1870,16 @@ function sidewalkLife(b, rng, o) {
     const ox = Math.sin(faceOut) * 0.9, oz = Math.cos(faceOut) * 0.9;
     for (let t = 6; t < len - 4; t += o.lamps) scatter('lamp', ax + ux * t + ox, az + uz * t + oz, rng, { yaw: faceOut + Math.PI });
     if (o.trees) for (let t = 12; t < len - 6; t += o.trees) scatter(pick(['tree', 'tree2']), ax + ux * t + ox, az + uz * t + oz, rng, { sc: rng.r(0.65, 0.9) });
-    if (rng.chance(0.5)) scatter('hydrant', ax + ux * rng.r(4, len - 4) + ox, az + uz * rng.r(4, len - 4) + oz, rng);
-    if (rng.chance(0.45)) scatter('bench', ax + ux * rng.r(8, len - 8) + ox * 0.5, az + uz * rng.r(8, len - 8) + oz * 0.5, rng, { yaw: faceOut + Math.PI });
-    if (rng.chance(0.4)) scatter('bin', ax + ux * rng.r(4, len - 4) + ox, az + uz * rng.r(4, len - 4) + oz, rng);
+    if (rng.chance(0.5)) { const t = rng.r(4, len - 4), h = scatter('hydrant', ax + ux * t + ox, az + uz * t + oz, rng); noPark(b, h.x, h.z, 3.6); }
+    if (rng.chance(0.45)) { const t = rng.r(8, len - 8); spot(b, 'bench', scatter('bench', ax + ux * t + ox * 0.5, az + uz * t + oz * 0.5, rng, { yaw: faceOut + Math.PI })); }
+    if (rng.chance(0.4)) { const t = rng.r(4, len - 4); spot(b, 'bin', scatter('bin', ax + ux * t + ox, az + uz * t + oz, rng)); }
     if (o.shop) {
-      if (rng.chance(0.22)) scatter('busstop', ax + ux * len / 2 + ox * 0.4, az + uz * len / 2 + oz * 0.4, rng, { yaw: faceOut + Math.PI });
+      if (rng.chance(0.22)) {
+        const st = scatter('busstop', ax + ux * len / 2 + ox * 0.4, az + uz * len / 2 + oz * 0.4, rng, { yaw: faceOut + Math.PI });
+        noPark(b, st.x, st.z, 9);
+        // people waiting, a bag or a case at their feet
+        for (let k = 0, n = rng.i(0, 3); k < n; k++) { const p = scatter(rng.pick(['person', 'person2']), st.x + ux * rng.r(-2.5, 2.5) - ox * 0.6, st.z + uz * rng.r(-2.5, 2.5) - oz * 0.6, rng, { yaw: faceOut, still: true }); if (rng.chance(0.4)) spot(b, 'luggage', p); }
+      }
       if (rng.chance(0.25)) scatter(pick(['kiosk', 'hotdog', 'booth', 'vending']), ax + ux * rng.r(10, len - 10) + ox * 0.3, az + uz * rng.r(10, len - 10) + oz * 0.3, rng, { yaw: faceOut });
       if (rng.chance(0.4)) scatter(pick(['bike', 'scooter']), ax + ux * rng.r(5, len - 5) + ox, az + uz * rng.r(5, len - 5) + oz, rng, { yaw: faceOut + Math.PI / 2 });
     }
@@ -1633,59 +1888,120 @@ function sidewalkLife(b, rng, o) {
   for (let k = 0; k < o.people; k++) scatter(pick(['person', 'person2', 'person']), 0, 0, rng, { loop: [x0, z0, x1, z1], u: rng.r(0, 1) });
 }
 
-// ---------- the start park: a fountain plaza and everything small ----------
+// ---------- the start park: a fountain plaza and its lawns, busy with people and their things ----------
+// The goo starts on the plaza's south edge (16 m south of the middle) between a café terrace, an ice cream cart and a
+// row of picnics; a market round the east of the plaza, a playground on the west lawn, picnics on the south lawn.
 function genStartPark(r, rng) {
-  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, hw = (r.x1 - r.x0) / 2;
-  scatter('fountain', cx, cz - 2, rng, { yaw: 0, sc: 0.9 });
-  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + 0.2; scatter('bench', cx + Math.cos(a) * 13, cz - 2 + Math.sin(a) * 13, rng, { yaw: -a + Math.PI / 2 + Math.PI }); }
-  // rings of trees, then the far corners
-  for (let k = 0; k < 18; k++) { const a = k / 18 * TAU + rng.r(-0.1, 0.1), rr = rng.r(34, 44); scatter(pick(['tree', 'tree2']), cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, rng, { sc: rng.r(0.85, 1.35) }); }
-  for (let k = 0; k < 26; k++) { const x = cx + rng.r(-hw + 6, hw - 6), z = cz + rng.r(-hw + 6, hw - 6); if (Math.hypot(x - cx, z - cz) < 50) continue; scatter(pick(['tree', 'pine', 'tree2', 'bush']), x, z, rng, { sc: rng.r(0.8, 1.5) }); }
-  for (const [dx, dz, d] of [[22, 18, 'kiosk'], [-24, 14, 'hotdog'], [26, -22, 'booth'], [-20, -26, 'vending'], [30, 4, 'statue'], [-34, -6, 'kiosk']]) scatter(d, cx + dx, cz + dz, rng, { yaw: Math.atan2(-dx, -dz) });
-  for (let k = 0; k < 5; k++) { const a = rng.r(0, TAU), rr = rng.r(22, 30); scatter('picnic', cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, rng); scatter('umbrella', cx + Math.cos(a) * rr + 1.5, cz + Math.sin(a) * rr, rng); }
+  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, hw = (r.x1 - r.x0) / 2, fz = cz - 2, sx = cx, sz = cz + 16;
+  const B = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, spots: [] };
+  // ground the scenes stand on, kept clear of trees; the paths (the ground shader's, 3.2 m wide here)
+  const keep = [];
+  const clear = (x, z, pad = 0) => !keep.some(([a, b, c, d]) => x > cx + a - pad && x < cx + c + pad && z > cz + b - pad && z < cz + d + pad);
+  const onPath = (x, z, w = 4.6) => { const qx = x - cx, qz = z - cz; return Math.min(Math.abs(qz - Math.sin(qx * 0.05) * 9), Math.abs(qx + Math.sin(qz * 0.06 + 1) * 8), Math.abs(Math.hypot(qx, qz) - 26)) < w; };
+  const kid = () => ({ wander: 4, sc: rng.r(0.55, 0.68) });
+  scatter('fountain', cx, fz, rng, { yaw: 0, sc: 0.9 });
+
+  // the café, just ahead of the goo: a kiosk for its counter, three rows of tables, pigeons under them
+  keep.push([-9, 8, 5, 15]);
+  place('kiosk', cx - 7, cz + 11.4, Math.PI / 2, rng);
+  for (let row = 0; row < 3; row++) cafe(B, cx, cz + 9.3 + row * 2.1, 0, rng, 4);
+  place('aboard', cx + 4.6, cz + 14.6, 0.3, rng);
+  for (let k = 0; k < 8; k++) place('pigeon', cx + rng.r(-3.5, 3.5), cz + rng.r(8.6, 14), rng.r(0, TAU), rng, { home: 1.5 });
+  if (rng.chance(0.7)) place('cat', cx - 5.5, cz + rng.r(9, 13), rng.r(0, TAU), rng, { home: 1.5 });
+  // the ice cream cart west of the start, a queue of children
+  keep.push([-12, 13.5, -8, 19]);
+  const ic = place('icecream', cx - 10, cz + 15, 0, rng);
+  for (let k = 0, n = rng.i(2, 4); k < n; k++) placeL(rng.pick(PEOPLE), ic.x, ic.z, 0, rng.r(-0.2, 0.2), 1.4 + k * 0.75, Math.PI, rng, Object.assign({ sc: rng.r(0.58, 0.7) }, STILL));
+  spot(B, 'icecream', ic);
+  spot(B, 'bin', place('bin', cx - 5, cz + 15.3, 0, rng));
+  spot(B, 'bin', place('bin', cx + 6.5, cz + 14, 0, rng));
+  // picnics in a row on the grass just south of the plaza, children with balls
+  keep.push([-10.5, 18, 10.5, 22.5]);
+  for (let k = 0; k < 5; k++) picnic(B, cx - 8.4 + k * 4.2, cz + 20 + rng.r(-0.3, 0.3), rng, { yaw: rng.r(-0.3, 0.3), umb: 0.2 });
+  for (let k = 0; k < 3; k++) place(rng.pick(PEOPLE), cx + rng.r(-8, 8), cz + rng.r(17.5, 19), 0, rng, kid());
+
+  // benches round the fountain facing it (one with a pigeon feeder), a bin by two; a flock on the plaza
+  for (const a of [0.95, 2.6, 3.4, 4.2, 5.0]) {
+    const x = cx + Math.cos(a) * 13, z = fz + Math.sin(a) * 13, yaw = Math.atan2(cx - x, fz - z);
+    if (a === 0.95) pigeonFeeder(B, x, z, yaw, rng, 10);
+    else spot(B, 'bench', place('bench', x, z, yaw, rng));
+    if (a === 2.6 || a === 4.2) spot(B, 'bin', placeL('bin', x, z, yaw, 1.6, 0, 0, rng));
+  }
+  for (let k = 0; k < 10; k++) place('pigeon', cx - 12 + rng.r(-2.5, 2.5), cz + 9 + rng.r(-2, 2), rng.r(0, TAU), rng, { home: 2 });
+  // the market: four stalls in an arc round the east of the plaza, facing the fountain
+  keep.push([10, -15, 20, 11]);
+  for (const a of [-0.6, -0.2, 0.2, 0.6]) { const x = cx + Math.cos(a) * 16, z = fz + Math.sin(a) * 16; market(B, x, z, Math.atan2(cx - x, fz - z), rng, 1); }
+  for (let k = 0; k < 3; k++) place('flowers', cx + 13.5 + k * 1.7, fz - 13.6, 0.5, rng);
+
+  // the food vans and kiosks round the ring path: crates stacked by each, a bin, someone buying
+  for (const [dx, dz, d] of [[22, 18, 'kiosk'], [-24, 14, 'hotdog'], [26, -22, 'booth'], [-20, -26, 'vending'], [-34, -6, 'kiosk']]) {
+    const yaw = Math.atan2(-dx, -dz), v = place(d, cx + dx, cz + dz, yaw, rng);
+    keep.push([dx - 3, dz - 3, dx + 3, dz + 3]);
+    if (d !== 'vending') { placeL('crate', v.x, v.z, yaw, 1.9, -0.6, 0.2, rng); const c = placeL('crate', v.x, v.z, yaw, 1.95, -1.4, -0.1, rng); onTop(c, 'crate', 0, 0, 0.7, rng); spot(B, 'door', mark(...toWorld(v.x, v.z, yaw, -1.7, -0.6), yaw)); }
+    spot(B, 'bin', placeL('bin', v.x, v.z, yaw, -1.9, 1.2, 0, rng));
+    if (rng.chance(0.7)) placeL(rng.pick(PEOPLE), v.x, v.z, yaw, rng.r(-0.6, 0.6), 1.8, Math.PI, rng, STILL);
+  }
+  place('statue', cx + 30, cz + 4, Math.atan2(-30, -4), rng);
+  // the playground on the west lawn
+  keep.push([-44, 1, -30, 19]);
+  playground(B, cx - 37, cz + 10, Math.PI / 2, rng);
+  // picnics on the south lawn and the north-west one
+  keep.push([-22, 29.5, 22, 47], [-34, -44, -12, -31]);
+  for (let k = 0; k < 8; k++) { const x = cx + rng.r(-19, 19), z = cz + rng.r(32, 45); if (!onPath(x, z, 5)) picnic(B, x, z, rng); }
+  for (let k = 0; k < 5; k++) picnic(B, cx + rng.r(-32, -14), cz + rng.r(-42, -33), rng);
+  // a stretch of path being mended: barriers round it, cones, a worker, pallets of slabs
+  keep.push([35, 4, 45, 12.5]);
+  const wz = cz + Math.sin(2) * 9;
+  for (const [bx, bz, by] of [[37.6, 0, Math.PI / 2], [42.4, 0, Math.PI / 2], [40, -2, 0], [40, 2, 0]]) place('barrier', cx + bx, wz + bz, by, rng);
+  for (let k = 0; k < 6; k++) place('cone', cx + 36.5 + k * 1.4, wz + 3.3, 0, rng);
+  const pl = place('pallet', cx + 40.5, wz - 0.4, 0.3, rng); onTop(pl, 'pallet', 0, 0, 0.12, rng);
+  place('person2', cx + 39.4, wz + 0.6, 0.5, rng, { wander: 1.5 });
+  // teenagers by a hoop with their skateboards
+  keep.push([25, -38, 38, -25]);
+  place('hoop', cx + 34, cz - 34, Math.atan2(-1, 1), rng);
+  for (let k = 0; k < 4; k++) place(rng.pick(PEOPLE), cx + 30 + rng.r(-3, 3), cz - 30 + rng.r(-3, 3), rng.r(0, TAU), rng, { wander: 5, sc: rng.r(0.82, 0.92) });
+  spot(B, 'skate', mark(cx + 30, cz - 30, 0));
+  // bikes in a rack by the south path, a bus stop on the south pavement with people and their cases
   for (let k = 0; k < 7; k++) scatter('bike', cx + 18 + k * 0.9, cz + 28, rng, { yaw: 0.2 });
-  for (let k = 0; k < 6; k++) scatter('bush', cx + rng.r(-30, 30), cz + rng.r(-30, 30), rng, { sc: rng.r(0.6, 1) });
-  for (let k = 0; k < 34; k++) { const a = rng.r(0, TAU), rr = rng.r(9, 60); scatter(pick(['person', 'person2']), cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, rng, { wander: 22 }); }
-  for (let k = 0; k < 6; k++) scatter('dog', cx + rng.r(-40, 40), cz + rng.r(-40, 40), rng);
-  for (let k = 0; k < 8; k++) scatter('cat', cx + rng.r(-50, 50), cz + rng.r(-50, 50), rng);
-  sidewalkLife({ x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1 }, rng, { people: 10, lamps: 18, trees: 0 });
-  // its tiny things are made now (the goo starts among them)
+  const bus = scatter('busstop', cx + 14, r.z1 - 1.4, rng, { yaw: Math.PI });
+  noPark(B, bus.x, bus.z, 9);
+  for (let k = 0; k < 3; k++) spot(B, 'luggage', scatter(rng.pick(PEOPLE), bus.x - 2 + k * 1.6, bus.z - 0.9, rng, { yaw: 0, still: true }));
+
+  // trees: a ring round the outside of the ring path, then the far corners, never on a path or a scene
+  for (let k = 0; k < 22; k++) { const a = k / 22 * TAU + rng.r(-0.1, 0.1), rr = rng.r(34, 44), x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr; if (clear(x, z, 3) && !onPath(x, z)) scatter(rng.pick(['tree', 'tree2']), x, z, rng, { sc: rng.r(0.85, 1.35) }); }
+  for (let k = 0; k < 30; k++) { const x = cx + rng.r(-hw + 6, hw - 6), z = cz + rng.r(-hw + 6, hw - 6); if (Math.hypot(x - cx, z - cz) < 50 || !clear(x, z, 3) || onPath(x, z)) continue; scatter(rng.pick(['tree', 'pine', 'tree2', 'bush']), x, z, rng, { sc: rng.r(0.8, 1.5) }); }
+  // people: strolling the paths and the plaza, walking their dogs
+  for (let k = 0; k < 22; k++) { const a = rng.r(0, TAU), rr = rng.r(9, 30); scatter(rng.pick(PEOPLE), cx + Math.cos(a) * rr, fz + Math.sin(a) * rr, rng, { wander: 16 }); }
+  for (let k = 0; k < 5; k++) { const qx = rng.r(-50, 50), qz = Math.sin(qx * 0.05) * 9; scatter(rng.pick(PEOPLE), cx + qx, cz + qz, rng, { wander: 12 }); place('dog', cx + qx + 0.9, cz + qz + 0.4, 0, rng, { home: 2 }); }
+  sidewalkLife(B, rng, { people: 10, lamps: 18, trees: 0 });
+  curbParking(B, [0, 1, 2, 3], 0.35, rng);
+  // its small things are made now (the goo starts among them), more of them right round the start
   for (const b of CITY.blocks) if (b.type === BT.start) b.tiny = true;
-  genTinyStart(cx, cz, rng);
-}
-// the start: a thick carpet of the smallest things round the goo, then bigger ones further out
-const TINY_NEAR = ['can', 'cup', 'can', 'cup', 'book', 'bottle', 'ball', 'pigeon', 'rat'];
-const TINY_MID = ['ball', 'book', 'bottle', 'rat', 'pigeon', 'cone', 'extinguisher', 'plant', 'trashbag', 'cat', 'suitcase'];
-const TINY_FAR = ['cone', 'extinguisher', 'hydrant', 'crate', 'skateboard', 'bin', 'trashbag', 'suitcase', 'plant', 'dog', 'mailbox', 'barrier'];
-function genTinyStart(cx, cz, rng) {
-  const sx = CITY.start[0], sz = CITY.start[1];
-  for (let k = 0; k < 140; k++) { const a = rng.r(0, TAU), rr = 1.2 + Math.pow(rng.f(), 0.8) * 9; tiny(rng.pick(TINY_NEAR), sx + Math.cos(a) * rr, sz + Math.sin(a) * rr, rng); }
-  for (let k = 0; k < 170; k++) { const a = rng.r(0, TAU), rr = rng.r(7, 26); tiny(rng.pick(TINY_MID), sx + Math.cos(a) * rr, sz + Math.sin(a) * rr, rng); }
-  for (let k = 0; k < 200; k++) { const a = rng.r(0, TAU), rr = rng.r(16, 70); tiny(rng.pick(TINY_FAR), cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, rng); }
-  for (let k = 0; k < 90; k++) { const a = rng.r(0, TAU), rr = rng.r(20, 72); tiny(rng.pick(TINY_MID), cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, rng); }
+  blockSmalls(B, rng);
+  for (const s of B.spots) {
+    if (Math.hypot(s.x - sx, s.z - sz) > 13) continue;
+    if (s.k === 'table') tableSmalls(s.it, rng, 2);
+    else if (s.k === 'blanket') blanketSmalls(s.it, rng, rng.i(3, 5));
+    else if (s.k === 'bin') binSmalls(s.it, rng, 3);
+  }
+  CITY.startSpots = B.spots;
 }
 function tiny(def, x, z, rng) {
   // (nothing inside the fountain's basin)
   if (Math.hypot(x - CITY.parkC[0], z - CITY.parkC[1] + 2) < 3.6) return;
-  scatter(def, x, z, rng, { home: 3 });
+  return scatter(def, x, z, rng, { home: 3 });
 }
-// the small things of a block, made when the goo first comes near it (16-world.js updateTiny)
+// the small things of a block, made when the goo first comes near it (07-game.js): those of its scenes, and a little
+// litter along its kerbs
 function genTiny(b) {
   if (b.tiny || b.type < 0) return;
   b.tiny = true;
   const rng = RNG(CITY.seed * 17 + b.i * 313 + b.j * 7);
-  const n = { [BT.house]: 26, [BT.shop]: 46, [BT.office]: 30, [BT.tower]: 24, [BT.park]: 50, [BT.plaza]: 24, [BT.shore]: 10 }[b.type] || 0;
-  const { SIDE } = CITY;
-  for (let k = 0; k < n; k++) {
-    let x, z;
-    // mostly on the sidewalk, some inside the block
-    if (rng.chance(0.65)) {
-      const e = rng.i(0, 3), t = rng.r(0, 1), inset = rng.r(0.4, SIDE - 0.4);
-      x = e === 0 ? lerp(b.x0, b.x1, t) : e === 1 ? b.x1 - inset : e === 2 ? lerp(b.x0, b.x1, t) : b.x0 + inset;
-      z = e === 0 ? b.z0 + inset : e === 1 ? lerp(b.z0, b.z1, t) : e === 2 ? b.z1 - inset : lerp(b.z0, b.z1, t);
-    } else { x = rng.r(b.x0 + 4, b.x1 - 4); z = rng.r(b.z0 + 4, b.z1 - 4); if (blockedByBuilding(x, z, 0.5)) continue; }
-    scatter(rng.pick(rng.chance(0.5) ? TINY_MID : TINY_FAR), x, z, rng, { home: 2 });
-  }
+  // (a landmark's plaza covers several blocks: its scenes' things are made once)
+  const src = b.type === BT.plaza && b.lm ? b.lm : b;
+  if (!src.smallsDone) { src.smallsDone = true; blockSmalls(src, rng); }
+  const n = { [BT.house]: 5, [BT.shop]: 12, [BT.office]: 8, [BT.tower]: 8, [BT.park]: 5, [BT.plaza]: 6, [BT.shore]: 2 }[b.type] || 0;
+  kerbLitter(b, rng, n);
 }
 
 // ---- 04c-movers.js ----
@@ -1719,7 +2035,8 @@ function loopPos(it, mv) {
 
 // ---------- roads and traffic ----------
 // lanes: two each way, right-hand traffic, at these distances from the road's centre line
-const LANES = [1.6, 4.4], BIKE_LANE = 5.4;
+// (from the road's centre line: two lanes each way, then the cyclists, then the parking bays at the curb)
+const LANES = [1.2, 3.0], BIKE_LANE = 3.85, PARK_OFF = 5.05, BAY = 6.2;
 function roadSegments(ax, c) {
   // the stretch of a road line inside the island, minus the merged blocks it would cross
   const { X0, Z0, P, NX, NZ, ROAD } = CITY, lo = ax === 0 ? X0 - 60 : Z0 - 60, hi = ax === 0 ? X0 + NX * P + 60 : Z0 + NZ * P + 60;
@@ -1831,7 +2148,7 @@ function updateMovers(dt, ball) {
         const step = Math.min(el, sp * dt);
         it.x += ex / el * step; it.z += ez / el * step;
         // (out of the sea, and not through buildings)
-        if (islandD(it.x, it.z) > 0.96) { it.x -= ex / el * step * 2; it.z -= ez / el * step * 2; mv.flee = 0; }
+        if (islandD(it.x, it.z) > 0.995) { it.x -= ex / el * step * 2; it.z -= ez / el * step * 2; mv.flee = 0; }
         pushOutOfBuildings(it);
         it.yaw = angleTo(it.yaw, Math.atan2(ex, ez), 10 * dt);
         moved = sp;
@@ -1851,6 +2168,390 @@ function pushOutOfBuildings(it) {
     const dx = it.x - b.x, dz = it.z - b.z, ox = b.hx + 0.3 - Math.abs(dx), oz = b.hz + 0.3 - Math.abs(dz);
     if (ox > 0 && oz > 0) { if (ox < oz) it.x += Math.sign(dx) * ox; else it.z += Math.sign(dz) * oz; }
   });
+}
+
+// ---- 04d-scenes.js ----
+// ============================================================
+// The city's scenes: things placed together the way they would really be
+// ============================================================
+// A scene is placed at an anchor (x, z) and a yaw: its local +z (its front) turned by the yaw, as items are turned.
+// The bigger things of a scene go in when the city is made. The small loose things (cups, cans, books, balls) come
+// when the goo first comes near the block (genTiny), from what the block keeps in b.spots: where its tables,
+// blankets, benches, bins and gardens are.
+
+// a local point (lx right, lz forward) of a frame at (cx, cz) turned by yaw, in world x, z
+function toWorld(cx, cz, yaw, lx, lz) { const c = Math.cos(yaw), s = Math.sin(yaw); return [cx + lx * c + lz * s, cz - lx * s + lz * c]; }
+function place(def, x, z, yaw, rng, o = {}) { return scatter(def, x, z, rng, Object.assign({ yaw }, o)); }
+function placeL(def, cx, cz, yaw, lx, lz, lyaw, rng, o) { const [x, z] = toWorld(cx, cz, yaw, lx, lz); return place(def, x, z, yaw + lyaw, rng, o); }
+// a small thing standing on another (a cup on a table): it falls to the ground if the one under it goes first
+function onTop(base, def, lx, lz, h, rng) {
+  const [x, z] = toWorld(base.x, base.z, base.yaw, lx, lz);
+  const it = addStatic(mkItem(PROPS[def], x, z, rng.r(0, TAU), 1, { y: base.y + h, seed: rng.i(0, 1e6) }));
+  (base.kids || (base.kids = [])).push(it);
+  return it;
+}
+// a place in a scene, kept on its block for the small things that come later
+function spot(b, k, it, o) { (b.spots || (b.spots = [])).push(Object.assign({ k, it, x: it.x, z: it.z, yaw: it.yaw }, o || {})); return it; }
+function mark(x, z, yaw) { return { x, z, yaw, st: ST.idle }; }
+const STILL = { still: true };
+const PEOPLE = ['person', 'person2'];
+
+// ---------- café terrace: a row of tables, a chair either side of each ----------
+function cafe(b, cx, cz, yaw, rng, n) {
+  for (let i = 0; i < n; i++) {
+    const lx = (i - (n - 1) / 2) * 1.9;
+    spot(b, 'table', placeL('table', cx, cz, yaw, lx, 0, 0, rng));
+    placeL('chair', cx, cz, yaw, lx - 0.62, rng.r(-0.1, 0.1), Math.PI / 2 + rng.r(-0.3, 0.3), rng);
+    if (rng.chance(0.8)) placeL('chair', cx, cz, yaw, lx + 0.62, rng.r(-0.1, 0.1), -Math.PI / 2 + rng.r(-0.3, 0.3), rng);
+    if (rng.chance(0.25)) placeL(rng.pick(PEOPLE), cx, cz, yaw, lx + rng.r(-0.9, 0.9), 0.75, Math.PI + rng.r(-0.5, 0.5), rng, STILL);
+  }
+}
+function tableSmalls(t, rng, n) {
+  if (t.st !== ST.idle) return;
+  for (let k = 0, m = n || rng.i(1, 3); k < m; k++) onTop(t, rng.pick(['cup', 'cup', 'cup', 'can', 'bottle', 'book']), rng.r(-0.22, 0.22), rng.r(-0.22, 0.22), 0.74, rng);
+}
+
+// ---------- a shop's pavement: what it puts out front (frame on the pavement, +z out to the street) ----------
+function shopFront(b, cx, cz, yaw, w, rng) {
+  const r = rng.f();
+  if (r < 0.3 && w > 7) {
+    cafe(b, cx, cz, yaw, rng, Math.min(5, Math.floor((w - 3) / 1.9)));
+    placeL('aboard', cx, cz, yaw, (w / 2 - 0.6) * (rng.chance(0.5) ? 1 : -1), 0.9, rng.r(-0.4, 0.4), rng);
+  } else if (r < 0.45) {
+    // a grocer: crates of produce along the window, baskets, a board
+    for (let i = 0; i < 3; i++) placeL('crate', cx, cz, yaw, -1.6 + i * 0.85, -0.3, rng.r(-0.1, 0.1), rng);
+    spot(b, 'grocer', placeL('aboard', cx, cz, yaw, 1.6, 0.6, 0.3, rng));
+  } else if (r < 0.55) {
+    // a florist: beds of flowers along the window, pots by the door
+    placeL('flowers', cx, cz, yaw, -1, -0.4, 0, rng); placeL('flowers', cx, cz, yaw, 0.8, -0.4, 0, rng);
+    spot(b, 'pots', mark(...toWorld(cx, cz, yaw, 2.4, -0.4), yaw));
+  } else if (r < 0.63) {
+    for (let i = 0; i < 4; i++) placeL('bike', cx, cz, yaw, -1.5 + i * 1.0, -0.2, Math.PI / 2, rng);
+  } else if (r < 0.7) {
+    spot(b, 'news', placeL('newsbox', cx, cz, yaw, rng.r(-2, 2), -0.4, 0, rng));
+  } else if (r < 0.8) {
+    spot(b, 'door', mark(...toWorld(cx, cz, yaw, rng.r(-2, 2), -0.5), yaw));
+  }
+}
+
+// ---------- picnic: a blanket, people round it ----------
+function picnic(b, x, z, rng, o = {}) {
+  const yaw = o.yaw !== undefined ? o.yaw : rng.r(0, TAU), bl = spot(b, 'blanket', place('blanket', x, z, yaw, rng));
+  if (o.people !== false) for (let k = 0, n = rng.i(1, 3); k < n; k++) {
+    const a = rng.r(0, TAU), px = x + Math.cos(a) * 1.35, pz = z + Math.sin(a) * 1.35;
+    place(rng.pick(PEOPLE), px, pz, Math.atan2(x - px, z - pz), rng, STILL);
+  }
+  if (rng.chance(o.umb !== undefined ? o.umb : 0.25)) place('umbrella', x + rng.r(-1, 1), z + rng.r(-1, 1), 0, rng);
+  return bl;
+}
+function blanketSmalls(bl, rng, n) {
+  if (bl.st !== ST.idle) return;
+  onTop(bl, 'basket', rng.r(-0.5, 0.5), rng.r(-0.35, 0.35), 0.03, rng);
+  for (let k = 0, m = n || rng.i(3, 6); k < m; k++) onTop(bl, rng.pick(['cup', 'cup', 'bottle', 'can', 'book', 'ball', 'can']), rng.r(-0.75, 0.75), rng.r(-0.55, 0.55), 0.03, rng);
+}
+
+// ---------- a market: stalls in a row, crates and pallets behind, people browsing in front ----------
+function market(b, cx, cz, yaw, rng, n, gap = 3.6) {
+  for (let i = 0; i < n; i++) {
+    const lx = (i - (n - 1) / 2) * gap;
+    spot(b, 'stall', placeL('stall', cx, cz, yaw, lx, 0, 0, rng));
+    placeL('crate', cx, cz, yaw, lx + rng.r(-1, 1), -1.4, rng.r(-0.3, 0.3), rng);
+    if (rng.chance(0.5)) { const p = placeL('pallet', cx, cz, yaw, lx + rng.r(-1, 1), -2.3, rng.r(-0.3, 0.3), rng); if (rng.chance(0.6)) onTop(p, 'crate', 0, 0, 0.12, rng); }
+    placeL(rng.pick(PEOPLE), cx, cz, yaw, lx + rng.r(-0.5, 0.5), -0.8, 0, rng, STILL);
+    for (let k = 0, m = rng.i(1, 2); k < m; k++) placeL(rng.pick(PEOPLE), cx, cz, yaw, lx + rng.r(-1.5, 1.5), rng.r(2.2, 4.5), 0, rng, { wander: 5 });
+  }
+}
+
+// ---------- a playground: sandbox, slide, swings, seesaw, benches for the parents, children ----------
+function playground(b, cx, cz, yaw, rng) {
+  spot(b, 'sandbox', placeL('sandbox', cx, cz, yaw, -3.5, -2.5, 0, rng));
+  placeL('slide', cx, cz, yaw, 3.5, -2.5, rng.r(-0.3, 0.3), rng);
+  placeL('swing', cx, cz, yaw, 0, 3.2, 0, rng);
+  placeL('seesaw', cx, cz, yaw, -4.4, 3, Math.PI / 2, rng);
+  for (const lx of [-2.5, 2.5]) spot(b, 'bench', placeL('bench', cx, cz, yaw, lx, -6.5, 0, rng));
+  for (let k = 0, n = rng.i(3, 6); k < n; k++) placeL(rng.pick(PEOPLE), cx, cz, yaw, rng.r(-5, 5), rng.r(-4, 4), rng.r(0, TAU), rng, { wander: 5, sc: rng.r(0.55, 0.68) });
+  placeL(rng.pick(PEOPLE), cx, cz, yaw, rng.r(-3, 3), -5.6, 0, rng, STILL);
+  spot(b, 'toys', mark(cx, cz, yaw));
+}
+function sandboxSmalls(sb, rng) {
+  if (sb.st !== ST.idle) return;
+  for (let k = 0, n = rng.i(2, 4); k < n; k++) onTop(sb, rng.pick(['bucket', 'bucket', 'ball']), rng.r(-0.9, 0.9), rng.r(-0.9, 0.9), 0.2, rng);
+}
+
+// ---------- litter where litter would be: round a bin, by a bench ----------
+function binSmalls(it, rng, n) {
+  if (it.st !== ST.idle) return;
+  for (let k = 0, m = n || rng.i(1, 3); k < m; k++) { const a = rng.r(0, TAU), r = rng.r(0.5, 1.0) * (it.hx > 0.5 ? 1.8 : 1); tiny(rng.pick(['trashbag', 'trashbag', 'can', 'cup', 'bottle', 'can']), it.x + Math.cos(a) * r, it.z + Math.sin(a) * r, rng); }
+  if (rng.chance(0.25)) tiny('rat', it.x + rng.r(-1.2, 1.2), it.z + rng.r(-1.2, 1.2), rng);
+}
+function benchSmalls(it, rng) {
+  if (it.st !== ST.idle) return;
+  if (rng.chance(0.6)) onTop(it, rng.pick(['cup', 'book', 'can', 'bottle']), rng.r(-0.6, 0.6), rng.r(-0.05, 0.1), 0.47, rng);
+  if (rng.chance(0.5)) { const [x, z] = toWorld(it.x, it.z, it.yaw, rng.r(-0.8, 0.8), rng.r(0.5, 1.0)); tiny(rng.pick(['can', 'cup', 'pigeon', 'pigeon']), x, z, rng); }
+}
+// a person on a bench feeding the pigeons
+function pigeonFeeder(b, x, z, yaw, rng, n) {
+  const bn = spot(b, 'bench', place('bench', x, z, yaw, rng));
+  placeL(rng.pick(PEOPLE), x, z, yaw, rng.r(-0.4, 0.4), 0.3, 0, rng, STILL);
+  for (let k = 0, m = n || rng.i(6, 11); k < m; k++) { const a = rng.r(-1.2, 1.2), r = rng.r(1.0, 2.8); placeL('pigeon', x, z, yaw, Math.sin(a) * r, Math.cos(a) * r, rng.r(0, TAU), rng, { home: 1.2 }); }
+  return bn;
+}
+
+// ---------- parked cars in the bays along a block's kerbs ----------
+// edges: 0 north, 1 east, 2 south, 3 west. A bay's middle is (k + 0.5) * BAY along the road, PARK_OFF from its centre
+// line on this block's side, the car facing the way that side's traffic goes. None near the corners (the crossings),
+// none where b.noPark says (driveways, bus stops, hydrants).
+function curbParking(b, edges, fill, rng, kinds = ['car', 'car', 'car', 'van', 'car', 'taxi']) {
+  const half = CITY.ROAD / 2;
+  for (const e of edges) {
+    const hor = e === 0 || e === 2, lo = (hor ? b.x0 : b.z0) + 9, hi = (hor ? b.x1 : b.z1) - 9;
+    const c = e === 0 ? b.z0 - half + PARK_OFF : e === 2 ? b.z1 + half - PARK_OFF : e === 3 ? b.x0 - half + PARK_OFF : b.x1 + half - PARK_OFF;
+    const yaw = e === 0 ? Math.PI / 2 : e === 2 ? -Math.PI / 2 : e === 3 ? Math.PI : 0;
+    for (let k = Math.ceil(lo / BAY - 0.5); (k + 0.5) * BAY < hi; k++) {
+      const u = (k + 0.5) * BAY, x = hor ? u : c, z = hor ? c : u;
+      if (!rng.chance(fill) || islandD(x, z) > 0.94) continue;
+      if (b.noPark && b.noPark.some(([px, pz, r]) => Math.abs(px - x) < r && Math.abs(pz - z) < r)) continue;
+      const j = rng.r(-0.25, 0.25);
+      place(rng.pick(kinds), x + (hor ? j : 0), z + (hor ? 0 : j), yaw + rng.r(-0.025, 0.025), rng, STILL);
+    }
+  }
+}
+function noPark(b, x, z, r) { (b.noPark || (b.noPark = [])).push([x, z, r]); }
+
+// ---------- a house's garden ----------
+// lot: its frame at the middle of its front edge (the inner edge of the pavement), +z out to the street; lw wide,
+// depth deep. The house (w x d) stands 6 m back, its middle at local x = jx, its door at x = door, the drive at x = drive.
+function houseYard(b, lot, rng) {
+  const { cx, cz, yaw, lw, depth, w, d, jx, door, drive } = lot;
+  // the front: a picket fence or a low hedge with gaps for the path and the drive, or open lawn
+  const front = rng.f();
+  if (front < 0.7) {
+    const def = front < 0.45 ? 'fence' : 'hedge', segs = Math.floor(lw / 3);
+    for (let i = 0; i < segs; i++) {
+      const lx = -lw / 2 + 1.5 + i * 3 + (lw - segs * 3) / 2;
+      if (Math.abs(lx - door) < 2.3 || Math.abs(lx - drive) < 2.9) continue;
+      placeL(def, cx, cz, yaw, lx, def === 'hedge' ? -0.55 : -0.25, 0, rng);
+    }
+  }
+  // flowers under the window beside the door, a bush at the other corner (the patio side)
+  if (rng.chance(0.6)) placeL('flowers', cx, cz, yaw, door - 1.7, -5.3, 0, rng);
+  if (rng.chance(0.5) && Math.abs(jx + w / 2 - 0.6 - drive) > 2.5) placeL('bush', cx, cz, yaw, jx + w / 2 - 0.6, -5.0, 0, rng, { sc: rng.r(0.6, 0.9) });
+  // the back garden: a shed in a back corner, trees along the back, a hedge down one side, then a trampoline,
+  // a table and chairs or a sandbox
+  const back = -6 - d - 1.5, shedS = rng.chance(0.5) ? 1 : -1, shed = rng.chance(0.6);
+  if (shed) placeL('shed', cx, cz, yaw, shedS * (lw / 2 - 2), -depth + 1.8, Math.PI, rng);
+  for (let t = 0, n = rng.i(1, 3); t < n; t++) placeL(rng.pick(['tree', 'tree2', 'pine']), cx, cz, yaw, -shedS * rng.r(0, lw / 2 - 2), -depth + rng.r(2.5, 6), 0, rng, { sc: rng.r(0.75, 1.3) });
+  if (rng.chance(0.3)) { const s = rng.chance(0.5) ? 1 : -1, end = shed && s === shedS ? -depth + 4 : -depth + 1.5; for (let lz = -7.5; lz > end; lz -= 3.05) placeL('hedge', cx, cz, yaw, s * (lw / 2 - 0.45), lz, Math.PI / 2, rng); }
+  const r = rng.f(), gx = rng.r(-lw / 4, lw / 4), gz = back - rng.r(3, 6);
+  if (r < 0.28) spot(b, 'toys', placeL('trampoline', cx, cz, yaw, gx, gz, 0, rng));
+  else if (r < 0.65) {
+    const [tx, tz] = toWorld(cx, cz, yaw, gx, gz);
+    spot(b, 'table', place('table', tx, tz, 0, rng));
+    for (let k = 0, n = rng.i(2, 4); k < n; k++) { const a = k / n * TAU + 0.4; place('chair', tx + Math.sin(a) * 0.68, tz + Math.cos(a) * 0.68, a + Math.PI, rng); }
+    if (rng.chance(0.7)) place('umbrella', tx, tz, 0, rng);
+  } else if (r < 0.8) spot(b, 'sandbox', placeL('sandbox', cx, cz, yaw, gx, gz, 0, rng));
+  if (rng.chance(0.25)) placeL('hoop', cx, cz, yaw, drive, -5.7, 0, rng);
+  // the bins: out at the kerb for collection, or by the side of the house
+  const bs = drive > door ? 1 : -1;
+  if (rng.chance(0.4)) { placeL('bin', cx, cz, yaw, drive + bs * 1.9, 2.9, 0, rng); placeL('bin', cx, cz, yaw, drive + bs * 2.6, 2.9, 0, rng); }
+  else placeL('bin', cx, cz, yaw, drive + bs * 1.7, -5.8, 0, rng);
+  if (rng.chance(0.55)) placeL('mailbox', cx, cz, yaw, door + 1.1, -0.5, 0, rng);
+  spot(b, 'lot', mark(cx, cz, yaw), { lot });
+}
+// a garden's small things: the paper on the path, pots by the door, toys on the lawn, a cat
+function lotSmalls(s, rng) {
+  const { cx, cz, yaw, door, lw } = s.lot, at = (lx, lz) => toWorld(cx, cz, yaw, lx, lz);
+  if (rng.chance(0.4)) tiny('book', ...at(door + rng.r(-0.4, 0.4), -rng.r(1, 4)), rng);
+  for (let k = 0, n = rng.i(0, 2); k < n; k++) tiny('plant', ...at(door + (k ? 0.9 : -0.9), -5.3), rng);
+  for (let k = 0, n = rng.i(0, 3); k < n; k++) tiny(rng.pick(['ball', 'skateboard', 'bucket', 'ball']), ...at(rng.r(-lw / 2 + 1.5, lw / 2 - 1.5), -rng.r(1.5, 4.5)), rng);
+  if (rng.chance(0.25)) tiny(rng.pick(['cat', 'dog']), ...at(rng.r(-4, 4), -rng.r(1, 5)), rng);
+}
+
+// ---------- a service yard behind shops: dumpsters by the back walls, pallets, crates, a delivery, staff cars ----------
+function serviceYard(b, x0, z0, x1, z1, rng) {
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0;
+  if (W < 14 || D < 14) return;
+  for (const north of [true, false]) {
+    const z = north ? z0 + 0.8 : z1 - 0.8;
+    for (let i = 0, n = rng.i(1, 3); i < n; i++) spot(b, 'bin', place('dumpster', cx + rng.r(-W / 2 + 3, W / 2 - 3), z, north ? 0 : Math.PI, rng));
+  }
+  for (let i = 0, n = rng.i(2, 4); i < n; i++) {
+    const x = rng.chance(0.5) ? x0 + 1.5 : x1 - 1.5, z = cz + rng.r(-D / 2 + 3, D / 2 - 3);
+    let top = place('pallet', x, z, Math.PI / 2 + rng.r(-0.2, 0.2), rng);
+    for (let h = 0, m = rng.i(0, 3); h < m; h++) top = onTop(top, 'pallet', rng.r(-0.04, 0.04), rng.r(-0.04, 0.04), 0.12, rng);
+    if (rng.chance(0.6)) onTop(top, 'crate', 0, 0, 0.12, rng);
+  }
+  if (rng.chance(0.7)) place(rng.chance(0.5) ? 'truck' : 'van', cx + rng.r(-W / 4, W / 4), cz + (rng.chance(0.5) ? -1 : 1) * (D / 2 - 4), Math.PI / 2 * (rng.chance(0.5) ? 1 : -1), rng, STILL);
+  for (let i = 0, n = Math.floor((W - 8) / 2.6); i < n; i++) if (rng.chance(0.55)) place(rng.pick(['car', 'car', 'van', 'taxi']), x0 + 4 + i * 2.6, cz + rng.r(-0.2, 0.2), rng.chance(0.5) ? 0 : Math.PI, rng, STILL);
+}
+
+// ---------- a building site: hoardings round it, a crane, containers, a digger, a frame going up ----------
+const HOARD = ['#2f6b4a', '#24324a', '#e8e4dc'];
+function buildingSite(b, rng) {
+  const { SIDE } = CITY, x0 = b.x0 + SIDE, x1 = b.x1 - SIDE, z0 = b.z0 + SIDE, z1 = b.z1 - SIDE, W = x1 - x0, D = z1 - z0;
+  const col = rng.pick(HOARD), mx = (x0 + x1) / 2;
+  const panel = (x, z, yaw) => building(x, z, yaw, [part('p_box', 0, 0, 0, 6, 2.4, 0.15, col), part('p_box', 0, 1.95, 0.08, 6, 0.3, 0.02, '#ffc21f')], 6, 0.3, 2.4, { s: 4.8 });
+  for (let x = x0 + 3; x < x1 - 2; x += 6) { panel(x, z0 + 0.2, Math.PI); if (Math.abs(x - mx) > 6) panel(x, z1 - 0.2, 0); }
+  for (let z = z0 + 3; z < z1 - 2; z += 6) { panel(x0 + 0.2, z, -Math.PI / 2); panel(x1 - 0.2, z, Math.PI / 2); }
+  // the frame going up: floor slabs on columns
+  const fx = x0 + W * 0.64, fz = z0 + D * 0.42, fw = W * 0.46, fd = D * 0.46, floors = rng.i(3, 7), parts = [];
+  for (let f = 0; f <= floors; f++) parts.push(part('p_box', 0, f * 3.6, 0, fw, 0.35, fd, '#c8c4bc'));
+  for (let f = 0; f < floors; f++) for (const ax of [-0.45, 0, 0.45]) for (const az of [-0.45, 0.45]) parts.push(part('p_box', ax * fw, f * 3.6 + 0.35, az * fd, 0.6, 3.25, 0.6, '#b8b4ac'));
+  building(fx, fz, 0, parts, fw, fd, floors * 3.6 + 0.4);
+  place('crane', x0 + W * 0.24, z0 + D * 0.3, rng.r(0, TAU), rng);
+  // containers along the west side (one stacked), the digger at the dig, pallets, cones at the gate, workers
+  for (let i = 0, n = rng.i(2, 4); i < n; i++) { const c = place('container', x0 + 3.5, z0 + D * 0.5 + i * 2.9, Math.PI / 2, rng); if (i === 0 && rng.chance(0.7)) onTop(c, 'container', 0, 0, 2.6, rng); }
+  place('digger', x0 + W * 0.35, z1 - 10, rng.r(0, TAU), rng);
+  for (let i = 0, n = rng.i(4, 7); i < n; i++) { const p = place('pallet', x0 + W * rng.r(0.15, 0.45), z0 + D * rng.r(0.55, 0.8), rng.r(0, TAU), rng); if (rng.chance(0.5)) onTop(p, 'crate', 0, 0, 0.12, rng); }
+  for (let i = 0; i < 6; i++) place('cone', mx - 4 + i * 1.6, z1 + 1.2, 0, rng);
+  for (let i = 0, n = rng.i(4, 7); i < n; i++) place('person2', x0 + W * rng.r(0.2, 0.8), z0 + D * rng.r(0.2, 0.8), rng.r(0, TAU), rng, { wander: 8 });
+  spot(b, 'site', mark(mx, (z0 + z1) / 2, 0), { W, D });
+}
+
+// ---------- a plaza between offices or towers: planters in rows with benches, a food truck and its queue ----------
+function freeSpot(b, rng, pad, tries = 12) {
+  for (let t = 0; t < tries; t++) {
+    const x = rng.r(b.x0 + 6, b.x1 - 6), z = rng.r(b.z0 + 6, b.z1 - 6);
+    if (!blockedByBuilding(x, z, pad)) return [x, z];
+  }
+  return null;
+}
+function plazaScenes(b, rng, n) {
+  if (rng.chance(0.6)) {
+    const p = freeSpot(b, rng, 4.5);
+    if (p) {
+      const yaw = rng.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), t = place('foodtruck', p[0], p[1], yaw, rng);
+      // the queue at the hatch, on the truck's right side
+      for (let k = 0, m = rng.i(2, 5); k < m; k++) placeL(rng.pick(PEOPLE), t.x, t.z, yaw, 2.0 + k * 0.75, -0.5 + rng.r(-0.2, 0.2), -Math.PI / 2, rng, STILL);
+      spot(b, 'bin', placeL('bin', t.x, t.z, yaw, 1.8, 3.6, 0, rng));
+    }
+  }
+  // rows of planters with benches between them
+  for (let k = 0; k < n; k++) {
+    const p = freeSpot(b, rng, 5);
+    if (!p) continue;
+    const yaw = rng.pick([0, Math.PI / 2]), m = rng.i(2, 3);
+    for (let i = 0; i < m; i++) {
+      placeL('planter', p[0], p[1], yaw, (i - (m - 1) / 2) * 4.4, 0, 0, rng);
+      if (i < m - 1) spot(b, 'bench', placeL('bench', p[0], p[1], yaw, (i - (m - 1) / 2) * 4.4 + 2.2, 0.15, rng.chance(0.5) ? 0 : Math.PI, rng));
+    }
+    if (rng.chance(0.4)) for (let i = 0, q = rng.i(2, 4); i < q; i++) placeL(rng.pick(PEOPLE), p[0], p[1], yaw, rng.r(-4, 4), rng.r(1.2, 2.5), Math.PI, rng, { wander: 3 });
+  }
+  if (rng.chance(0.5)) { const p = freeSpot(b, rng, 3); if (p) for (let i = 0; i < 5; i++) place('bike', p[0] + i * 0.9, p[1], 0.1, rng); }
+  if (rng.chance(0.4)) { const p = freeSpot(b, rng, 3); if (p) place(rng.pick(['statue', 'vending', 'vending']), p[0], p[1], rng.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), rng); }
+}
+
+// ---------- the beach: a ring of sand round the island, between the grass and the sea ----------
+// (islandD grows in a straight line along each ray from the middle, so the point at an island distance is one step)
+function coastPt(th, d) {
+  const c = Math.cos(th), s = Math.sin(th), k1 = islandD(c * 500, s * 500), k2 = islandD(c * 1000, s * 1000);
+  const S = (k2 - k1) / 500, r = (d - (k1 - S * 500)) / S;
+  return [c * r, s * r];
+}
+// the yaw that faces out to sea from a point
+function seaYaw(x, z) { return Math.atan2(islandD(x + 1, z) - islandD(x - 1, z), islandD(x, z + 1) - islandD(x, z - 1)); }
+function genBeach(rng) {
+  const B = { spots: [] };
+  // an umbrella, towels under it facing the sea, people on them; sometimes a family's blanket beside
+  const pitch = (x, z, yaw) => {
+    place('umbrella', x, z, 0, rng);
+    for (let k = 0, n = rng.i(1, 3); k < n; k++) {
+      const tw = spot(B, 'towel', place('towel', ...toWorld(x, z, yaw, (k - (n - 1) / 2) * 1.15, rng.r(-0.5, 0.3)), yaw + rng.r(-0.15, 0.15), rng));
+      if (rng.chance(0.55)) place(rng.pick(PEOPLE), tw.x + rng.r(-0.3, 0.3), tw.z + rng.r(-0.3, 0.3), yaw, rng, STILL);
+    }
+    if (rng.chance(0.2)) picnic(B, ...toWorld(x, z, yaw, rng.r(-2.5, 2.5), rng.r(-3, -2)), rng, { yaw, umb: 0 });
+  };
+  // busy stretches round the island, each with two rows of umbrellas, a lifeguard, an ice cream cart, boats
+  // off shore and people walking the waterline; quiet sand between, an umbrella now and then
+  const N = 12, L = 150, busy = [];
+  for (let k = 0; k < N; k++) busy.push((k + rng.r(0.25, 0.75)) / N * TAU);
+  let th = 0;
+  while (th < TAU) {
+    const [mx, mz] = coastPt(th, 0.983), R = Math.hypot(mx, mz), c = busy.find(b => Math.abs(((th - b + Math.PI) % TAU + TAU) % TAU - Math.PI) * R < L / 2);
+    if (c === undefined) {
+      if (rng.chance(0.12)) pitch(mx, mz, seaYaw(mx, mz));
+      else if (rng.chance(0.15)) place(rng.pick(PEOPLE), ...coastPt(th, 0.996), rng.r(0, TAU), rng, { wander: 12 });
+      th += rng.r(10, 16) / R;
+      continue;
+    }
+    for (const d of [0.977, 0.987]) { const [x, z] = coastPt(th + rng.r(-1.5, 1.5) / R, d + rng.r(-0.002, 0.002)); if (rng.chance(0.88)) pitch(x, z, seaYaw(x, z)); }
+    if (rng.chance(0.25)) place(rng.pick(PEOPLE), ...coastPt(th, rng.r(0.993, 0.998)), rng.r(0, TAU), rng, { wander: 8 });
+    th += rng.r(6, 9) / R;
+  }
+  for (const c of busy) {
+    const [lx, lz] = coastPt(c, 0.994), yaw = seaYaw(lx, lz);
+    place('lifeguard', lx, lz, yaw, rng);
+    const [ix, iz] = coastPt(c + 30 / Math.hypot(lx, lz), 0.971), ic = place('icecream', ix, iz, yaw + Math.PI, rng);
+    for (let k = 0, n = rng.i(1, 3); k < n; k++) placeL(rng.pick(PEOPLE), ic.x, ic.z, ic.yaw, 0, 1.3 + k * 0.8, Math.PI, rng, STILL);
+    spot(B, 'icecream', ic);
+    for (let k = 0, n = rng.i(1, 3); k < n; k++) place('boat', ...coastPt(c + rng.r(-60, 60) / Math.hypot(lx, lz), rng.r(1.02, 1.045)), yaw + Math.PI / 2 + rng.r(-0.5, 0.5), rng);
+  }
+  // (the beach is a thin ring: its small things are made now)
+  blockSmalls(B, rng);
+}
+function towelSmalls(tw, rng) {
+  if (tw.st !== ST.idle) return;
+  for (let k = 0, n = rng.i(0, 3); k < n; k++) onTop(tw, rng.pick(['bucket', 'ball', 'book', 'bottle', 'cup']), rng.r(-0.3, 0.3), rng.r(-0.7, 0.7), 0.02, rng);
+}
+
+// ---------- a park: benches along the paths, a playground, picnics on the lawn, flower beds round the ring ----------
+// (the ground shader draws its paths: two winding ones across the block and a ring of 12 m round the middle)
+function parkPaths(qx, qz) { return Math.min(Math.abs(qz - Math.sin(qx * 0.05) * 9), Math.abs(qx + Math.sin(qz * 0.06 + 1) * 8), Math.abs(Math.hypot(qx, qz) - 12)); }
+function parkScenes(b, rng, R) {
+  const cx = b.cx, cz = b.cz;
+  // benches beside the east-west path, facing it, a bin by some
+  for (let qx = -R + 6; qx < R - 6; qx += rng.r(10, 15)) {
+    if (Math.abs(qx) < 16) continue;
+    const s = rng.chance(0.5) ? 1 : -1, qz = Math.sin(qx * 0.05) * 9 + s * 3.2;
+    spot(b, 'bench', place('bench', cx + qx, cz + qz, s > 0 ? Math.PI : 0, rng));
+    if (rng.chance(0.4)) spot(b, 'bin', place('bin', cx + qx + 1.6, cz + qz, 0, rng));
+  }
+  // flower beds round the ring, outside it
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.5; place('flowers', cx + Math.cos(a) * 15.2, cz + Math.sin(a) * 15.2, -a + Math.PI / 2, rng); }
+  // a playground in one quarter, picnics in another
+  const quarters = [[1, 1], [-1, 1], [1, -1], [-1, -1]].sort(() => rng.f() - 0.5);
+  const qp = (q, k) => { for (let t = 0; t < 20; t++) { const x = q[0] * rng.r(18, R - 6), z = q[1] * rng.r(18, R - 6); if (parkPaths(x, z) > k) return [x, z]; } return null; };
+  const pg = qp(quarters[0], 9);
+  if (pg) playground(b, cx + pg[0], cz + pg[1], rng.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), rng);
+  for (let k = 0, n = rng.i(2, 4); k < n; k++) { const p = qp(quarters[1], 3); if (p) picnic(b, cx + p[0], cz + p[1], rng); }
+  b.groves = [quarters[2], quarters[3]];
+  // dog walkers on the paths, a pigeon feeder by the middle
+  for (let k = 0, n = rng.i(1, 3); k < n; k++) { const qx = rng.r(-R + 8, R - 8), qz = Math.sin(qx * 0.05) * 9; place(rng.pick(PEOPLE), cx + qx, cz + qz, 0, rng, { wander: 10 }); place('dog', cx + qx + 0.8, cz + qz + 0.5, 0, rng, { home: 2 }); }
+  if (rng.chance(0.6)) { const a = (rng.i(0, 5) + 0.5) / 6 * TAU; pigeonFeeder(b, cx + Math.cos(a) * 8.4, cz + Math.sin(a) * 8.4, Math.atan2(Math.cos(a), Math.sin(a)), rng); }
+}
+
+// ---------- a block's small things, made when the goo first comes near ----------
+function blockSmalls(b, rng) {
+  if (!b.spots) return;
+  for (const s of b.spots) {
+    const k = s.k;
+    if (k === 'table') tableSmalls(s.it, rng);
+    else if (k === 'blanket') blanketSmalls(s.it, rng);
+    else if (k === 'towel') towelSmalls(s.it, rng);
+    else if (k === 'sandbox') sandboxSmalls(s.it, rng);
+    else if (k === 'bin') binSmalls(s.it, rng);
+    else if (k === 'bench') benchSmalls(s.it, rng);
+    else if (k === 'lot') lotSmalls(s, rng);
+    else if (k === 'toys') { for (let i = 0, n = rng.i(1, 3); i < n; i++) tiny(rng.pick(['ball', 'ball', 'skateboard']), s.x + rng.r(-2.5, 2.5), s.z + rng.r(-2.5, 2.5), rng); }
+    else if (k === 'grocer') { for (let i = 0; i < 2; i++) tiny('basket', s.x + rng.r(-0.8, 0.8), s.z + rng.r(-0.4, 0.4), rng); }
+    else if (k === 'pots') { for (let i = 0; i < 3; i++) tiny('plant', s.x + rng.r(-0.9, 0.9), s.z + rng.r(-0.3, 0.3), rng); }
+    else if (k === 'news') { for (let i = 0, n = rng.i(1, 3); i < n; i++) tiny('book', s.x + rng.r(-0.7, 0.7), s.z + rng.r(-0.7, 0.7), rng); }
+    else if (k === 'door') tiny('extinguisher', s.x, s.z, rng);
+    else if (k === 'stall') { for (let i = 0, n = rng.i(1, 3); i < n; i++) tiny(rng.pick(['basket', 'ball', 'cup', 'bottle']), ...toWorld(s.x, s.z, s.yaw, rng.r(-1.4, 1.4), rng.r(1.2, 2.0)), rng); }
+    else if (k === 'luggage') { if (s.it.st === ST.idle) tiny(rng.chance(0.7) ? 'suitcase' : 'trashbag', ...toWorld(s.it.x, s.it.z, s.it.yaw, rng.chance(0.5) ? 0.45 : -0.45, 0.1), rng); }
+    else if (k === 'skate') { for (let i = 0, n = rng.i(3, 5); i < n; i++) tiny('skateboard', s.x + rng.r(-3, 3), s.z + rng.r(-3, 3), rng); }
+    else if (k === 'icecream') { for (let i = 0, n = rng.i(2, 4); i < n; i++) tiny('cup', ...toWorld(s.x, s.z, s.yaw, rng.r(-2, 2), rng.r(1, 3.5)), rng); }
+    else if (k === 'site') { for (let i = 0, n = rng.i(6, 12); i < n; i++) tiny(rng.pick(['cone', 'cone', 'barrier', 'extinguisher', 'trashbag']), s.x + rng.r(-s.W / 2 + 4, s.W / 2 - 4), s.z + rng.r(-s.D / 2 + 4, s.D / 2 - 4), rng); }
+  }
+}
+// litter along a block's kerbs, where it would blow: a few, not a carpet
+function kerbLitter(b, rng, n) {
+  for (let k = 0; k < n; k++) {
+    const e = rng.i(0, 3), t = rng.r(0.05, 0.95), inset = rng.r(0.3, 0.6);
+    const x = e === 0 || e === 2 ? lerp(b.x0, b.x1, t) : e === 1 ? b.x1 - inset : b.x0 + inset;
+    const z = e === 1 || e === 3 ? lerp(b.z0, b.z1, t) : e === 0 ? b.z0 + inset : b.z1 - inset;
+    tiny(rng.pick(['can', 'cup', 'bottle', 'can', 'pigeon', 'trashbag']), x, z, rng);
+  }
 }
 
 // ---- 05-goo.js ----
@@ -2722,8 +3423,12 @@ void main() {
       float a = hor ? l.y : l.x, along = hor ? p.x : p.y, nearX = hor ? l.x : l.y;
       float c = abs(a - RD * 0.5);
       col = mix(col, vec3(1.0, 0.8, 0.2), band(c, 0.12, 0.32, px));
-      float dash = step(0.5, fract(along / 6.0));
-      col = mix(col, vec3(0.95), band(c, RD * 0.25 - 0.09, RD * 0.25 + 0.09, px) * dash * (1.0 - smoothstep(0.2, 0.5, px)));
+      float dash = step(0.5, fract(along / 6.0)), fine = 1.0 - smoothstep(0.2, 0.5, px);
+      col = mix(col, vec3(0.95), band(c, 2.01, 2.19, px) * dash * fine);
+      // the parking lane at the curb: its edge line and a tick between each bay (6.2 m)
+      col = mix(col, vec3(0.92), band(c, 4.04, 4.16, px) * fine);
+      float tick = smoothstep(0.08 + px, 0.04, abs(fract(along / 6.2 + 0.5) - 0.5) * 6.2);
+      col = mix(col, vec3(0.92), step(4.1, c) * tick * fine * 0.85);
       // zebra crossings at the ends of each stretch
       float zz = min(nearX - RD, P - nearX);
       if (zz < 4.0 && zz > 0.5) { float st = step(0.5, fract(a / 1.2)); col = mix(col, vec3(0.95), st * (1.0 - smoothstep(0.3, 0.6, px))); }
@@ -3140,7 +3845,14 @@ function tugMovers(dt) {
     leanToward(it.q, it.q, dx, dz, (0.1 + 0.35 * p) + 0.05 * Math.sin(GOO.t * 31 + it.id) * (0.3 + p));
   }
 }
-function leaveWorld(it) { if (it.gk >= 0) WORLD.grids[it.def.band].remove(it); }
+function leaveWorld(it) {
+  if (it.gk >= 0) WORLD.grids[it.def.band].remove(it);
+  // whatever stood on it (a cup on a table, a crate on a pallet) tumbles off
+  if (it.kids) {
+    for (const k of it.kids) if (k.st === ST.idle && k.gk >= 0) { leaveWorld(k); k.st = ST.fly; k.vel = [rand(-0.6, 0.6), rand(0.3, 1.2), rand(-0.6, 0.6)]; G.debris.push(k); }
+    it.kids = null;
+  }
+}
 // small things go straight in: a little growth and a fleck
 function swallow(it) {
   leaveWorld(it);

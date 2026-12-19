@@ -261,8 +261,12 @@ void main() {
       float a = hor ? l.y : l.x, along = hor ? p.x : p.y, nearX = hor ? l.x : l.y;
       float c = abs(a - RD * 0.5);
       col = mix(col, vec3(1.0, 0.8, 0.2), band(c, 0.12, 0.32, px));
-      float dash = step(0.5, fract(along / 6.0));
-      col = mix(col, vec3(0.95), band(c, RD * 0.25 - 0.09, RD * 0.25 + 0.09, px) * dash * (1.0 - smoothstep(0.2, 0.5, px)));
+      float dash = step(0.5, fract(along / 6.0)), fine = 1.0 - smoothstep(0.2, 0.5, px);
+      col = mix(col, vec3(0.95), band(c, 2.01, 2.19, px) * dash * fine);
+      // the parking lane at the curb: its edge line and a tick between each bay (6.2 m)
+      col = mix(col, vec3(0.92), band(c, 4.04, 4.16, px) * fine);
+      float tick = smoothstep(0.08 + px, 0.04, abs(fract(along / 6.2 + 0.5) - 0.5) * 6.2);
+      col = mix(col, vec3(0.92), step(4.1, c) * tick * fine * 0.85);
       // zebra crossings at the ends of each stretch
       float zz = min(nearX - RD, P - nearX);
       if (zz < 4.0 && zz > 0.5) { float st = step(0.5, fract(a / 1.2)); col = mix(col, vec3(0.95), st * (1.0 - smoothstep(0.3, 0.6, px))); }
