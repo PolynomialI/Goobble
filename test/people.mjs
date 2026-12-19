@@ -4,8 +4,9 @@
 //    (`shots/people.png`).
 // 3. A minute of the city round the start: walkers crossing at the zebras (started, across), and how often a car came
 //    within 1.6 m of someone on a zebra; a picture of people waiting at a corner or crossing.
-// 4. Panic: a goo big enough to eat people dropped by a café: who got up, who ran, how many ran from the people round
-//    them rather than from the goo.
+// 4. Panic: a goo big enough to eat people dropped by a café: who got up, who ran.
+// 5. Pigeons: a 2.6 m goo rolling up to a flock: how many took off together, how high, how far they landed; a picture
+//    of them in the air.
 // usage: node test/people.mjs [secs]
 import { open, shot } from './harness.mjs';
 import { execFileSync } from 'node:child_process';
@@ -118,6 +119,41 @@ const P = await page.evaluate(() => {
 });
 console.log(`panic: a goo of ${1.4 * 2} m (eats up to ${P.edible} m) 7 m from a café: of ${P.near} people within 25 m (${P.sitting} sitting), ${P.gotUp} got up and ${P.ran} ran (the goo scares within ${P.scareR} m)`);
 files.push(await shot(page, 'people-panic'));
+// pigeons: a 2.6 m goo (big enough to startle them) rolling up to the biggest flock near the start
+const B = await page.evaluate(() => {
+  let best = null, bn = 0;
+  for (const it of WORLD.movers) if (it.def.name === 'pigeon' && it.st === ST.idle && !it.mv.fl && Math.hypot(it.x - CITY.start[0], it.z - CITY.start[1]) < 80) {
+    let n = 0; WORLD.mgrid.each(it.x - 6, it.z - 6, it.x + 6, it.z + 6, o => { if (o.def === it.def && (o.x - it.x) ** 2 + (o.z - it.z) ** 2 < 36) n++; }); if (n > bn) { bn = n; best = it; }
+  }
+  const fl = []; WORLD.mgrid.each(best.x - 6, best.z - 6, best.x + 6, best.z + 6, o => { if (o.def === best.def && (o.x - best.x) ** 2 + (o.z - best.z) ** 2 < 36) fl.push({ o, x: o.x, z: o.z }); });
+  GOO.r = GOO.rv = 1.3; GOO.cy = 1.3; GOO.eatS = 0.05; GOO.x = best.x + 7; GOO.z = best.z;
+  let maxY = 0, pic = false;
+  for (let i = 0; i < 150; i++) {
+    GOO.x -= 0.03; setCamera([GOO.x + 10, 9, GOO.z + 12], [GOO.x, 0, GOO.z], 0.8); updateMovers(1 / 30, GOO);
+    for (const f of fl) maxY = Math.max(maxY, f.o.y);
+    if (i === 30) {
+      const fly = fl.filter(f => f.o.mv.fl && f.o.y > 0.5);
+      if (fly.length) {
+        let cx = 0, cy = 0, cz = 0; for (const f of fly) { cx += f.o.x / fly.length; cy += f.o.y / fly.length; cz += f.o.z / fly.length; }
+        const F = fly[0].o.mv.fl, hx = F.x1 - F.x0, hz = F.z1 - F.z0, hl = Math.hypot(hx, hz) || 1;
+        setCamera([cx + hz / hl * 4 + hx / hl * 2, cy + 0.6, cz - hx / hl * 4 + hz / hl * 2], [cx, cy, cz], 0.9);
+        shadowSetup([cx, 0, cz], 30); collectScene(); uploadGoo(); renderFrame({ goo: true }); pic = true;
+        break;
+      }
+    }
+  }
+  return { flock: fl.length, pic };
+});
+if (B.pic) files.push(await shot(page, 'people-pigeons'));
+const B2 = await page.evaluate(() => {
+  // (on until they have all landed)
+  const fl = []; for (const it of WORLD.movers) if (it.def.name === 'pigeon' && it.mv.fl) fl.push({ o: it, x: it.mv.fl.x0, z: it.mv.fl.z0 });
+  let maxY = 0;
+  for (let i = 0; i < 150; i++) { updateMovers(1 / 30, GOO); for (const f of fl) maxY = Math.max(maxY, f.o.y); }
+  const d = fl.map(f => Math.hypot(f.o.x - f.x, f.o.z - f.z)).sort((a, b) => a - b);
+  return { up: fl.length, still: fl.filter(f => f.o.mv.fl).length, maxY: maxY.toFixed(1), d0: d.length ? d[0].toFixed(0) : '-', d1: d.length ? d[d.length - 1].toFixed(0) : '-' };
+});
+console.log(`pigeons: a flock of ${B.flock}; ${B2.up} took off together, up to ${B2.maxY} m high, and landed ${B2.d0}-${B2.d1} m away (${B2.still} still in the air)`);
 const out = path.join(path.dirname(files[0]), 'people.png');
 execFileSync('montage', [...files, '-tile', '2x4', '-geometry', '450x320+2+2', out]);
 console.log(out);

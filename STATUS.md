@@ -9,7 +9,7 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
-## Round 4 (2026-12-19, in progress): people, traffic and animals that behave ("npc algorithms")
+## Round 4 (2026-12-19, done): people, traffic and animals that behave ("npc algorithms")
 
 "Done" stated first: cars turn at junctions, stop at traffic lights that really change, queue, pull out round slow
 cyclists and U-turn away from a goo that could eat them; people sit at café tables, on benches and round picnics,
@@ -17,6 +17,12 @@ cross at the zebras on the walk light, some walk in pairs, dogs follow their own
 waiting people get up and run; pigeons take off as a flock. Moving things must not cost more than before: movers in a
 grid of their own, the ones off the screen stepping less often; game logic at 90 m lower than the 6.45 ms of round
 3b. Bot pacing kept, no errors at both sizes, a commit and a game file after each part.
+
+**Checked against "done"**: all of it is in (parts 2-4 below). Game logic over whole bot rounds is 1.5-1.7 ms a
+frame, well under 6.45 ms. Pacing is kept or better (twelve rounds: three stars in 9, none stuck, median 404 m; 7 of
+12 after part 1). No errors at either size; four commits, a game file sent after each. Not done: nobody has seen it
+on a real GPU or played it, and the owner hasn't yet said whether this much life is fun or too busy. Still open from
+the owner's request: what "features" means.
 
 ### Part 1: movers in a grid, and only the ones that matter step
 - **A grid for movers** (`MGrid` in `src/04-world.js`, 32 m cells; `it.mk`, `it.mi`). Each mover changes cell as it
@@ -158,6 +164,40 @@ grid of their own, the ones off the screen stepping less often; game logic at 90
 - Whether this many people in a panic is fun or too busy: it is the owner's call.
 - People don't use the zebras when they flee or wander, only when walking round blocks; cyclists don't stop for
   people crossing (they share the cars' lights).
+
+### Part 4: pigeons take off as a flock
+- **Wings**: the pigeon has spread wings now (parts 3 and 4, hidden on the ground) and its folded ones became parts 5
+  and 6. On the ground it uses anim kind 7: walking as before, spread wings hidden. In flight it uses kind 8: wings
+  out and flapping about the body's long axis (the shader gained a third rotation axis), flapping gently as it glides
+  in to land; legs and folded wings tucked away.
+- **The flock** (`flockUp`, `flyStep` in `src/04c-movers.js`): a goo 2.4 m across or more coming close startles a
+  pigeon. The startle spreads bird to bird (each one that goes sets off those within 3.5 m of it, up to 12 m from
+  the first), so a flock goes together, one after another within about half a second, with a flutter of wings.
+  They fly 12-25 m away from the goo, high enough to clear any building on the way (and never landing in one or in
+  the sea), rising fast and gliding down to land in the shape they left in. Then they peck about there.
+- **Why only from 2.4 m**: the first try startled pigeons for any goo. A small goo then could never catch them, and
+  they are much of the food round the start: 8 of 12 bot rounds stuck under 1 m. A smaller goo still sends them
+  scuttling off on foot, catchable, as before.
+- **A bug that try also found**: the magnet had been told to skip anything higher than the goo's top, so that
+  flying birds weren't pulled out of the air. That also skipped cups on café tables (0.74 m) for a small goo. Now
+  only a bird in flight is skipped, both by the magnet and by the bounce.
+- **Traffic start fix**: cars placed between a stop line and the junction when the city is made drove straight
+  through on red in the first second, which is where the last overlaps in `traffic.mjs` came from. Cars are now
+  placed behind the line.
+
+#### Verified
+- `people.mjs` pigeons: a 2.6 m goo rolling up to the biggest flock near the start. The whole flock went together
+  (11 of 11 in one run; 13 of 18 before the startle spread bird to bird). They flew up to 5.5 m high and landed
+  16-25 m away, all down within 5 s. The close-up shows them in the air with wings spread, some still lifting off.
+- `traffic.mjs` (three runs after the start fix): 0 overlapping cars, 0 red runs.
+- Pacing: twelve repeatable rounds gave three stars in 9, none stuck under 10 m, median 404 m, logic 1.66 ms.
+  Before the two fixes above: three stars in 4, stuck in 8.
+- `phases.mjs` 1100x720 (seed 101, 424 m) and 844x390 (seed 102, 189 m), smoke, `people.mjs`: no errors.
+
+#### Not verified
+- A real GPU or a real player; nothing has been seen moving on a real screen.
+- I didn't measure the 2.4 m threshold on its own: it went in together with the magnet fix. It is there because
+  pigeons always flying off would also be no fun for a player with a small goo.
 
 ## Round 3c (2026-12-19): far meshes for the commonest props
 

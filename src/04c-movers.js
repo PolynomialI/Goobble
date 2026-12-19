@@ -90,6 +90,52 @@ function spreadPanic(it, g) {
   });
 }
 
+// ---------- pigeons take off as a flock ----------
+// A goo 2.4 m across or more coming close startles a pigeon, and with it the flock round it (a smaller goo, still
+// catching pigeons for food, only sends them scuttling off on foot): one by one, within half a
+// second or so, they fly off together, away from the goo, 12-25 m, high enough to clear the buildings on the way, and glide
+// down to land there in the same shape they left in.
+function flockUp(it, ball) {
+  let a = Math.atan2(it.x - ball.x, it.z - ball.z), lx = 0, lz = 0, top = 0;
+  for (let k = 0; k < 6; k++, a += 1.1) {
+    const R = rand(12, 25), aa = a + rand(-0.5, 0.5);
+    lx = it.x + Math.sin(aa) * R; lz = it.z + Math.cos(aa) * R; top = 0;
+    if (islandD(lx, lz) > 0.98) continue;
+    let inside = false;
+    WORLD.grids[2].each(Math.min(it.x, lx) - 80, Math.min(it.z, lz) - 80, Math.max(it.x, lx) + 80, Math.max(it.z, lz) + 80, b => {
+      if (!b.bld || b.st !== ST.idle) return;
+      for (let q = 0; q <= 6; q++) { const x = it.x + (lx - it.x) * q / 6, z = it.z + (lz - it.z) * q / 6; if (Math.abs(x - b.x) < b.hx + 1 && Math.abs(z - b.z) < b.hz + 1) { top = Math.max(top, b.h); if (q === 6) inside = true; } }
+    });
+    if (!inside) break;
+  }
+  // (the startle spreads bird to bird: each one going sets off those within 3.5 m of it, up to 12 m from the first)
+  const q = [it];
+  for (let i = 0; i < q.length && q.length < 40; i++) {
+    const b = q[i];
+    WORLD.mgrid.each(b.x - 3.5, b.z - 3.5, b.x + 3.5, b.z + 3.5, o => {
+      if (o.def !== it.def || o.st !== ST.idle || o.mv.fl || (o.x - b.x) ** 2 + (o.z - b.z) ** 2 > 12.25 || (o.x - it.x) ** 2 + (o.z - it.z) ** 2 > 144) return;
+      o.mv.fl = { t: -rand(0.05, 0.3) - i * 0.04, T: 0, x0: o.x, z0: o.z, x1: lx + (o.x - it.x) * 0.8 + rand(-0.6, 0.6), z1: lz + (o.z - it.z) * 0.8 + rand(-0.6, 0.6), h: Math.max(rand(3, 5.5), top + 2) };
+      q.push(o);
+    });
+  }
+  const n = q.length;
+  if (!it.mv.fl) it.mv.fl = { t: -0.05, T: 0, x0: it.x, z0: it.z, x1: lx, z1: lz, h: Math.max(rand(3, 5.5), top + 2) };
+  if (Math.hypot(it.x - ball.x, it.z - ball.z) < 40) SFX.play('flap', Math.min(2, 0.6 + n * 0.15));
+}
+function flyStep(it, mv, dt) {
+  const F = mv.fl;
+  F.t += dt;
+  if (F.t < 0) return 0;   // (startled, about to go)
+  if (!F.T) { F.T = Math.max(1.6, Math.hypot(F.x1 - F.x0, F.z1 - F.z0) / 6.5); it.anim[1] = 8; it.anim[2] = 1; }
+  const p = Math.min(1, F.t / F.T), e = p * p * (3 - 2 * p);
+  it.x = F.x0 + (F.x1 - F.x0) * e; it.z = F.z0 + (F.z1 - F.z0) * e;
+  it.y = F.h * Math.sin(Math.PI * Math.pow(p, 0.65));   // (up fast, a long glide down)
+  it.yaw = angleTo(it.yaw, Math.atan2(F.x1 - F.x0, F.z1 - F.z0), 10 * dt);
+  it.anim[2] = p < 0.6 ? 1 : 0.3;
+  if (p >= 1) { it.y = 0; mv.fl = null; mv.hx = mv.tx = it.x; mv.hz = mv.tz = it.z; mv.wait = rand(1, 3); mv.flee = 0; it.anim[1] = 7; it.anim[2] = 0; }
+  return 0;
+}
+
 // ---------- roads, junctions, lanes and lights ----------
 // From a road's centre line: two lanes each way (right-hand traffic), then the cyclists, then the parking bays at the
 // curb. A junction is where a road along x meets one along z: a square 12 m across with a zebra just outside each
@@ -151,7 +197,7 @@ function genTraffic(rng) {
   }
 }
 function vehicle(def, R, dir, li, u, sp, rng) {
-  for (const j of R.js) if (Math.abs(u - j.u) < JBOX + def.col.hz + 1) u = j.u - dir * (JBOX + def.col.hz + 6);   // (not in a junction)
+  for (const j of R.js) { const z = JBOX + 4.6 + def.col.hz + 2; if (Math.abs(u - j.u) < z) u = j.u - dir * (z + 3); }   // (not in a junction, nor past its stop line)
   for (const o of CITY.lanes[R.id * 6 + (dir > 0 ? 0 : 3) + li]) if (Math.abs(o.mv.u - u) < def.col.hz + o.mv.half + 3) return null;   // (nor on another)
   const it = mkItem(def, 0, 0, 0, 1, { seed: rng.i(0, 1e6) }), off = li === 2 ? BIKE_LANE : LANES[li];
   const mv = { k: 'drive', R, ax: R.ax, c: R.c, a: R.a, b: R.b, dir, li, off, offT: off, u, sp, base: sp, turn: -1, uEnd: 0, arc: null, plan: null, pj: null, lk: -1, lkOld: -1, flee: 0,
@@ -404,8 +450,10 @@ function updateMovers(dt0, ball) {
     else if (mv.flee > 0) mv.flee -= dt;
     const panic = mv.flee > 0;
     if (mv.fsp) { if (panic) spreadPanic(it, mv.fsp); mv.fsp = 0; }
+    if (mv.pet && !mv.fl && it.def.name === 'pigeon' && ball.r >= 1.2 && d < ball.r * 2.5 + 2.5) flockUp(it, ball);
     let moved = 0;
     if (mv.k === 'idle') { /* parked where it fell */ }
+    else if (mv.fl) moved = flyStep(it, mv, dt);
     else if (mv.k === 'drive') {
       moved = driveStep(it, mv, dt, panic, ball);
       if (panic && Math.random() < dt * 0.4 && d < 60) SFX.play('honk', it.def.s > 8 ? 0.7 : 1);
@@ -471,8 +519,8 @@ function updateMovers(dt0, ball) {
       }
     }
     // the walk cycle: legs swing with speed, arms go up in a panic
-    const kind = mv.k === 'sit' ? 0 : (it.def.anim && it.def.anim.kind) || 0;
-    if (kind === 1 || kind === 2) { it.anim[0] += moved * dt * (kind === 2 ? 26 / Math.max(0.2, it.def.s) : 5.2); it.anim[2] = damp(it.anim[2], Math.min(2, moved / 1.4), 8, dt); it.anim[1] = kind + (panic ? 10 : 0); }
+    const kind = mv.k === 'sit' || mv.fl ? 0 : (it.def.anim && it.def.anim.kind) || 0;
+    if (kind === 1 || kind === 2 || kind === 7) { it.anim[0] += moved * dt * (kind !== 1 ? 26 / Math.max(0.2, it.def.s) : 5.2); it.anim[2] = damp(it.anim[2], Math.min(2, moved / 1.4), 8, dt); it.anim[1] = kind + (panic ? 10 : 0); }
     else if (kind === 3) { it.anim[0] += moved * dt / 0.34; it.anim[2] = 1; }
     if (it.yaw !== it.qYaw) { Q.yaw(it.q, it.yaw); it.qYaw = it.yaw; }
     WORLD.mgrid.move(it);

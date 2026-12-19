@@ -57,13 +57,17 @@ prop('rat', { s: 0.3, band: 0, mover: 'scurry', col: { r: 0.08, h: 0.12 }, snd: 
   m.part = 2; m.color(pink).boxB(0.035, 0, 0.05, 0.02, 0.04, 0.025).boxB(-0.035, 0, -0.04, 0.02, 0.04, 0.025);
   m.part = 0;
 } });
-prop('pigeon', { s: 0.3, band: 0, mover: 'scurry', col: { r: 0.08, h: 0.25 }, snd: 'coo', anim: { kind: 2, piv: { 1: [0, 0.06, 0], 2: [0, 0.06, 0], 8: [0, 0.12, -0.08] } }, build(m) {
+// a pigeon: on the ground (anim kind 7) its wings lie folded (parts 5, 6); in flight (kind 8) they are spread (3, 4)
+// and flap, the folded ones and the legs (1, 2) tucked away
+prop('pigeon', { s: 0.3, band: 0, mover: 'scurry', col: { r: 0.08, h: 0.25 }, snd: 'coo', anim: { kind: 7, piv: { 1: [0, 0.06, 0], 2: [0, 0.06, 0], 8: [0, 0.12, -0.08], 3: [-0.04, 0.15, 0], 4: [0.04, 0.15, 0], 5: [-0.05, 0.12, 0], 6: [0.05, 0.12, 0] } }, build(m) {
   m.color('#9aa5b8').ball(0, 0.13, 0, 0.075, 1, 0.85);
   m.color('#7d6e9e').ball(0, 0.2, 0.06, 0.042, 1);
   m.color('#ffb020').push().translate(0, 0.2, 0.1).rotX(Math.PI / 2).cyl(0, 0, 0, 0.012, 0, 0.03, 4, false).pop();
   m.color('#ff8a3d').ball(-0.022, 0.215, 0.085, 0.009, 0).ball(0.022, 0.215, 0.085, 0.009, 0);
   m.color('#6b7486').part = 8; m.taper(0, 0.1, -0.1, 0.07, 0.04, 0.1, 0.06, 0.02); m.part = 0;
-  m.color('#5e6a82').taper(-0.07, 0.09, -0.01, 0.025, 0.12, 0.012, 0.1, 0.07).taper(0.07, 0.09, -0.01, 0.025, 0.12, 0.012, 0.1, 0.07);
+  m.color('#5e6a82'); m.part = 5; m.taper(-0.07, 0.09, -0.01, 0.025, 0.12, 0.012, 0.1, 0.07); m.part = 6; m.taper(0.07, 0.09, -0.01, 0.025, 0.12, 0.012, 0.1, 0.07);
+  m.part = 3; m.boxB(-0.14, 0.145, -0.02, 0.2, 0.012, 0.11).color('#3f4a5e').boxB(-0.2, 0.144, -0.03, 0.08, 0.014, 0.1).color('#5e6a82');
+  m.part = 4; m.boxB(0.14, 0.145, -0.02, 0.2, 0.012, 0.11).color('#3f4a5e').boxB(0.2, 0.144, -0.03, 0.08, 0.014, 0.1); m.part = 0;
   m.part = 1; m.color('#e86a5a').boxB(-0.02, 0, 0, 0.012, 0.07, 0.012); m.part = 2; m.boxB(0.02, 0, 0, 0.012, 0.07, 0.012); m.part = 0;
 } });
 prop('extinguisher', { s: 0.52, band: 0, col: { r: 0.09, h: 0.5 }, snd: 'tink', build(m) {

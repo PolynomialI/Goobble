@@ -95,7 +95,7 @@ function collide(h, vmax) {
   nearItems(GOO.x, GOO.z, rc + 2, bands, _cands);
   for (const it of _cands) {
     // (it rolls over anything flat under it: a blanket, a towel)
-    if (it.s <= GOO.eatS || it.h < rc * 0.3) continue;
+    if (it.s <= GOO.eatS || it.h < rc * 0.3 || (it.mv && it.mv.fl)) continue;
     const c = Math.cos(it.yaw), s = Math.sin(it.yaw), wx = GOO.x - it.x, wz = GOO.z - it.z;
     let nx, nz, dist;
     if (it.round) {
@@ -175,7 +175,7 @@ function magnet(dt) {
   G.tugMv.length = 0;
   for (const it of _cands) {
     // (skip one already on its way: a cup knocked off its table by the table going first, this same pass)
-    if (it.st !== ST.idle || it.s > GOO.eatS || (it.noGrab && GOO.t < it.noGrab)) continue;
+    if (it.st !== ST.idle || it.s > GOO.eatS || (it.noGrab && GOO.t < it.noGrab) || (it.mv && it.mv.fl && it.y > GOO.cy + r)) continue;   // (and not a bird flying over)
     const gap = magnetGap(it), [re, zo] = magnetReach(it);
     if (gap > zo) continue;
     if (gap > re) {
