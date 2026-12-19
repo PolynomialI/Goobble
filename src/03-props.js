@@ -203,10 +203,18 @@ prop('lamp', { s: 2.6, e: 1.0, band: 1, col: { r: 0.12, h: 5 }, snd: 'clank', bu
   m.color('#3a4252').boxB(0, 4.7, 0.4, 0.08, 0.08, 0.95).taper(0, 4.55, 0.85, 0.5, 0.3, 0.2, 0.15, 0.22, true, true);
   m.mat = MAT.lit; m.color('#fff3b0').boxB(0, 4.5, 0.85, 0.36, 0.06, 0.22); m.mat = 0;
 } });
-prop('trafficlight', { s: 2.6, e: 1.0, band: 1, col: { r: 0.12, h: 4.2 }, snd: 'clank', build(m) {
+// a traffic light: its lamps are parts 1-3 (red, amber, green); the shader (anim kind 5) shows the one lit for its
+// road's phase and shrinks the others into their dark sockets (anim: [junction offset, 5, which road])
+const TL_PIV = { 1: [0, 3.83, 0.17], 2: [0, 3.52, 0.17], 3: [0, 3.21, 0.17] };
+prop('trafficlight', { s: 2.6, e: 1.0, band: 1, col: { r: 0.12, h: 4.2 }, snd: 'clank', anim: { kind: 5, piv: TL_PIV }, build(m) {
   m.color('#3a4252').cyl(0, 0, 0, 0.08, 0.07, 3.0, 6, true);
   m.color('#2a2d36').boxB(0, 3.0, 0, 0.36, 1.05, 0.3);
-  m.mat = MAT.lit; m.color('#ff4040').ball(0, 3.83, 0.15, 0.1, 0); m.color('#ffc21f').ball(0, 3.52, 0.15, 0.1, 0); m.color('#3fe07a').ball(0, 3.21, 0.15, 0.1, 0); m.mat = 0;
+  for (const y of [3.83, 3.52, 3.21]) { m.color('#14161c').ball(0, y, 0.15, 0.095, 0); m.color('#2a2d36').boxB(0, y + 0.1, 0.22, 0.28, 0.03, 0.14); }
+  m.mat = MAT.lit;
+  m.part = 1; m.color('#ff4040').ball(0, 3.83, 0.17, 0.1, 0);
+  m.part = 2; m.color('#ffc21f').ball(0, 3.52, 0.17, 0.1, 0);
+  m.part = 3; m.color('#3fe07a').ball(0, 3.21, 0.17, 0.1, 0);
+  m.part = 0; m.mat = 0;
 } });
 function buildTree(m, h, r, col) {
   m.color('#8a5a36').cyl(0, 0, 0, r * 0.14, r * 0.09, h * 0.55, 6, true);

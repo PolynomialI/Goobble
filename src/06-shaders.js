@@ -48,7 +48,7 @@ const PROP_VS = (shadow) => `#version 300 es
 precision highp float;
 layout(location=0) in vec3 a_pos; layout(location=1) in vec3 a_nrm; layout(location=2) in vec4 a_col; layout(location=3) in vec2 a_ex;
 layout(location=4) in vec4 i0; layout(location=5) in vec4 i1; layout(location=6) in vec4 i2; layout(location=7) in vec4 i3;
-uniform mat4 u_vp; uniform vec4 u_piv[10]; uniform float u_time; uniform vec3 u_pal[48];
+uniform mat4 u_vp; uniform vec4 u_piv[10]; uniform float u_time; uniform float u_sig; uniform vec3 u_pal[48];
 out vec3 v_wp; out vec3 v_n; out vec3 v_col; out vec3 v_obj; out vec3 v_on; flat out int v_mat; flat out float v_seed; flat out int v_nodither;
 vec3 qrot(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); }
@@ -70,6 +70,13 @@ void main() {
       float sw = sin(ph) * 0.7 * min(amt, 1.5);
       if (part == 1) ang = sw; else if (part == 2) ang = -sw; else if (part == 8) { ang = sin(u_time * 7.0 + ph) * 0.5; ax = 1; }
     } else if (kind == 3) { if (part == 6 || part == 7) ang = ph; }
+    else if (kind == 5) {
+      // a traffic light: the lamp lit for this road's phase (green 10 s, amber 2.5 s, red; the other road half a
+      // cycle on); the others shrink into their dark sockets (sigState in the movers does the same sums)
+      float t = mod(u_sig + ph + (amt > 0.5 ? 14.0 : 0.0), 28.0);
+      int lit = t < 10.0 ? 3 : t < 12.5 ? 2 : 1;
+      if (part != lit) p = u_piv[part].xyz;
+    }
     vec3 pv = u_piv[part].xyz;
     if (ax == 0) { p = rotX(p - pv, ang) + pv; n = rotX(n, ang); } else { p = rotY(p - pv, ang) + pv; n = rotY(n, ang); }
   }

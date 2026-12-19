@@ -57,3 +57,4 @@ far('stall', m => {
   m.color('#3a4252').boxB(-1.5, 0, -0.35, 0.07, 2.5, 0.07).boxB(1.5, 0, -0.35, 0.07, 2.5, 0.07);
   m.color(WHITE, 1).push().translate(0, 2.42, 0.2).rotX(0.22).boxB(0, 0, 0, 3.1, 0.06, 1.6).pop();
 });
+far('trafficlight', m => { m.color('#3a4252').cyl(0, 0, 0, 0.08, 0.07, 3.0, 4, false); m.color('#2a2d36').boxB(0, 3.0, 0, 0.36, 1.05, 0.3); });

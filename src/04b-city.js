@@ -362,7 +362,6 @@ function sidewalkLife(b, rng, o) {
       if (rng.chance(0.25)) scatter(pick(['kiosk', 'hotdog', 'booth', 'vending']), ax + ux * rng.r(10, len - 10) + ox * 0.3, az + uz * rng.r(10, len - 10) + oz * 0.3, rng, { yaw: faceOut });
       if (rng.chance(0.4)) scatter(pick(['bike', 'scooter']), ax + ux * rng.r(5, len - 5) + ox, az + uz * rng.r(5, len - 5) + oz, rng, { yaw: faceOut + Math.PI / 2 });
     }
-    if (rng.chance(0.15)) scatter('trafficlight', ax + ox * 1.2, az + oz * 1.2, rng, { yaw: faceOut });
   }
   for (let k = 0; k < o.people; k++) scatter(pick(['person', 'person2', 'person']), 0, 0, rng, { loop: [x0, z0, x1, z1], u: rng.r(0, 1) });
 }

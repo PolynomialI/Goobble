@@ -26,10 +26,16 @@ function loopPos(it, mv) {
   mv.yawT = yaw;
 }
 
-// ---------- roads and traffic ----------
-// lanes: two each way, right-hand traffic, at these distances from the road's centre line
-// (from the road's centre line: two lanes each way, then the cyclists, then the parking bays at the curb)
-const LANES = [1.2, 3.0], BIKE_LANE = 3.85, PARK_OFF = 5.05, BAY = 6.2;
+// ---------- roads, junctions, lanes and lights ----------
+// From a road's centre line: two lanes each way (right-hand traffic), then the cyclists, then the parking bays at the
+// curb. A junction is where a road along x meets one along z: a square 12 m across with a zebra just outside each
+// side, and a traffic light at the near-right corner of each way in. Each road's light: green, amber, then red while
+// the other road goes (1.5 s of red both ways between); the cycle is offset junction by junction. The lamps change in
+// the prop shader from the same clock (WORLD.simT), so the lights cost nothing to run.
+const LANES = [1.2, 3.0], BIKE_LANE = 3.85, PARK_OFF = 5.05, BAY = 6.2, JBOX = 6;
+const SIG = { G: 10, A: 2.5, C: 28 };
+// a road's light at a junction: 0 green, 1 amber, 2 red (the shader's kind 5 works it out the same way)
+function sigState(J, ax) { const t = (WORLD.simT + J.off + (ax ? SIG.C / 2 : 0)) % SIG.C; return t < SIG.G ? 0 : t < SIG.G + SIG.A ? 1 : 2; }
 function roadSegments(ax, c) {
   // the stretch of a road line inside the island, minus the merged blocks it would cross
   const { X0, Z0, P, NX, NZ, ROAD } = CITY, lo = ax === 0 ? X0 - 60 : Z0 - 60, hi = ax === 0 ? X0 + NX * P + 60 : Z0 + NZ * P + 60;
@@ -46,61 +52,250 @@ function roadSegments(ax, c) {
 }
 function genTraffic(rng) {
   const { X0, Z0, P, NX, NZ, ROAD } = CITY;
-  CITY.roads = [];
+  CITY.roads = []; CITY.juncs = [];
   for (let ax = 0; ax < 2; ax++) {
     const n = ax === 0 ? NZ : NX;
-    for (let k = 0; k <= n; k++) {
-      const c = (ax === 0 ? Z0 : X0) + k * P + ROAD / 2;
-      for (const [a, b] of roadSegments(ax, c)) {
-        CITY.roads.push({ ax, c, a, b });
-        const L = b - a;
-        for (const dir of [1, -1]) for (let li = 0; li < 2; li++) {
-          const cars = Math.floor(L / rng.r(110, 170));
-          for (let q = 0; q < cars; q++) {
-            const def = PROPS[rng.chance(0.12) ? 'van' : rng.chance(0.14) ? 'taxi' : 'car'];
-            vehicle(def, ax, c, a, b, dir, LANES[li], rng.r(a, b), li === 0 ? 11 : 8.5, rng);
-          }
-        }
-        // buses on every third road, bikes by the curb
-        if (k % 3 === 1) for (let q = 0; q < Math.floor(L / 480); q++) vehicle(PROPS[rng.chance(0.3) ? 'truck' : 'bus'], ax, c, a, b, rng.chance(0.5) ? 1 : -1, LANES[1], rng.r(a, b), 7.5, rng);
-        for (let q = 0; q < Math.floor(L / 260); q++) vehicle(PROPS.cyclist, ax, c, a, b, rng.chance(0.5) ? 1 : -1, BIKE_LANE, rng.r(a, b), 4.5, rng);
-      }
+    for (let k = 0; k <= n; k++) { const c = (ax === 0 ? Z0 : X0) + k * P + ROAD / 2; for (const [a, b] of roadSegments(ax, c)) CITY.roads.push({ id: CITY.roads.length, ax, c, a, b, k, js: [] }); }
+  }
+  // junctions: a road along x crossing one along z, both there at the crossing; which ways out each has
+  for (const r0 of CITY.roads) if (r0.ax === 0) for (const r1 of CITY.roads) {
+    if (r1.ax !== 1 || r1.c < r0.a - 8 || r1.c > r0.b + 8 || r0.c < r1.a - 8 || r0.c > r1.b + 8) continue;
+    const J = { id: CITY.juncs.length, x: r1.c, z: r0.c, r: [r0, r1], off: hash2(Math.round(r1.c), Math.round(r0.c)) * SIG.C,
+      arm: [[r0.a < r1.c - 15, r0.b > r1.c + 15], [r1.a < r0.c - 15, r1.b > r0.c + 15]], walk: [0, 0, 0, 0], occ: [-9, -9] };
+    CITY.juncs.push(J); r0.js.push({ u: J.x, J }); r1.js.push({ u: J.z, J });
+  }
+  for (const r of CITY.roads) r.js.sort((p, q) => p.u - q.u);
+  // the lights: each way in, at the near-right corner, facing the traffic coming
+  for (const J of CITY.juncs) for (let ax = 0; ax < 2; ax++) for (const dir of [1, -1]) {
+    if (!J.arm[ax][dir > 0 ? 0 : 1]) continue;
+    const hx = ax === 0 ? dir : 0, hz = ax === 0 ? 0 : dir, k = JBOX + 0.9;
+    const it = scatter('trafficlight', J.x - hx * k - hz * k, J.z - hz * k + hx * k, rng, { yaw: Math.atan2(-hx, -hz) });
+    it.anim[0] = J.off; it.anim[1] = 5; it.anim[2] = ax; bakeRec(it);
+  }
+  // each way of each road has three lanes (the two for cars, the cyclists'): who is in them, for keeping distance
+  CITY.lanes = Array.from({ length: CITY.roads.length * 6 }, () => []);
+  for (const R of CITY.roads) {
+    const L = R.b - R.a;
+    for (const dir of [1, -1]) for (let li = 0; li < 2; li++) {
+      const cars = Math.floor(L / rng.r(70, 110));
+      for (let q = 0; q < cars; q++) vehicle(PROPS[rng.chance(0.12) ? 'van' : rng.chance(0.14) ? 'taxi' : 'car'], R, dir, li, rng.r(R.a, R.b), li === 0 ? 11 : 8.5, rng);
     }
+    // buses and lorries on every third road, cyclists by the curb
+    if (R.k % 3 === 1) for (let q = 0; q < Math.floor(L / 480); q++) vehicle(PROPS[rng.chance(0.3) ? 'truck' : 'bus'], R, rng.chance(0.5) ? 1 : -1, 1, rng.r(R.a, R.b), 7.5, rng);
+    for (let q = 0; q < Math.floor(L / 260); q++) vehicle(PROPS.cyclist, R, rng.chance(0.5) ? 1 : -1, 2, rng.r(R.a, R.b), 4.5, rng);
   }
 }
-function vehicle(def, ax, c, a, b, dir, off, u, sp, rng) {
-  const it = mkItem(def, 0, 0, 0, 1, { seed: rng.i(0, 1e6) });
-  const mv = { k: 'drive', ax, c, a, b, dir, off, u, sp, base: sp, turn: -1, flee: 0 };
-  drivePos(it, mv);
-  return addMover(it, mv);
+function vehicle(def, R, dir, li, u, sp, rng) {
+  for (const j of R.js) if (Math.abs(u - j.u) < JBOX + def.col.hz + 1) u = j.u - dir * (JBOX + def.col.hz + 6);   // (not in a junction)
+  for (const o of CITY.lanes[R.id * 6 + (dir > 0 ? 0 : 3) + li]) if (Math.abs(o.mv.u - u) < def.col.hz + o.mv.half + 3) return null;   // (nor on another)
+  const it = mkItem(def, 0, 0, 0, 1, { seed: rng.i(0, 1e6) }), off = li === 2 ? BIKE_LANE : LANES[li];
+  const mv = { k: 'drive', R, ax: R.ax, c: R.c, a: R.a, b: R.b, dir, li, off, offT: off, u, sp, base: sp, turn: -1, uEnd: 0, arc: null, plan: null, pj: null, lk: -1, lkOld: -1, flee: 0,
+    half: def.col.hz, turns: def.name !== 'bus' && def.name !== 'truck' && def.name !== 'cyclist' };
+  drivePos(it, mv, 0);
+  addMover(it, mv); laneAdd(it);
+  return it;
 }
-function drivePos(it, mv) {
+const laneKey = mv => mv.R.id * 6 + (mv.dir > 0 ? 0 : 3) + mv.li;
+function laneAdd(it) { const k = laneKey(it.mv); it.mv.lk = k; it.mv.ldT = 0; CITY.lanes[k].push(it); }
+function laneRemove(it, k) { const L = CITY.lanes[k], i = L.indexOf(it); if (i >= 0) { L[i] = L[L.length - 1]; L.pop(); } }
+function laneDel(it) { const mv = it.mv; laneRemove(it, mv.lk); mv.lk = -1; if (mv.lkOld >= 0) { laneRemove(it, mv.lkOld); mv.lkOld = -1; } }
+// (one changing lane is in both until it is across: the cars behind it in the old one still see it)
+function laneSwap(it, li) { const mv = it.mv; mv.lkOld = mv.lk; mv.li = li; mv.offT = LANES[li]; laneAdd(it); }
+// where a thing in lane k is along its road: its own u, or for one turning out of the lane, where it would be
+// had it gone straight on (the cars behind follow it round, slowing as it turns)
+function laneU(om, k) { return om.lk === k || om.lkOld === k ? om.u : om.arc && om.arc.lk0 === k ? om.arc.u0 + om.arc.dir0 * om.arc.p * om.arc.len : null; }
+// the nearest thing ahead in lane k: the gap between bumpers and how fast it goes. The lane is looked through every
+// 0.4 s (or after a lane change); in between, only the one found is checked (slot: 0 its own lane, 1 the cyclists')
+const _lead = { g: 1e9, sp: 0 };
+function leaderGap(it, mv, k, slot = 0) {
+  const C = mv.ld || (mv.ld = [null, null, -1, -1]);
+  if (mv.ldT > 0 && C[2 + slot] === k) {
+    const o = C[slot];
+    if (!o) { _lead.g = 1e9; _lead.sp = 0; return _lead; }
+    const om = o.mv, ou = o.st === ST.idle && om && om.k === 'drive' && _mvFrame - (o.simF || -99) <= 9 ? laneU(om, k) : null;
+    if (ou !== null) { const du = (ou - mv.u) * mv.dir; if (du > 0) { _lead.g = du - mv.half - om.half; _lead.sp = om.sp; return _lead; } }
+  }
+  const L = CITY.lanes[k];
+  let bo = null;
+  let best = 1e9, bsp = 0;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const o = L[i];
+    if (o === it) continue;
+    const om = o.mv, ou = o.st === ST.idle && om && om.k === 'drive' ? laneU(om, k) : null;
+    if (ou === null) { L[i] = L[L.length - 1]; L.pop(); continue; }   // gone (eaten, knocked over, moved on): tidy
+    if (_mvFrame - (o.simF || -99) > 9) continue;   // (one standing still out of the sim isn't in the way)
+    const du = (ou - mv.u) * mv.dir;
+    if (du <= 0) continue;
+    const g = du - mv.half - om.half;
+    if (g < best) { best = g; bsp = om.sp; bo = o; }
+  }
+  C[slot] = bo; C[2 + slot] = k;
+  _lead.g = best; _lead.sp = bsp;
+  return _lead;
+}
+// room in lane k beside a car to pull into it
+function laneFree(it, mv, k) {
+  for (const o of CITY.lanes[k]) {
+    if (o === it || o.st !== ST.idle || !o.mv || o.mv.k !== 'drive' || _mvFrame - (o.simF || -99) > 9) continue;
+    const ou = laneU(o.mv, k);
+    if (ou === null) continue;
+    const du = (ou - mv.u) * mv.dir;
+    if (du > -(8 + mv.sp * 0.8) && du < 10) return false;
+  }
+  return true;
+}
+// the way on at a junction: mostly straight, sometimes a turn, where the roads go
+function planTurn(mv, J) {
+  const ax2 = 1 - mv.ax, hx = mv.ax === 0 ? mv.dir : 0, hz = mv.ax === 0 ? 0 : mv.dir;
+  const rDir = ax2 === 0 ? Math.sign(-hz) : Math.sign(hx);   // the crossing road's way, turning right
+  const on = J.arm[mv.ax][mv.dir > 0 ? 1 : 0], right = mv.turns && J.arm[ax2][rDir > 0 ? 1 : 0], left = mv.turns && J.arm[ax2][rDir > 0 ? 0 : 1];
+  const o = [];
+  if (on) o.push('s', 's', 's');
+  if (right) o.push('r');
+  if (left) o.push('l');
+  return o.length ? o[(Math.random() * o.length) | 0] : 'u';
+}
+// oncoming traffic coming through a junction (not stopped for the light): in the other way's lanes, from inside the
+// square back to 40 m out
+function oncoming(mv, J, uJ) {
+  const base = mv.R.id * 6 + (mv.dir > 0 ? 3 : 0);
+  for (let li = 0; li < 3; li++) for (const o of CITY.lanes[base + li]) {
+    const om = o.mv;
+    if (o.st !== ST.idle || !om || om.k !== 'drive' || om.lk !== base + li || om.turn >= 0 || _mvFrame - (o.simF || -99) > 9) continue;
+    const d = (om.u - uJ) * mv.dir;   // (they come the other way: d > 0 is still on their way in)
+    if (d > -JBOX && d < 40 && (om.sp > 1 || d < JBOX + om.half)) return true;
+  }
+  return false;
+}
+// into a junction: a quarter circle from the lane onto the crossing road's lane (the same one, counted from the
+// middle), starting and ending at the square's edges
+function startArc(it, mv, J, e) {
+  const right = mv.plan === 'r', hx = mv.ax === 0 ? mv.dir : 0, hz = mv.ax === 0 ? 0 : mv.dir;
+  const sx = right ? -hz : hz, sz = right ? hx : -hx, Rt = right ? JBOX - mv.off : JBOX + mv.off;
+  const S = mv.ax === 0 ? [e, mv.c + mv.dir * mv.off] : [mv.c - mv.dir * mv.off, e];
+  const A = { S, hx, hz, sx, sz, Rt, len: Rt * Math.PI / 2, p: 0, lk0: mv.lk, u0: e, dir0: mv.dir, u1: 0, J, ax0: mv.ax };
+  const R2 = J.r[1 - mv.ax];
+  mv.R = R2; mv.ax = R2.ax; mv.c = R2.c; mv.a = R2.a; mv.b = R2.b; mv.dir = R2.ax === 0 ? Math.sign(sx) : Math.sign(sz);
+  A.u1 = R2.ax === 0 ? S[0] + hx * Rt + sx * Rt : S[1] + hz * Rt + sz * Rt;
+  mv.u = A.u1 - mv.dir * A.len; mv.arc = A; mv.plan = null; mv.pj = J;
+  laneAdd(it);   // (in the new lane now; the old one keeps it until it is round)
+}
+// a car's step along: keeping its distance, stopping for the lights, turning, overtaking, fleeing
+function driveStep(it, mv, dt, panic, ball) {
+  const top = mv.base * (panic ? 1.7 : 1);
+  // a U-turn (the road's end, or away from the goo): half a circle from its lane to the same lane the other way
   if (mv.turn >= 0) {
-    // a U-turn: half a circle round the end of the road, from one side's lane to the other's
+    mv.sp = damp(mv.sp, Math.min(top, 6.5), 3, dt);
+    mv.turn += mv.sp * dt / (Math.PI * mv.off);
+    if (mv.turn >= 1) { laneDel(it); mv.turn = -1; mv.dir = -mv.dir; mv.u = mv.uEnd; mv.pj = null; laneAdd(it); }
+    drivePos(it, mv, 0);
+    return mv.sp;
+  }
+  let gap, gsp;
+  if ((mv.ldT = (mv.ldT || 0) - dt) < -0.4) mv.ldT = 0;
+  const lead = leaderGap(it, mv, mv.lk); gap = lead.g; gsp = lead.sp;
+  // (the outer lane's edge is the cyclists': it waits behind them too, unless it pulls out)
+  if (mv.li === 1) { const b = leaderGap(it, mv, mv.lk + 1, 1); if (b.g < gap) { gap = b.g; gsp = b.sp; } }
+  if (mv.ldT <= 0) mv.ldT = 0.4;
+  let A = mv.arc;
+  if (!A) {
+    // the goo coming at it, and able to eat it: turn round and get away
+    if (panic && mv.turns && WORLD.simT > (mv.utT || 0) && (ball.x - it.x) * Math.sin(it.yaw) + (ball.z - it.z) * Math.cos(it.yaw) > 0) {
+      mv.uEnd = mv.u; mv.turn = 0; mv.utT = WORLD.simT + 6; SFX.play('honk', it.def.s > 8 ? 0.7 : 1.1, 0.6);
+      return mv.sp;
+    }
+    // the next junction ahead
+    const js = mv.R.js;
+    let J = null, uJ = 0;
+    if (mv.dir > 0) { for (let i = 0; i < js.length; i++) if (js[i].u > mv.u) { J = js[i].J; uJ = js[i].u; break; } }
+    else for (let i = js.length - 1; i >= 0; i--) if (js[i].u < mv.u) { J = js[i].J; uJ = js[i].u; break; }
+    if (J) {
+      const e = uJ - mv.dir * JBOX, toEdge = (e - mv.u) * mv.dir, front = toEdge - mv.half;
+      if (mv.pj !== J) { mv.pj = J; mv.plan = planTurn(mv, J); }
+      // turners get into their lane in good time (left from the inner, right from the outer); too late, straight on
+      const want = mv.plan === 'l' ? 0 : mv.plan === 'r' ? 1 : -1;
+      if (want >= 0 && mv.li !== 2 && mv.li !== want && mv.off === mv.offT) {
+        if (front > 25 && laneFree(it, mv, mv.lk - mv.li + want)) laneSwap(it, want);
+        else if (front <= 25 && J.arm[mv.ax][mv.dir > 0 ? 1 : 0]) mv.plan = 's';
+      }
+      // the light: stop at the line (just before the zebra) on red, and on amber when there's room to; and on green
+      // too while anything from the other road is still in the square (one caught turning as the lights changed)
+      const sg = sigState(J, mv.ax), line = front - 4.6;
+      if (line > -0.5 && (sg === 2 || (sg === 1 && line > mv.sp * mv.sp / 9) || WORLD.simT - J.occ[1 - mv.ax] < 0.4) && line + 2 < gap) { gap = line + 2; gsp = 0; }
+      // a left turn waits at the square's edge for a gap in the oncoming traffic
+      const wait = mv.plan === 'l' && toEdge > -1 && toEdge < 12 && oncoming(mv, J, uJ);
+      if (wait && toEdge + 2 < gap) { gap = toEdge + 2; gsp = 0; }
+      // (in the square: the other road waits)
+      if (Math.abs(it.x - J.x) < JBOX && Math.abs(it.z - J.z) < JBOX) J.occ[mv.ax] = WORLD.simT;
+      // a turner slows for the corner
+      if (mv.plan === 'l' || mv.plan === 'r') { const cap = mv.plan === 'r' ? 4.5 : 6.5; if (toEdge < 25 && mv.sp > cap) { const g2 = toEdge + 2 + cap * cap / 12; if (g2 < gap) { gap = g2; gsp = cap; } } }
+      // round the corner
+      if ((mv.plan === 'l' || mv.plan === 'r') && !wait && toEdge <= 0.3 && toEdge > -2 && mv.off === mv.offT) { startArc(it, mv, J, e); A = mv.arc; const l2 = leaderGap(it, mv, mv.lk); gap = l2.g; gsp = l2.sp; }
+    }
+    // the road's end: slow for the U-turn
+    if (!A) {
+      const toEnd = ((mv.dir > 0 ? mv.b : mv.a) - mv.u) * mv.dir;
+      if (toEnd + 2 + 6.5 * 6.5 / 12 < gap) { gap = toEnd + 2 + 6.5 * 6.5 / 12; gsp = 6.5; }
+      // stuck behind a cyclist or a bus in the outer lane: pull out into the inner one
+      if (mv.li === 1 && mv.turns && gap < 22 && gsp < top * 0.7 && mv.off === mv.offT && mv.plan !== 'r' && laneFree(it, mv, mv.lk - 1)) laneSwap(it, 0);
+    }
+  }
+  // speed: as fast as it may, slow enough to stop short of what's ahead
+  const vT = Math.min(top, gsp + Math.sqrt(12 * Math.max(0, gap - 2)));
+  mv.sp = vT < mv.sp ? Math.max(vT, mv.sp - 14 * dt) : Math.min(vT, mv.sp + 3 * dt);
+  let step = mv.sp * dt;
+  if (gap < 1e8) step = Math.min(step, Math.max(0, gap - 2));
+  if (A) {
+    A.p += step / A.len;
+    A.J.occ[A.ax0] = WORLD.simT;
+    if (A.p >= 1) { laneRemove(it, A.lk0); mv.arc = null; mv.u = A.u1; drivePos(it, mv, 0); }
+    else { mv.u = A.u1 - mv.dir * (1 - A.p) * A.len; arcPos(it, A); }
+    return mv.sp;
+  }
+  mv.u += mv.dir * step;
+  if (mv.dir > 0 ? mv.u >= mv.b : mv.u <= mv.a) { mv.u = mv.dir > 0 ? mv.b : mv.a; mv.uEnd = mv.u; mv.turn = 0; }
+  // drifting across to another lane
+  let lat = 0;
+  if (mv.off !== mv.offT) { const d = mv.offT - mv.off, s = Math.min(Math.abs(d), 1.6 * dt); mv.off += Math.sign(d) * s; lat = Math.sign(d) * 1.6; if (Math.abs(mv.offT - mv.off) < 1e-3) { mv.off = mv.offT; if (mv.lkOld >= 0) { laneRemove(it, mv.lkOld); mv.lkOld = -1; } } }
+  drivePos(it, mv, lat);
+  return mv.sp;
+}
+function arcPos(it, A) {
+  const th = A.p * Math.PI / 2, c = Math.cos(th), s = Math.sin(th);
+  it.x = A.S[0] + A.hx * A.Rt * s + A.sx * A.Rt * (1 - c); it.z = A.S[1] + A.hz * A.Rt * s + A.sz * A.Rt * (1 - c);
+  it.yaw = Math.atan2(A.hx * c + A.sx * s, A.hz * c + A.sz * s);
+}
+// on its lane (lat: how fast it is moving out from the middle, turning it a touch while it changes lane)
+function drivePos(it, mv, lat) {
+  if (mv.turn >= 0) {
     const a = uturnPoint(mv, mv.turn), b = uturnPoint(mv, Math.min(1, mv.turn + 0.02));
     it.x = a[0]; it.z = a[1];
     if (mv.turn < 0.99) it.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
-  } else if (mv.ax === 0) { it.x = mv.u; it.z = mv.c + mv.dir * mv.off; it.yaw = mv.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
-  else { it.z = mv.u; it.x = mv.c - mv.dir * mv.off; it.yaw = mv.dir > 0 ? 0 : Math.PI; }
+    return;
+  }
+  const v = Math.max(mv.sp, 2);
+  if (mv.ax === 0) { it.x = mv.u; it.z = mv.c + mv.dir * mv.off; it.yaw = Math.atan2(mv.dir * v, mv.dir * lat); }
+  else { it.z = mv.u; it.x = mv.c - mv.dir * mv.off; it.yaw = Math.atan2(-mv.dir * lat, mv.dir * v); }
 }
 function uturnPoint(mv, p) {
-  const end = mv.dir > 0 ? mv.b : mv.a, s = mv.dir, ang = Math.PI * p, side = mv.ax === 0 ? s : -s;
-  const along = end + s * mv.off * Math.sin(ang), across = mv.c + side * mv.off * Math.cos(ang);
+  const s = mv.dir, ang = Math.PI * p, side = mv.ax === 0 ? s : -s;
+  const along = mv.uEnd + s * mv.off * Math.sin(ang), across = mv.c + side * mv.off * Math.cos(ang);
   return mv.ax === 0 ? [along, across] : [across, along];
 }
 
 // ---------- moving them ----------
-// Things move within a wide square round the goo (traffic and walkers keep flowing toward it from off the screen:
-// that is food arriving), and anywhere on the screen. How often a thing steps goes by how big it looks: every frame up
-// close; every 2nd, 4th or 8th frame once a person there would be a few pixels tall (a car moves under a pixel a
-// step then); every 8th frame off the screen. A thing flees once the goo could eat it and comes close: people run
+// Things move within a wide square round the goo (at least 200 m: traffic and walkers keep flowing toward it from off
+// the screen, food arriving, and the streets round it don't drain), and anywhere on the screen. How often a thing
+// steps goes by how big it looks: every frame up close; every 2nd, 4th or 8th frame once a person there would be a
+// few pixels tall (drawn carried on along its velocity in between), every 16th once a car there is a pixel or two;
+// every 8th frame off the screen, every 16th well off it. A thing flees once the goo could eat it and comes close: people run
 // with their arms up, animals dart off, cars speed up.
 const _act = [], _actN = [], _mvr = [0, 0, 0, 0];
 let _mvFrame = 0;
 function gatherMovers(ball) {
   _act.length = 0; _actN.length = 0; _mvFrame++;
   // (the camera as the game left it last step: drawn or not, the same things move)
-  const g = WORLD.mgrid, simR = Math.max(90, ball.r * 26), v = viewRect(3, R.far * 0.9);
+  const g = WORLD.mgrid, simR = Math.max(200, ball.r * 26), v = viewRect(3, R.far * 0.9);
   const vx0 = v[0] - 10, vz0 = v[1] - 10, vx1 = v[2] + 10, vz1 = v[3] + 10;
   const sx0 = ball.x - simR, sz0 = ball.z - simR, sx1 = ball.x + simR, sz1 = ball.z + simR;
   const r = g.range(Math.min(sx0, vx0), Math.min(sz0, vz0), Math.max(sx1, vx1), Math.max(sz1, vz1), _mvr), c = g.c, f = R.focal, cam = R.cam;
@@ -115,10 +310,11 @@ function gatherMovers(ball) {
       const dx = Math.max(cx0 - cam[0], 0, cam[0] - cx1), dz = Math.max(cz0 - cam[2], 0, cam[2] - cz1);
       const ppm = f / Math.max(1, Math.hypot(dx, cam[1], dz));
       if (ppm * 6 < 1 && !inSim) continue;     // even a van there would be under a pixel
-      n = ppm < 0.7 ? 8 : ppm < 1.2 ? 4 : ppm < 2.5 ? 2 : 1;
+      n = ppm < 0.5 ? 16 : ppm < 1 ? 8 : ppm < 2 ? 4 : ppm < 4 ? 2 : 1;
     } else if (!inSim) continue;
+    else if (Math.max(vx0 - cx1, cx0 - vx1, vz0 - cz1, cz0 - vz1) > 150) n = 16;   // (well off the screen)
     if (n > 1 && (_mvFrame + i + j) % n) continue;
-    for (let k = 0; k < a.length; k++) if (a[k].st === ST.idle) { _act.push(a[k]); _actN.push(n); }
+    for (let k = 0; k < a.length; k++) if (a[k].st === ST.idle) { _act.push(a[k]); _actN.push(n); a[k].simF = _mvFrame; }
   }
 }
 function updateMovers(dt0, ball) {
@@ -126,7 +322,7 @@ function updateMovers(dt0, ball) {
   gatherMovers(ball);
   const bx = ball.x, bz = ball.z;
   for (let ai = 0; ai < _act.length; ai++) {
-    const it = _act[ai], dt = dt0 * _actN[ai];
+    const it = _act[ai], dt = dt0 * _actN[ai], x0 = it.x, z0 = it.z;
     const dx = it.x - bx, dz = it.z - bz;
     const d = Math.hypot(dx, dz), mv = it.mv, edible = it.s <= ball.eatS;
     // fear: the goo near and big enough
@@ -137,17 +333,7 @@ function updateMovers(dt0, ball) {
     let moved = 0;
     if (mv.k === 'idle') { /* parked where it fell */ }
     else if (mv.k === 'drive') {
-      const sp = mv.base * (panic ? 1.7 : 1);
-      mv.sp = damp(mv.sp, sp, 2, dt);
-      if (mv.turn >= 0) {
-        mv.turn += mv.sp * dt / (Math.PI * mv.off);
-        if (mv.turn >= 1) { mv.turn = -1; mv.dir = -mv.dir; mv.u = mv.dir > 0 ? mv.a : mv.b; }
-      } else {
-        mv.u += mv.dir * mv.sp * dt;
-        if (mv.dir > 0 ? mv.u >= mv.b : mv.u <= mv.a) { mv.u = mv.dir > 0 ? mv.b : mv.a; mv.turn = 0; }
-      }
-      drivePos(it, mv);
-      moved = mv.sp;
+      moved = driveStep(it, mv, dt, panic, ball);
       if (panic && Math.random() < dt * 0.4 && d < 60) SFX.play('honk', it.def.s > 8 ? 0.7 : 1);
     } else if (mv.k === 'loop' && !panic) {
       if (mv.wait > 0) mv.wait -= dt;
@@ -180,15 +366,24 @@ function updateMovers(dt0, ball) {
     const kind = (it.def.anim && it.def.anim.kind) || 0;
     if (kind === 1 || kind === 2) { it.anim[0] += moved * dt * (kind === 2 ? 26 / Math.max(0.2, it.def.s) : 5.2); it.anim[2] = damp(it.anim[2], Math.min(2, moved / 1.4), 8, dt); it.anim[1] = kind + (panic ? 10 : 0); }
     else if (kind === 3) { it.anim[0] += moved * dt / 0.34; it.anim[2] = 1; }
-    Q.yaw(it.q, it.yaw);
+    if (it.yaw !== it.qYaw) { Q.yaw(it.q, it.yaw); it.qYaw = it.yaw; }
     WORLD.mgrid.move(it);
+    // (its velocity: one stepping every few frames is drawn carried on along it in between)
+    it.vx = (it.x - x0) / dt; it.vz = (it.z - z0) / dt; it.simT = WORLD.simT; it.simDt = dt;
+    if (it.vx * it.vx + it.vz * it.vz > 900) it.vx = it.vz = 0;   // (moved elsewhere: not a velocity)
   }
 }
 function angleTo(a, b, k) { let d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a + d * Math.min(1, k); }
+// (the buildings within 90 m, listed when it has gone 20 m from where they were last listed)
 function pushOutOfBuildings(it) {
-  WORLD.grids[2].each(it.x - 90, it.z - 90, it.x + 90, it.z + 90, b => {
-    if (!b.bld || b.st !== ST.idle) return;
+  const mv = it.mv;
+  if (!mv.bl || Math.abs(it.x - mv.blx) > 20 || Math.abs(it.z - mv.blz) > 20) {
+    mv.bl = []; mv.blx = it.x; mv.blz = it.z;
+    WORLD.grids[2].each(it.x - 110, it.z - 110, it.x + 110, it.z + 110, b => { if (b.bld && Math.abs(b.x - it.x) < b.hx + 21 && Math.abs(b.z - it.z) < b.hz + 21) mv.bl.push(b); });
+  }
+  for (const b of mv.bl) {
+    if (b.st !== ST.idle) continue;
     const dx = it.x - b.x, dz = it.z - b.z, ox = b.hx + 0.3 - Math.abs(dx), oz = b.hz + 0.3 - Math.abs(dz);
     if (ox > 0 && oz > 0) { if (ox < oz) it.x += Math.sign(dx) * ox; else it.z += Math.sign(dz) * oz; }
-  });
+  }
 }

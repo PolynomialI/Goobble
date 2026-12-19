@@ -279,7 +279,9 @@ function collectScene(extra) {
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
     const px = it.s * f / Math.max(dist, 0.01);
     if (px < 1.2 || !sphereInFrustum(P, it.x, it.cy, it.z, it.br)) return;
-    pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false, px < LOD_PX ? it.def.lod : null);
+    // (one that steps every few frames: carried on along its velocity until its next step is due)
+    let age = WORLD.simT - it.simT; if (!(age > 0 && age < it.simDt * 1.5)) age = 0;
+    pushItemPose(it, it.x + (it.vx || 0) * age, it.y, it.z + (it.vz || 0) * age, it.q, it.sc, false, px < LOD_PX ? it.def.lod : null);
   });
   if (extra) extra();
   let inst = 0; for (const d of PROP_LIST) inst += d.n;
@@ -298,6 +300,7 @@ function setCommon(pr) {
   if (u.u_fogCol) gl.uniform3fv(u.u_fogCol, R.fogCol);
   if (u.u_fogK) gl.uniform1f(u.u_fogK, R.fogK);
   if (u.u_time) gl.uniform1f(u.u_time, R.time);
+  if (u.u_sig) gl.uniform1f(u.u_sig, WORLD.simT % 2800);
   if (u.u_shadowM) gl.uniformMatrix4fv(u.u_shadowM, false, R.shadowM);
   if (u.u_shadowTexel) gl.uniform2f(u.u_shadowTexel, R.shadowTexel, R.shadowBias);
   if (u.u_shadow) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, R.shadow.depth); gl.uniform1i(u.u_shadow, 3); }

@@ -51,6 +51,66 @@ grid of their own, the ones off the screen stepping less often; game logic at 90
 - A real GPU or a real player. The bot still gets boxed in at the café now and then (tables, chairs and standing
   people it can't eat yet); part 3 changes that area.
 
+### Part 2: traffic
+- **Roads, junctions and lanes** (`genTraffic` in `src/04c-movers.js`): the city's roads as long segments
+  (`CITY.roads`), a junction wherever two cross (`CITY.juncs`, with which of its four arms really go on), and per
+  road two car lanes each way plus the cyclists' lane at the curb (`CITY.lanes`). Right-hand traffic.
+- **Traffic lights that change**: one per approach at every junction, at the near-right corner. A 28 s cycle (10 s
+  green, 2.5 s amber, 1.5 s all-red, then the other road), each junction offset its own way. The shader lights the
+  lamps (anim kind 5, `u_sig`), so changing them costs nothing. The random lights on pavements are gone: lights
+  stand only at junctions now.
+- **Cars**:
+  - keep their distance from the one ahead (brake hard, speed up gently);
+  - stop at the line before the zebra on red, and on amber when they can; and wait while anything from the other
+    road is still in the junction;
+  - go straight, left or right where the roads go (mostly straight), getting into the lane in good time (left from
+    the inner lane, right from the outer). They turn on a quarter circle, and a left turn waits for a gap in the
+    oncoming traffic;
+  - pull out round cyclists and buses; U-turn at a road's end;
+  - turn round and honk to get away from a goo that could eat them.
+- **Who drives**: buses and lorries on every third road, cyclists by the curb. There is more traffic: one car every
+  70-110 m of lane (was 110-170).
+- **Cost**:
+  - things step less often when tiny or far off the screen: every 16th frame once a car would be a pixel or two, or
+    150 m beyond the screen's edge;
+  - in between steps they are drawn carried on along their velocity, so the slower stepping doesn't show as jerks;
+  - a walker lists the buildings near it once per 20 m it walks, instead of searching for them every step;
+  - the square round the goo where everything moves is now at least 200 m (was 90). The start view is only about
+    10 m of ground, and the streets round it drained.
+- **Three bugs found with the new test and fixed**:
+  - left turns started even while oncoming cars were close;
+  - a car changing lane vanished for the cars behind it in its old lane (it now counts in both until it is across);
+  - cars could be placed in a junction or on top of each other when the city was made.
+- **New test tool** `test/traffic.mjs` (see TOOLS.md).
+
+#### Verified
+- `traffic.mjs`, a minute at the four-way junction nearest the start, two runs after the last fix (random, so they
+  differ):
+  - 29 / 19 vehicles went through;
+  - 31% / 42% of the time standing (queues at red);
+  - turns left 4 / 0, right 2 / 7;
+  - lane changes 11 / 19;
+  - stops at red 12 / 8;
+  - ran a red 0 / 0, overlapping cars 0 / 0.
+
+  The close-ups show the light green, then red 14 s later; the overhead shots show queues at the line and a car
+  turning. Two longer overlap logs at two junctions: no overlaps.
+- Cost of moving things (`updateMovers`, several runs, noisy): goo 1 m 0.18-0.21 ms, 6 m 0.2, 24 m 0.27-0.41,
+  80 m 1.4-1.9, 240 m 0.9-1.7. That is more than after part 1 (0.04 / 0.07 / 0.14 / 0.87 / 0.91): there are 9,400
+  movers now, against 8,300, with the traffic logic and the bigger square on top.
+- Game logic a frame over whole rounds: 1.49 ms on average (12 pacing rounds), 0.8-2.0 ms (`bot.mjs`). Well under
+  the 6.45 ms of round 3b.
+- Pacing: twelve repeatable rounds gave three stars in 9 (part 1: 7), none stuck under 10 m, median 361 m.
+  `bot.mjs` seeds 101 and 102 got three stars (62/104/131 and 47/97/123 s). Seed 100 stayed stuck in the café for
+  140 s: the known bot trap, which part 3 changes.
+- `phases.mjs` 1100x720 (seed 101, 417 m) and 844x390 (seed 102, 267 m), smoke: no errors.
+
+#### Not verified
+- A real GPU or a real player. Traffic is seen only in stills and counts, never moving on a real screen; the same
+  goes for the carried-on drawing between steps.
+- T-junctions and the city's edges are tested less: the tool watches one four-way junction.
+- People don't use the zebras yet (part 3).
+
 ## Round 3c (2026-12-19): far meshes for the commonest props
 
 "Done" stated first: the props that cost the most triangles far away get a cheap far mesh, swapped in when the thing
