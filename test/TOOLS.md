@@ -11,4 +11,7 @@ JavaScript costs `phases.mjs` prints are real CPU numbers for this machine.
 | `node test/bot.mjs [rounds] [secs] [seed]` | Growth sim: a greedy bot (line-of-sight, gives up on blocked targets) plays whole rounds without drawing. Prints the goo's width every 10 s, when each star came, stalls, and logic cost. With a seed the cities are the same each run (seed, seed+1, ...). |
 | `node test/phases.mjs [w] [h] [seed]` | The bot plays a round; a screenshot at 3, 15, 40, 75, 110, 140, 165, 179.5 s and of the results, with the JavaScript cost of a frame at each point. |
 | `node test/wobble.mjs [width m]` | The goo swung left and right; a 16-frame strip cropped round it (`shots/wobble-strip-*.png`). |
+| `node test/magnet.mjs [secs] [seed]` | The bot plays for `secs`, then a 16-frame strip round the goo (things pulled in and sticking). |
+| `node test/landmarks.mjs` | Each landmark tower up close (`shots/landmarks.png`). |
+| `test/botlib.js` | The bot, loaded into the page by `phases.mjs` and `magnet.mjs`: `installBot(dt)`. (`bot.mjs` has its own copy with stall logging.) |
 | `node test/layout.mjs [w] [h] [touch]` | Home, play (with the touch stick shown when `touch`), pause and results at one window size. |

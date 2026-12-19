@@ -48,7 +48,8 @@ building worth `e = s * 0.54` (04b-city `building()`), `GOALS` [12, 60, 220], zo
 ### Verified
 - Builds; runs with no console errors through whole rounds (home, play, end, results, again, home).
 - Screenshots at 1100x720 and 844x390 (touch), and the upright-phone screen at 390x844.
-- Growth pacing with the bot (above); the side-to-side wobble in frame strips.
+- Growth pacing with the bot (above); the side-to-side wobble and the magnet pull in frame strips; the 7 landmark
+  towers up close (`test/landmarks.mjs`).
 - JavaScript per frame on this machine: 3 ms at the start, 5-11 ms late in a big round (13,000 instances).
 
 ### Not verified
@@ -56,12 +57,14 @@ building worth `e = s * 0.54` (04b-city `building()`), `GOALS` [12, 60, 220], zo
   slow, but late rounds draw up to ~13,000 instances: check on a Chromebook.
 - **Sound**: every sound plays without errors, but nobody has listened to them.
 - A real phone's touch and feel, and a real gamepad.
-- The landmark towers up close (only seen from far in round screenshots so far).
 
 ### Known gaps / next
 - Gear system (below), then rival blobs and portal SDKs, in the order the owner picks.
 - The late game: once the goo is about 300 m most of the city is gone; the last 20 s can be thin.
 - Frame cost late in a round: building instances could be cached instead of re-collected each frame.
+- The magnet pull works but is quick: things snap in within a few frames. It could be made showier (a longer
+  arc, the goo reaching out further) once the owner has felt it.
+- The lattice tower's holes only show up close; from afar it reads as a solid tower.
 
 ## Ready for the gear system
 The gear system will be a colour picker and blob upgrades (not cosmetics). It plugs in at `src/11-save.js`:

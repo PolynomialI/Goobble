@@ -1,32 +1,12 @@
 // Screenshots through a round played by the bot: the goo at each size, the HUD, the results.
 // usage: node test/phases.mjs [w] [h] [seed]
 import { open, step, shot } from './harness.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
 const w = +process.argv[2] || 1100, h = +process.argv[3] || 720, seed = +process.argv[4] || 100;
 const { browser, page, errors } = await open({ w, h });
-await page.evaluate((seed) => {
-  const mr = Math.random, f = mulberry32(seed); Math.random = f; goHome(); Math.random = mr;
-  startRound();
-  // the same bot as test/bot.mjs, simplified: line-of-sight greedy
-  let target = null, pickT = 0, slowT = 0, escT = 0, esc = [0, 0]; const blocked = new Map();
-  const think = () => {
-    const r = GOO.r, rad = Math.max(8, r * 14), bands = r < 12 ? [0, 1, 2] : [1, 2];
-    const list = nearItems(GOO.x, GOO.z, rad, bands, []), walls = list.filter(it => it.bld && it.s > GOO.eatS);
-    const clear = it => { const dx = it.x - GOO.x, dz = it.z - GOO.z, L = Math.hypot(dx, dz), n = Math.ceil(L / Math.max(0.5, r * 0.5)); for (let k = 1; k < n; k++) { const x = GOO.x + dx * k / n, z = GOO.z + dz * k / n; for (const w of walls) if (Math.abs(x - w.x) < w.hx + r * 0.9 && Math.abs(z - w.z) < w.hz + r * 0.9) return false; } return true; };
-    const sc = []; for (const it of list) { if (it.s > GOO.eatS || it.s < r * 0.04 || (blocked.get(it) || 0) > GOO.t) continue; const d = Math.hypot(it.x - GOO.x, it.z - GOO.z) + r; sc.push([Math.pow(it.e, 3) / (d * d), it]); }
-    sc.sort((a, b) => b[0] - a[0]); target = null;
-    for (let k = 0; k < Math.min(12, sc.length); k++) if (clear(sc[k][1])) { target = sc[k][1]; break; }
-    if (!target) { let bd = 1e9; for (const it of nearItems(GOO.x, GOO.z, 2500, bands, [])) { if (it.s > GOO.eatS || it.s < r * 0.04) continue; const d = Math.hypot(it.x - GOO.x, it.z - GOO.z) / Math.sqrt(it.e); if (d < bd) { bd = d; target = it; } } }
-  };
-  window.__bot = () => {
-    const vmax = baseSpeed(GOO.r) * G.stats.speed, sp = Math.hypot(GOO.vx, GOO.vz), dt = 1 / 60;
-    if (escT > 0) { escT -= dt; G.input.x = esc[0]; G.input.z = esc[1]; return; }
-    slowT = target && sp < vmax * 0.2 ? slowT + dt : 0;
-    if (slowT > 0.6) { blocked.set(target, GOO.t + 8); slowT = 0; const a = Math.random() * TAU; esc = [Math.cos(a), Math.sin(a)]; escT = 0.5; target = null; return; }
-    if ((pickT -= dt) < 0 || !target || target.st !== ST.idle) { think(); pickT = 0.5; }
-    if (target) { const dx = target.x - GOO.x, dz = target.z - GOO.z, m = Math.hypot(dx, dz) || 1; G.input.x = dx / m; G.input.z = dz / m; }
-  };
-  readInput = window.__bot;
-}, seed);
+await page.addScriptTag({ content: fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'botlib.js'), 'utf8') });
+await page.evaluate((seed) => { const mr = Math.random, f = mulberry32(seed); Math.random = f; goHome(); Math.random = mr; startRound(); installBot(1 / 60); }, seed);
 const marks = [3, 15, 40, 75, 110, 140, 165, 179.5];
 let t = 0;
 for (const m of marks) {
