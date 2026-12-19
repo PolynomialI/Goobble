@@ -66,12 +66,17 @@ function gooSquash(nx, ny, nz, j) {
 // ---------- one step of the jelly's springs ----------
 function gooStep(dt, ax, az, vmax) {
   // the lean: the top lags behind when the ball speeds up (acceleration measured against its top speed)
-  const an = 1 / Math.max(0.5, vmax * 3.2), kU = 150, cU = 5.0, gU = 0.42;
-  const fx = -ax * an * gU, fz = -az * an * gU;
+  // (the push is softly capped, so a hard turn sloshes about as far as before, only sooner)
+  const an = 1 / Math.max(0.5, vmax * 3.2), kU = 150, cU = 5.0, gU = 0.42, Lu = 0.8;
+  let fx = -ax * an * gU, fz = -az * an * gU;
+  const fm = Math.hypot(fx, fz);
+  if (fm > 1e-6) { const sc = Lu * Math.tanh(fm / Lu) / fm; fx *= sc; fz *= sc; }
   GOO.uv[0] += (-kU * GOO.u[0] - cU * GOO.uv[0] + fx * kU) * dt;
   GOO.uv[2] += (-kU * GOO.u[2] - cU * GOO.uv[2] + fz * kU) * dt;
   GOO.uv[1] += (-kU * GOO.u[1] - cU * GOO.uv[1]) * dt;
   for (let k = 0; k < 3; k++) GOO.u[k] += GOO.uv[k] * dt;
+  const um = Math.hypot(GOO.u[0], GOO.u[2]);
+  if (um > 1.1) { const sc = 1.1 / um; GOO.u[0] *= sc; GOO.u[2] *= sc; GOO.uv[0] *= sc; GOO.uv[2] *= sc; }
   // squash and stretch: squashed along hard acceleration, a touch stretched along fast motion, and a slow breath
   const am = Math.hypot(ax, az) * an, sp = Math.hypot(GOO.vx, GOO.vz) / Math.max(0.5, vmax);
   const T = [0, 0, 0, 0, 0, 0];

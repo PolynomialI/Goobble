@@ -12,6 +12,16 @@ const PROPS = {}, PROP_LIST = [];
 function prop(name, def) { def.name = name; def.e = def.e || def.s * 0.6; def.id = PROP_LIST.length; PROPS[name] = def; PROP_LIST.push(def); }
 const WHITE = [1, 1, 1];
 
+// ---------- the goo's strand (not in the city) ----------
+// a string of goo from the ball to a thing it has grabbed: along +y from 0 to 1, thick at both ends and thin in the
+// middle, unit radius at the ends; stretched and coloured per draw
+prop('strand', { s: 1, band: -1, build(m) {
+  m.mat = MAT.shiny; m.color(WHITE, 1);
+  const N = 10, rad = t => 0.28 + 0.72 * Math.pow(Math.abs(2 * t - 1), 2.2);
+  for (let i = 0; i < N; i++) m.cyl(0, i / N, 0, rad(i / N), rad((i + 1) / N), 1 / N, 8, false);
+  m.mat = 0;
+} });
+
 // ---------- tiny things ----------
 prop('can', { s: 0.13, band: 0, col: { r: 0.035, h: 0.12 }, snd: 'tink', build(m) {
   m.color(WHITE, 1).cyl(0, 0.008, 0, 0.033, 0.033, 0.104, 8, false);

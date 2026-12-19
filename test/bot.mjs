@@ -18,7 +18,7 @@ for (let k = 0; k < rounds; k++) {
     const think = () => {
       const r = GOO.r, rad = Math.max(8, r * 14);
       const bands = r < 12 ? [0, 1, 2] : [1, 2];
-      const list = nearItems(GOO.x, GOO.z, rad, bands, []);
+      const list = nearItems(GOO.x, GOO.z, rad, bands, []).concat(G.tug || []);  // (things being tugged in count too)
       // the buildings it can't eat stand in the way: a target is only taken if the straight line to it is clear
       const walls = list.filter(it => it.bld && it.s > GOO.eatS);
       const clear = it => {
@@ -47,7 +47,7 @@ for (let k = 0; k < rounds; k++) {
       if (escT > 0) { escT -= 1 / 30; G.input.x = esc[0]; G.input.z = esc[1]; return; }
       slowT = target && sp < vmax * 0.2 ? slowT + 1 / 30 : 0;
       if (slowT > 0.6) { blocked.set(target, GOO.t + 8); slowT = 0; const a = Math.random() * TAU; esc = [Math.cos(a), Math.sin(a)]; escT = 0.5; target = null; return; }
-      if ((pickT -= 1 / 30) < 0 || !target || target.st !== ST.idle) { think(); pickT = 0.5; }
+      if ((pickT -= 1 / 30) < 0 || !target || (target.st !== ST.idle && target.st !== ST.tug)) { think(); pickT = 0.5; }
       if (target) { const dx = target.x - GOO.x, dz = target.z - GOO.z, m = Math.hypot(dx, dz) || 1; G.input.x = dx / m; G.input.z = dz / m; }
       else { const a = GOO.t * 0.3; G.input.x = Math.cos(a); G.input.z = Math.sin(a); }
     };

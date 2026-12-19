@@ -7,7 +7,7 @@
 // color >= 0 picks the mesh's palette colors by that seed; color < 0 is an exact color, -(0xRRGGBB + 1).
 // material < 0 keeps each vertex's own material.
 const REC = 16;
-const ST = { idle: 0, fly: 2, stuck: 3, gone: 4 };
+const ST = { idle: 0, tug: 1, fly: 2, stuck: 3, gone: 4 };
 const packCol = hex => -(parseInt(hex.replace('#', ''), 16) + 1);
 
 class Grid {

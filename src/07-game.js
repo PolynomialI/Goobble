@@ -5,10 +5,11 @@ const EAT_RATIO = 1.25;   // the goo eats a thing up to this many times its radi
 const K_GROW = 3.0;       // growth: the goo's volume (as a diameter cubed) grows by this times a thing's worth cubed
 const MAX_STUCK = 150;    // things shown stuck in the goo at once
 const SWALLOW = 0.085;    // things smaller than this many times the radius go straight in (no flight)
+const MAX_TUG = 40;       // things being tugged toward the goo at once
 const GOALS = [12, 60, 220];  // the three stars: the goo's width in metres
 const G = {
   state: 'loading', t: 0, input: { x: 0, z: 0 }, save: null, stats: null,
-  round: null, fly: [], stuck: [], debris: [], tinyT: 0,
+  round: null, fly: [], stuck: [], debris: [], tug: [], tugMv: [], tinyT: 0,
   cam: { x: 0, y: 0, z: 0, ex: 0, ey: 5, ez: 5, dist: 6, pitch: 0.9, shake: 0, intro: 0, home: 1, fov: 0.78, gear: 0, gearShift: 0 },
 };
 function baseSpeed(r) { return 2.5 * Math.pow(r / 0.3, 0.8); }
@@ -18,7 +19,7 @@ function newRound() {
   renderCity();
   gooReset(CITY.start[0], CITY.start[1], G.stats.startR);
   GOO.color = G.stats.color.slice();
-  G.fly = []; G.stuck = []; G.debris = []; PARTS.list.length = 0;
+  G.fly = []; G.stuck = []; G.debris = []; G.tug = []; G.tugMv = []; PARTS.list.length = 0;
   G.round = { t: 0, T: G.stats.time, eaten: 0, stars: 0, maxD: GOO.r * 2, best: (G.save.best || 0), biggest: null, over: false, endT: 0, lastGulp: 0 };
   G.cam.x = GOO.x; G.cam.z = GOO.z; G.cam.dist = camDistFor(GOO.r);
 }
@@ -34,10 +35,11 @@ function updateGame(dt) {
   if (G.state === 'end') { R0.endT += dt; sdt = dt * Math.max(0, 1 - R0.endT / 1.6) * 0.6; if (R0.endT > 2.3) showResults(); }
   const inp = play ? G.input : { x: 0, z: 0 };
   ballPhysics(sdt, inp);
-  if (play || G.state === 'end') { magnet(sdt); updateFly(sdt); }
+  if (play || G.state === 'end') { magnet(sdt); updateTug(sdt); updateFly(sdt); }
   updateStuck(sdt);
   updateDebris(sdt);
   updateMovers(sdt, GOO);
+  if (play || G.state === 'end') tugMovers(sdt);
   updateParts(sdt);
   // the small things of nearby blocks, made as the goo comes near
   if ((G.tinyT -= dt) < 0 && GOO.r < 4) {
@@ -59,7 +61,9 @@ function updateGame(dt) {
 // ---------- rolling ----------
 function ballPhysics(dt, inp) {
   const r = GOO.r, vmax = baseSpeed(r) * G.stats.speed;
-  const tx = inp.x * vmax, tz = inp.z * vmax, k = (inp.x || inp.z) ? 3.4 : 1.3;
+  // (it answers the stick quickly, quicker still when the stick is against the way it's going; it coasts on its own)
+  const tx = inp.x * vmax, tz = inp.z * vmax, drive = inp.x || inp.z;
+  const k = !drive ? 1.8 : (GOO.vx * tx + GOO.vz * tz < 0 ? 8 : 6);
   const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
   for (let s = 0; s < n; s++) {
     const nvx = damp(GOO.vx, tx, k, h), nvz = damp(GOO.vz, tz, k, h);
@@ -150,20 +154,90 @@ function bump(imp, nx, nz, it) {
   if (imp > 0.55 && G.stuck.length) knockOff(Math.min(3, Math.floor(imp * 2.5)), nx, nz);
 }
 // ---------- the magnet ----------
+// Two zones round the goo. Inside its reach a thing is grabbed and leaps in (a strand of goo stretching to it and
+// snapping); a thing much smaller than the goo just goes straight in. In the ring outside that, out to about twice
+// the reach, things feel the pull first: small ones slide and hop toward the goo, big ones shiver and lean in, and
+// people and animals are dragged back as they run. Roll away and they settle where they were left.
+function magnetReach(it) {
+  const reach = GOO.r * 0.55 * G.stats.magnet + 0.12, re = reach * clamp(1.55 - it.s / GOO.eatS, 0.35, 1);
+  return [re, re * 2.2 + GOO.r * 0.15];
+}
+function magnetGap(it) {
+  const rad = it.round ? it.hx : Math.min(it.hx, it.hz) + (Math.max(it.hx, it.hz) - Math.min(it.hx, it.hz)) * 0.35;
+  return Math.hypot(it.x - GOO.x, it.z - GOO.z) - GOO.r - rad;
+}
 function magnet(dt) {
   const r = GOO.r, reach = r * 0.55 * G.stats.magnet + 0.12, x = GOO.x, z = GOO.z;
   const bands = r < 12 ? [0, 1, 2] : r < 200 ? [1, 2] : [2];
-  nearItems(x, z, r + reach + 1, bands, _cands);
+  nearItems(x, z, r + reach * 2.2 + r * 0.15 + 1, bands, _cands);
   let grabs = 0;
+  G.tugMv.length = 0;
   for (const it of _cands) {
     if (it.s > GOO.eatS || (it.noGrab && GOO.t < it.noGrab)) continue;
-    const dx = it.x - x, dz = it.z - z, rad = it.round ? it.hx : Math.min(it.hx, it.hz) + (Math.max(it.hx, it.hz) - Math.min(it.hx, it.hz)) * 0.35;
-    const gap = Math.hypot(dx, dz) - r - rad;
-    const re = reach * clamp(1.55 - it.s / GOO.eatS, 0.35, 1);
-    if (gap > re) continue;
+    const gap = magnetGap(it), [re, zo] = magnetReach(it);
+    if (gap > zo) continue;
+    if (gap > re) {
+      if (it.s < r * SWALLOW) continue;
+      if (it.mv) G.tugMv.push(it);
+      else if (G.tug.length < MAX_TUG) startTug(it);
+      continue;
+    }
     if (it.s < r * SWALLOW) { swallow(it); continue; }
     if (grabs++ > 10) continue;
     grab(it);
+  }
+}
+// a thing starts to feel the pull: out of its grid cell (it's drawn on its own while it moves)
+function startTug(it) {
+  leaveWorld(it);
+  it.st = ST.tug;
+  it.tug = { t: 0, ph: rand(0, TAU), y0: it.y, q0: Q.copy([0, 0, 0, 1], it.q), hop: 0 };
+  G.tug.push(it);
+}
+const _ta = [0, 0, 0, 1];
+// lean a thing's rotation toward the goo by an angle (about its base)
+function leanToward(out, q0, dx, dz, ang) {
+  const l = Math.hypot(dx, dz) || 1;
+  Q.axisAngle(_ta, dz / l, 0, -dx / l, ang);
+  return Q.mul(out, _ta, q0);
+}
+function updateTug(dt) {
+  const L = G.tug;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const it = L[i], T = it.tug;
+    T.t += dt;
+    const gap = magnetGap(it), [re, zo] = magnetReach(it);
+    if (it.s <= GOO.eatS && gap <= re) { L[i] = L[L.length - 1]; L.pop(); it.y = T.y0; it.tug = null; grab(it); continue; }
+    if (it.s > GOO.eatS || gap > zo * 1.3) {
+      // let go: it settles upright where it was left
+      L[i] = L[L.length - 1]; L.pop();
+      it.y = T.y0; Q.copy(it.q, T.q0); it.tug = null; it.st = ST.idle; addStatic(it);
+      continue;
+    }
+    const p = clamp(1 - (gap - re) / (zo - re), 0, 1), big = it.s / GOO.eatS, light = 1 - smoothstep(0.3, 0.85, big);
+    const dx = GOO.x - it.x, dz = GOO.z - it.z, dl = Math.hypot(dx, dz) || 1;
+    // small things slide in, faster as they near; a skittering hop on top
+    const v = light * (GOO.r + 0.5 * it.s) * (0.6 + 4 * p * p) * Math.sqrt(G.stats.magnet);
+    it.x += dx / dl * v * dt; it.z += dz / dl * v * dt;
+    const w = 13 / Math.sqrt(Math.max(it.s, 0.1) / 0.3);
+    it.y = T.y0 + it.h * 0.12 * light * (0.4 + p) * Math.abs(Math.sin(T.ph + T.t * w));
+    // everything leans in and shivers; a building strains at its roots
+    const shiver = 0.05 * Math.sin(T.t * 37 + T.ph) * (0.3 + p);
+    const ang = it.bld || it.def.landmark ? (0.03 + 0.12 * p) + shiver * 0.6 : (0.12 + 0.5 * p) * (0.5 + 0.5 * light) + shiver;
+    leanToward(it.q, T.q0, dx, dz, ang);
+    if ((it.bld || it.def.landmark) && Math.random() < dt * 3 * p) dust(it);
+  }
+}
+// people and animals in the ring: dragged toward the goo as they run, leaning back against it
+function tugMovers(dt) {
+  for (const it of G.tugMv) {
+    if (it.st !== ST.idle) continue;
+    const gap = magnetGap(it), [re, zo] = magnetReach(it);
+    if (gap > zo || gap <= re) continue;
+    const p = clamp(1 - (gap - re) / (zo - re), 0, 1), dx = GOO.x - it.x, dz = GOO.z - it.z, dl = Math.hypot(dx, dz) || 1;
+    const v = (GOO.r + 0.5 * it.s) * (0.4 + 3 * p * p) * Math.sqrt(G.stats.magnet) * (it.mv.k === 'drive' ? 0.5 : 1);
+    it.x += dx / dl * v * dt; it.z += dz / dl * v * dt;
+    leanToward(it.q, it.q, dx, dz, (0.1 + 0.35 * p) + 0.05 * Math.sin(GOO.t * 31 + it.id) * (0.3 + p));
   }
 }
 function leaveWorld(it) { if (it.gk >= 0) WORLD.grids[it.def.band].remove(it); }
@@ -187,6 +261,8 @@ function grab(it) {
     t: 0, T: 0.22 + 0.2 * Math.sqrt(Math.hypot(cx - GOO.x, cz - GOO.z) / (r + 0.1)) + 0.35 * big,
     x0: cx, y0: cy, z0: cz, q0: Q.copy([0, 0, 0, 1], it.q), ax: V3.norm([0, 0, 0], [rand(-1, 1), rand(-1, 1), rand(-1, 1)]), spin: rand(3, 8) * (1 - big * 0.65),
     dl, lift: it.h * 0.4 + r * 0.3, bump: { d: [_w[0], _w[1], _w[2]], a: 0, k: 2 / Math.pow(clamp(it.s / (2 * r), 0.16, 0.6), 2) },
+    // the strand of goo that shoots out to it and reels it in: how thick
+    sw: clamp(it.s * 0.24, r * 0.06, r * 0.22), u: 0,
   };
   GOO.reach.push(it.fly.bump);
   if (it.mv && it.mv.k !== 'drive' && it.def.anim && it.def.anim.kind === 1) it.anim[1] = 11;
@@ -214,6 +290,7 @@ function updateFly(dt) {
     // the goo reaches for it, and lets go as it lands
     const bm = f.bump; V3.set(bm.d, _p[0] - GOO.x, _p[1] - GOO.cy, _p[2] - GOO.z); V3.norm(bm.d, bm.d);
     bm.a = (0.1 + 0.22 * Math.min(1, it.s / (2 * GOO.r))) * smoothstep(0, 0.25, u) * (1 - smoothstep(0.7, 1, u));
+    f.u = u;
     if (u >= 1) { L[i] = L[L.length - 1]; L.pop(); attach(it); }
   }
 }
@@ -280,7 +357,28 @@ function collectGooThings() {
   for (const it of G.stuck) { const q = stuckPose(it, o); pushItemPose(it, o[0], o[1], o[2], q, it.sc * it.stk.fade, true); }
   for (const it of G.fly) { V3.set(_o, 0, it.h / 2, 0); Q.rot(_o, it.q, _o); pushItemPose(it, it.x - _o[0], it.y - _o[1], it.z - _o[2], it.q, it.sc, true); }
   for (const it of G.debris) pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false);
+  for (const it of G.tug) pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false);
+  // the strands: out from the goo's surface to the thing's middle in the first part of the flight (it has hardly
+  // moved yet), then reeling it in, a little thinner the further it reaches
+  const c = GOO.color, ch = k => Math.round(clamp(c[k] * 0.85, 0, 1) * 255), col = -(ch(0) * 65536 + ch(1) * 256 + ch(2) + 1);
+  for (const it of G.fly) {
+    const f = it.fly;
+    if (f.u > 0.92) continue;
+    const d = f.bump.d, sx = GOO.x + d[0] * GOO.rv * 0.9, sy = GOO.cy + d[1] * GOO.rv * 0.9, sz = GOO.z + d[2] * GOO.rv * 0.9;
+    let vx = it.x - sx, vy = it.y - sy, vz = it.z - sz;
+    const full = Math.hypot(vx, vy, vz), len = full * smoothstep(0, 0.15, f.u);
+    if (len < GOO.rv * 0.05) continue;
+    vx /= full; vy /= full; vz /= full;
+    const w = f.sw * clamp(1.15 - 0.35 * full / GOO.rv, 0.55, 1);
+    // (the turn that takes +y to the strand's direction)
+    let qx = vz, qz = -vx, qw = 1 + vy; const ql = Math.hypot(qx, qz, qw);
+    if (ql < 1e-4) { qx = 1; qz = 0; qw = 0; } else { qx /= ql; qz /= ql; qw /= ql; }
+    _sr[0] = sx; _sr[1] = sy; _sr[2] = sz; _sr[3] = 1; _sr[4] = qx; _sr[5] = 0; _sr[6] = qz; _sr[7] = qw;
+    _sr[8] = w; _sr[9] = len; _sr[10] = w; _sr[11] = col; _sr[12] = 0; _sr[13] = 0; _sr[14] = 0; _sr[15] = 10;
+    pushRecs(PROPS.strand, _sr, 0, 1);
+  }
 }
+const _sr = new Float32Array(16);
 // ---------- knocked loose ----------
 function knockOff(n, nx, nz) {
   const cand = G.stuck.filter(it => it.s < GOO.eatS * 0.8 && it.stk.fade > 0.9).sort(() => Math.random() - 0.5).slice(0, n);

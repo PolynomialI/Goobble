@@ -9,6 +9,39 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
+## Round 3a (2026-12-19): the magnet and the steering
+
+"Done" stated first: things visibly travel in from an outer zone with a strand on the leap; a full-speed reversal
+in about 0.45 s (was 0.87) with the slosh kept; the bot's pacing about the same; no errors, frame cost the same.
+
+### What's in
+- **Two magnet zones** (07-game.js `magnet`, `updateTug`, `tugMovers`). Inside the reach, as before: grabbed and
+  leaping in, or swallowed straight away if tiny. New: a ring outside it, out to about twice the reach. Static
+  things there leave their grid cell for a list of up to 40 (`G.tug`, state `ST.tug`, drawn one by one). Small ones
+  slide toward the goo, faster as they near, with a skittering hop; everything leans in and shivers. Buildings and
+  landmarks only strain (a small lean, a shiver, dust). Roll away and they settle upright where they were left, back
+  in the grid. People, animals and cars in the ring are dragged toward the goo as they run, leaning.
+- **The strand**: a tendril of goo (prop `strand`: a tube, thick at both ends, coloured like the goo) shoots out to a
+  grabbed thing in the first 15% of its flight, while it has hardly moved, then reels it in until it lands. (A
+  version that snapped halfway was tried first: it lasted about 0.15 s and was barely visible.)
+- **Steering** (07-game.js `ballPhysics`): it answers the stick at rate 6 (was 3.4), 8 when the stick is against the
+  way it's going, and coasts at 1.8 (was 1.3). The lean's push (05-goo.js `gooStep`) is softly capped (tanh, 0.8)
+  so the quicker turn sloshes about as far as before, only sooner; the lean is held under 1.1 radii.
+
+### Verified
+- `test/steer.mjs`: reversal to -90% in 0.47 s (was 0.87), lean peak 0.87 radii (was 0.93), sloshing until 1.34 s
+  (was 1.37). `test/wobble.mjs` strip: the lean and slosh still read; the face shows.
+- `test/pull.mjs` strip (a goo rolling at a row of things) and a close single grab: cones and a hydrant lean in, a
+  bottle in the ring slides in, the tendril reaches out to and reels in a bottle. At 100 m (`phases.mjs` 140 s): a
+  building reeled in on a tendril, others leaning, dust.
+- Pacing (`bot.mjs`, seeds 100-104, 180 s): star 1 at 56-78 s (one run at 112), star 2 at 90-139 s, star 3 at
+  118-165 s; round 1 was 66-77, 121-143, 143-170. The bots had to learn that a thing being tugged is still a target:
+  they dropped it and turned away, so it settled back, over and over (no stars at all until fixed).
+- `phases.mjs` 1100x720 (seed 101) and 844x390 (seed 102), smoke: no errors; game logic 1.1-4 ms a frame (was 1.3-4).
+
+### Not verified
+- How it feels in the hand (only measured and seen in frame strips).
+
 ## Round 3 (2026-12-19): culling and loading (part of "full maps, culling, loading, NPCs")
 
 The owner asked for maps full of sensibly placed things, smart culling, much faster loading, "features" and smarter

@@ -16,7 +16,7 @@ function installBot(dt) {
     if (escT > 0) { escT -= dt; G.input.x = esc[0]; G.input.z = esc[1]; return; }
     slowT = target && sp < vmax * 0.2 ? slowT + dt : 0;
     if (slowT > 0.6) { blocked.set(target, GOO.t + 8); slowT = 0; const a = Math.random() * TAU; esc = [Math.cos(a), Math.sin(a)]; escT = 0.5; target = null; return; }
-    if ((pickT -= dt) < 0 || !target || target.st !== ST.idle) { think(); pickT = 0.5; }
+    if ((pickT -= dt) < 0 || !target || (target.st !== ST.idle && target.st !== ST.tug)) { think(); pickT = 0.5; }
     if (target) { const dx = target.x - GOO.x, dz = target.z - GOO.z, m = Math.hypot(dx, dz) || 1; G.input.x = dx / m; G.input.z = dz / m; }
   };
   readInput = window.__bot;
