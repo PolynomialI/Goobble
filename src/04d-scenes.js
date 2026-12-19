@@ -349,7 +349,7 @@ function parkScenes(b, rng, R) {
   // flower beds round the ring, outside it
   for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.5; place('flowers', cx + Math.cos(a) * 15.2, cz + Math.sin(a) * 15.2, -a + Math.PI / 2, rng); }
   // a playground in one quarter, picnics in another
-  const quarters = [[1, 1], [-1, 1], [1, -1], [-1, -1]].sort(() => rng.f() - 0.5);
+  const quarters = shuffle([[1, 1], [-1, 1], [1, -1], [-1, -1]], rng.f);
   const qp = (q, k) => { for (let t = 0; t < 20; t++) { const x = q[0] * rng.r(18, R - 6), z = q[1] * rng.r(18, R - 6); if (parkPaths(x, z) > k) return [x, z]; } return null; };
   const pg = qp(quarters[0], 9);
   if (pg) playground(b, cx + pg[0], cz + pg[1], rng.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), rng);

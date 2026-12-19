@@ -64,9 +64,10 @@ function ballPhysics(dt, inp) {
   const r = GOO.r, vmax = baseSpeed(r) * G.stats.speed;
   // (it answers the stick quickly, quicker still when the stick is against the way it's going; it coasts on its own)
   const tx = inp.x * vmax, tz = inp.z * vmax, drive = inp.x || inp.z;
-  const k = !drive ? 1.8 : (GOO.vx * tx + GOO.vz * tz < 0 ? 8 : 6);
   const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
   for (let s = 0; s < n; s++) {
+    // (chosen each substep, so the quicker answer ends as the way flips whatever the screen's refresh rate)
+    const k = !drive ? 1.8 : (GOO.vx * tx + GOO.vz * tz < 0 ? 8 : 6);
     const nvx = damp(GOO.vx, tx, k, h), nvz = damp(GOO.vz, tz, k, h);
     const ax = (nvx - GOO.vx) / h, az = (nvz - GOO.vz) / h;
     GOO.vx = nvx; GOO.vz = nvz;
@@ -395,7 +396,7 @@ function collectGooThings() {
 const _sr = new Float32Array(16);
 // ---------- knocked loose ----------
 function knockOff(n, nx, nz) {
-  const cand = G.stuck.filter(it => it.s < GOO.eatS * 0.8 && it.stk.fade > 0.9).sort(() => Math.random() - 0.5).slice(0, n);
+  const cand = shuffle(G.stuck.filter(it => it.s < GOO.eatS * 0.8 && it.stk.fade > 0.9), Math.random, n).slice(0, n);
   const o = [0, 0, 0];
   for (const it of cand) {
     const q = stuckPose(it, o);

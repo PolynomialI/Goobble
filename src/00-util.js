@@ -22,6 +22,12 @@ function RNG(seed) {
   const f = mulberry32(seed >>> 0);
   return { f, r: (a = 0, b = 1) => a + f() * (b - a), i: (a, b) => a + Math.floor(f() * (b - a + 1)), pick: arr => arr[Math.floor(f() * arr.length)], chance: p => f() < p };
 }
+// the first n of an array put in random order in place (all of it by default), drawing from f: a fair shuffle, and the
+// same draws every time (a sort with a random comparator is neither: how often it asks can differ from run to run)
+function shuffle(a, f = Math.random, n = a.length) {
+  for (let i = 0; i < Math.min(n, a.length - 1); i++) { const j = i + Math.floor(f() * (a.length - i)), t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
 // integer hash of two ints, 0..1
 function hash2(x, y) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 function hexToRgb(hex) { const n = parseInt(hex.replace('#', ''), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }

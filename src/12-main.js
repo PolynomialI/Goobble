@@ -1,7 +1,7 @@
 // ============================================================
 // Boot, the round's flow, and the frame loop
 // ============================================================
-const MAIN = { last: 0, acc: 0, n: 0, maxScale: 1, auto: true, boot: {} };
+const MAIN = { last: 0, acc: 0, n: 0, maxScale: 1, auto: true, boot: {}, fps: null };
 // (how long each step of loading took, for test/loadtime.mjs)
 let _bt = performance.now();
 const bootMark = k => { const n = performance.now(); MAIN.boot[k] = Math.round(n - _bt); _bt = n; };
@@ -30,6 +30,14 @@ async function boot() {
   MAIN.maxScale = Math.min(1, 1.5 / dpr);
   R.scale = MAIN.maxScale;
   if (q.has('scale')) { R.scale = MAIN.maxScale = +q.get('scale') || 1; MAIN.auto = false; }
+  // ?fps: a corner readout for checks on real machines, once a second: frames a second, the average and slowest
+  // frame, the game's own JavaScript time a frame, and the drawing scale (100% = every pixel of the window)
+  if (q.has('fps')) {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:3000;pointer-events:none;font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 6px;border-radius:4px';
+    document.body.appendChild(el);
+    MAIN.fps = { el, n: 0, t: 0, max: 0, js: 0 };
+  }
   uiInit();
   inputInit(canvas);
   bootMark('ui');
@@ -83,7 +91,12 @@ function frame(now) {
   MAIN.last = now;
   if (!(raw > 0) || PORTAL.ad) return;   // (a portal's ad: the game holds still)
   const dt = Math.min(raw, 1 / 20);
+  const F = MAIN.fps, t0 = F ? performance.now() : 0;
   step(dt);
+  if (F) {
+    F.n++; F.t += raw; F.max = Math.max(F.max, raw); F.js += performance.now() - t0;
+    if (F.t >= 1) { F.el.textContent = `${Math.round(F.n / F.t)} fps  ${(F.t / F.n * 1000).toFixed(1)} ms  worst ${(F.max * 1000).toFixed(0)} ms  js ${(F.js / F.n).toFixed(1)} ms  ${Math.round(R.scale * 100)}%`; F.n = F.t = F.max = F.js = 0; }
+  }
   // slow frames: draw fewer pixels (and more again when there's room), checked every second
   if (MAIN.auto) {
     MAIN.acc += raw; MAIN.n++;

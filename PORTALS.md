@@ -150,6 +150,51 @@ Rendered from the real game, not painted and not AI-made (Poki turns down AI art
 3. **Sideways only on Poki** means fewer players on phones than a portrait game would get.
 4. **Exclusivity** (D1): the order of launch can close the exclusive deal.
 
+## Form answers (drafted, for you to paste or change)
+Facts these rest on: rounds are 3:00 (more with the time upgrade); the stars come at 12, 60 and 220 m wide; three
+missions at a time pay bonus coins; coins buy size, speed, magnet and time upgrades and 10 colours.
+
+**Both portals**
+- **Title:** Goobble
+- **Short description (one line):** Roll a hungry blob of goo through a busy city and gobble everything smaller
+  than you.
+- **Description:**
+  > Goobble is a hungry blob of goo loose in a busy city. Roll into anything smaller than you and it sticks:
+  > people, pigeons, benches, cars, buses, then whole buildings, and at the very end the city's giant landmarks.
+  > The more you gobble, the bigger you get, and the bigger the things you can eat.
+  >
+  > Each round lasts three minutes. Grow as big as you can before the clock runs out to earn three stars, finish
+  > missions for bonus coins, and spend your coins on upgrades (size, speed, magnet, time) and new colours.
+- **Controls:**
+  - Keyboard: WASD or arrow keys to roll. P to pause. Enter or Space to start.
+  - Gamepad: left stick to roll.
+  - Touch: put a finger down anywhere and drag; a stick appears under it.
+  - (The mouse can't steer. If playtests show desktop players trying it, that's the first thing to add.)
+- **Made with:** a custom engine, plain JavaScript and WebGL 2, one file. No outside libraries.
+- **Languages:** English. The game has very few words (numbers and icons on the play screen).
+- **Orientation:** landscape only; an upright phone is asked to turn sideways.
+- **Multiplayer:** no. **In-game purchases:** no (coins are earned in play only).
+
+**CrazyGames (details page)**
+- **Category:** Casual.
+- **Tags (five, nearest on their list):** 3D, Cute, Physics, Destruction, Upgrade.
+- **Progress save:** the Data module (the game saves through the SDK).
+- **Mutes audio through the SDK:** yes (it follows the site's mute setting).
+- **Mobile:** no for now (D2). Turn it on after a real phone test.
+- **Ads:** midgame between rounds (never before the first round of a visit) and a rewarded "x2 coins" on the
+  results screen.
+- **Store links, marketing creatives URL:** leave empty.
+- **Covers and videos:** `portal-art/` (see STATUS.md, round 6).
+
+**Poki (submission form)**
+- **Released elsewhere?** No (if Poki is first, per D1).
+- **Genre:** casual / arcade.
+- **Mobile support:** not yet (D2); desktop and Chromebooks.
+- **Ads in the game:** commercial breaks only when the player starts a round; a rewarded break only from the "x2"
+  button on the results screen.
+- **File:** `dist/goobble-poki.zip` (index.html at the top, about 145 KB zipped; everything is in the one file).
+- **Thumbnail:** one of `portal-art/poki-thumb-*.png` (your pick).
+
 ## Order
 1. The adapter, the build and its tests. Then a game file for you to try (the plain one, same as now in play).
 2. The frame-rate and small-frame checks, and any fixes.

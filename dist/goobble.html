@@ -313,6 +313,12 @@ function RNG(seed) {
   const f = mulberry32(seed >>> 0);
   return { f, r: (a = 0, b = 1) => a + f() * (b - a), i: (a, b) => a + Math.floor(f() * (b - a + 1)), pick: arr => arr[Math.floor(f() * arr.length)], chance: p => f() < p };
 }
+// the first n of an array put in random order in place (all of it by default), drawing from f: a fair shuffle, and the
+// same draws every time (a sort with a random comparator is neither: how often it asks can differ from run to run)
+function shuffle(a, f = Math.random, n = a.length) {
+  for (let i = 0; i < Math.min(n, a.length - 1); i++) { const j = i + Math.floor(f() * (a.length - i)), t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
 // integer hash of two ints, 0..1
 function hash2(x, y) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 function hexToRgb(hex) { const n = parseInt(hex.replace('#', ''), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
@@ -3060,7 +3066,7 @@ function parkScenes(b, rng, R) {
   // flower beds round the ring, outside it
   for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.5; place('flowers', cx + Math.cos(a) * 15.2, cz + Math.sin(a) * 15.2, -a + Math.PI / 2, rng); }
   // a playground in one quarter, picnics in another
-  const quarters = [[1, 1], [-1, 1], [1, -1], [-1, -1]].sort(() => rng.f() - 0.5);
+  const quarters = shuffle([[1, 1], [-1, 1], [1, -1], [-1, -1]], rng.f);
   const qp = (q, k) => { for (let t = 0; t < 20; t++) { const x = q[0] * rng.r(18, R - 6), z = q[1] * rng.r(18, R - 6); if (parkPaths(x, z) > k) return [x, z]; } return null; };
   const pg = qp(quarters[0], 9);
   if (pg) playground(b, cx + pg[0], cz + pg[1], rng.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), rng);
@@ -4267,9 +4273,10 @@ function ballPhysics(dt, inp) {
   const r = GOO.r, vmax = baseSpeed(r) * G.stats.speed;
   // (it answers the stick quickly, quicker still when the stick is against the way it's going; it coasts on its own)
   const tx = inp.x * vmax, tz = inp.z * vmax, drive = inp.x || inp.z;
-  const k = !drive ? 1.8 : (GOO.vx * tx + GOO.vz * tz < 0 ? 8 : 6);
   const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
   for (let s = 0; s < n; s++) {
+    // (chosen each substep, so the quicker answer ends as the way flips whatever the screen's refresh rate)
+    const k = !drive ? 1.8 : (GOO.vx * tx + GOO.vz * tz < 0 ? 8 : 6);
     const nvx = damp(GOO.vx, tx, k, h), nvz = damp(GOO.vz, tz, k, h);
     const ax = (nvx - GOO.vx) / h, az = (nvz - GOO.vz) / h;
     GOO.vx = nvx; GOO.vz = nvz;
@@ -4598,7 +4605,7 @@ function collectGooThings() {
 const _sr = new Float32Array(16);
 // ---------- knocked loose ----------
 function knockOff(n, nx, nz) {
-  const cand = G.stuck.filter(it => it.s < GOO.eatS * 0.8 && it.stk.fade > 0.9).sort(() => Math.random() - 0.5).slice(0, n);
+  const cand = shuffle(G.stuck.filter(it => it.s < GOO.eatS * 0.8 && it.stk.fade > 0.9), Math.random, n).slice(0, n);
   const o = [0, 0, 0];
   for (const it of cand) {
     const q = stuckPose(it, o);
@@ -5521,7 +5528,7 @@ function storeSet(k, v) {
 // ============================================================
 // Boot, the round's flow, and the frame loop
 // ============================================================
-const MAIN = { last: 0, acc: 0, n: 0, maxScale: 1, auto: true, boot: {} };
+const MAIN = { last: 0, acc: 0, n: 0, maxScale: 1, auto: true, boot: {}, fps: null };
 // (how long each step of loading took, for test/loadtime.mjs)
 let _bt = performance.now();
 const bootMark = k => { const n = performance.now(); MAIN.boot[k] = Math.round(n - _bt); _bt = n; };
@@ -5550,6 +5557,14 @@ async function boot() {
   MAIN.maxScale = Math.min(1, 1.5 / dpr);
   R.scale = MAIN.maxScale;
   if (q.has('scale')) { R.scale = MAIN.maxScale = +q.get('scale') || 1; MAIN.auto = false; }
+  // ?fps: a corner readout for checks on real machines, once a second: frames a second, the average and slowest
+  // frame, the game's own JavaScript time a frame, and the drawing scale (100% = every pixel of the window)
+  if (q.has('fps')) {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:3000;pointer-events:none;font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 6px;border-radius:4px';
+    document.body.appendChild(el);
+    MAIN.fps = { el, n: 0, t: 0, max: 0, js: 0 };
+  }
   uiInit();
   inputInit(canvas);
   bootMark('ui');
@@ -5603,7 +5618,12 @@ function frame(now) {
   MAIN.last = now;
   if (!(raw > 0) || PORTAL.ad) return;   // (a portal's ad: the game holds still)
   const dt = Math.min(raw, 1 / 20);
+  const F = MAIN.fps, t0 = F ? performance.now() : 0;
   step(dt);
+  if (F) {
+    F.n++; F.t += raw; F.max = Math.max(F.max, raw); F.js += performance.now() - t0;
+    if (F.t >= 1) { F.el.textContent = `${Math.round(F.n / F.t)} fps  ${(F.t / F.n * 1000).toFixed(1)} ms  worst ${(F.max * 1000).toFixed(0)} ms  js ${(F.js / F.n).toFixed(1)} ms  ${Math.round(R.scale * 100)}%`; F.n = F.t = F.max = F.js = 0; }
+  }
   // slow frames: draw fewer pixels (and more again when there's room), checked every second
   if (MAIN.auto) {
     MAIN.acc += raw; MAIN.n++;

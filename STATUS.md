@@ -9,7 +9,7 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
-## Round 6 (2026-12-19, in progress): Poki and CrazyGames copies
+## Round 6 (2026-12-19, done): Poki and CrazyGames copies
 
 The plan is `PORTALS.md`. The owner said "use your suggestions" to D1-D5 there:
 - D1: Poki first. CrazyGames if Poki passes on it or offers the non-exclusive deal. Both copies are built.
@@ -19,8 +19,9 @@ The plan is `PORTALS.md`. The owner said "use your suggestions" to D1-D5 there:
   itch.io), "Gobbler" (an old video game), "Gobblet" (a board game), "Bobble" (on Poki).
 - D5: no control hint for now. It was only ever the fix if playtests show players don't get the controls.
 
-Left (in this order): step 2, the checks the rules call for (same play at 60/144/165 Hz, text readable at a pixel
-ratio of 1 at 821x462 and 800x450); step 3, the listing art in each portal's sizes and drafted form answers.
+**Checked against PORTALS.md's "done" (my part):** all of it, in parts 1-3 below. What's left needs the owner:
+real devices (a Chromebook, a phone held sideways, Edge, an iPhone), Poki's Inspector, CrazyGames' QA preview, the
+pick of a thumbnail, and the submissions. Nothing was uploaded or submitted anywhere.
 
 ### Part 1 (done): the adapter, the x2 button, the copies
 
@@ -84,6 +85,95 @@ Not verified:
   owner's account.
 - How the x2 button looks and feels to a person.
 - Anything on a real phone.
+
+### Part 2 (done): the checks the rules call for
+
+**Frame rate (CrazyGames asks for the same play at 144 and 165 Hz).** The game steps each frame by the real time
+since the last, its physics in substeps of at most 1/120 s. `node test/hz.mjs` (new) runs the game's own update at
+1/60, 1/144 and 1/165 s steps:
+- Steering found one small difference: the quicker answer when the stick is pushed against the way the goo is
+  going was chosen once a frame, so at 60 Hz it lasted up to 1/60 s past the turn (a full reversal 0.45 s at 60 Hz,
+  0.47 s at 144/165). **Fixed** (`07-game.js`, `ballPhysics`): chosen each substep. Now the same at all three: top
+  speed equal; reversal 0.47-0.48 s (the rest is how finely a 60 Hz frame can time it); lean peak 0.868 at all
+  three; the path through the turn within 0.5%.
+- A fixed route through the seeded city (held keys, 6 seeds, 90 s): averages at 90 s 0.8 m and 38 eaten at 60 Hz,
+  0.9 m and 37 at 144, 0.9 m and 43 at 165, within the spread of single seeds (the movers' per-frame dice).
+- Whole bot rounds (`pacing.mjs` has a new 4th argument, steps a second): 60 Hz gave 3 stars in 8 of 12, none
+  stuck, median 331 m; 144 Hz 10 of 12, none stuck, median 405 m. No sign of a faster screen playing worse.
+- The fix against the build without it (24 bot rounds each, at the tool's usual 30 steps a second): 3 stars in 13
+  vs 12, median 260 vs 242 m, but 4 rounds stuck under 10 m vs 0. The stuck ones are the bot's known failure
+  (it rocks against chairs or a wall; the build before had 2 in 12 in the morning's baseline), and one replayed
+  alone grows fine, so I read it as the bot's chaos, not the steering. Kept the fix.
+
+**Repeatable test rounds (found on the way).** The same seeded bot rounds gave different results from run to run
+when the machine was busy, so before/after comparisons weren't trustworthy. Two causes, both fixed:
+- Two shuffles were sorts with a random comparator (a park's quarters in `04d-scenes.js`; which stuck things a
+  crash knocks off, in `07-game.js`). With the same random numbers, V8 asked the comparator a different number of
+  times from run to run, so the same seed could build a different city. Both now use `shuffle()` (new, in
+  `00-util.js`): a Fisher-Yates shuffle, the same draws every time, and fair (the sort trick isn't). Players see no
+  difference; every city still comes from a random seed.
+- Sounds draw random numbers too, and skip a repeat by the audio clock (real time). `pacing.mjs` and `hz.mjs`
+  now turn sound off for their rounds.
+Three runs of the same 6 rounds at once now give identical results. (A round still depends on the rounds before it
+in the same page, through the movers' stepping counter, so only runs with the same arguments repeat.)
+
+**Small frames at a pixel ratio of 1.** Every screen (home with its missions, gear, play with mission chips,
+pause, results with three missions done and the x2 button) at 821x462 and 800x450, and with the touch layout at
+800x450 and 640x360: everything on screen, nothing cut off, the text readable.
+
+**Ads off, an ad blocker, another site:** the game plays like the plain file, with no x2 button (part 1's tests).
+
+**`?fps` (new, promised in the plan for the device checks).** Add `?fps` to the address: a corner readout, once a
+second, of frames a second, the average and slowest frame, the game's own JavaScript time a frame, and the drawing
+scale (100% = every pixel of the window; it drops on slow machines). Without it, nothing changes. Checked: it shows and updates in a real frame loop.
+
+**Size:** the game file is 397 KB (`dist/goobble.html`); Poki's zip 145 KB; one file, nothing else to load but
+the portal's SDK.
+
+### Part 3 (done): the listing art and the form answers
+
+All rendered by the game itself (not painted, not AI-made), in `portal-art/`:
+- **Poki thumbnails** (square 1080, no text, edge to edge, nothing near Poki's `#83FFE7`), four to pick from:
+  1. `poki-thumb-1-plaza.jpg`: the small goo in the start plaza, a crowd with arms up, chairs and a pigeon flying in;
+  2. `poki-thumb-2-tower.jpg`: the giant goo, the clock tower beside it and a tower tipping in;
+  3. `poki-thumb-3-downtown.jpg`: downtown, cars flying in, towers behind;
+  4. `poki-thumb-4-plaza-calm.jpg`: the plaza again, calmer, the face clearest.
+  All read at 200 px. My pick: 1 (the face and the panic read at a glance); 2 if you want the scale.
+- **Poki screenshots:** `poki-screenshot-1..3.jpg`, real play with the HUD, 1920x1080: 4 m in the plaza, 47 m in
+  the streets, 144 m by downtown.
+- **CrazyGames covers** with the name and no other words, clear of the top-left label corner:
+  `crazygames-cover-1920x1080.jpg`, `-800x1200.jpg`, `-800x800.jpg` (the giant goo and the clock tower).
+- **CrazyGames preview videos:** `crazygames-preview-1920x1080.mp4` and `-1080x1620.mp4` (2:3), silent, opening on
+  the cover then fading into play: the small goo in the plaza crowd, a 40 m goo eating houses, the giant eating the
+  clock tower's block (6 s each, 30 fps, the game's own camera, the HUD hidden, the camera 80% and 70% as far as the
+  game's own in the last two). 18.6 s each, about 15 MB (crf 28: the city's fine detail made 40 MB at crf 21, and
+  28 is barely softer at full size).
+- **Form answers:** drafted in PORTALS.md ("Form answers"): title, description, controls, category, tags, saves,
+  mute, mobile, ads. Note there: the mouse can't steer.
+
+How (new tools, commands in their headers): `test/art.mjs` stages a moment (the bot grows the goo to a size, the
+goo is set down by a target and rolls at it; camera by angle and distance; stuck things in front of the face left
+out; the goo's drops left out) and renders it at 2x; `test/artlogo.mjs` shrinks a render and puts GOOBBLE on it
+in the game's own font; `test/preview.mjs` makes a video from staged clips, frames stepped by hand into ffmpeg.
+The options used:
+- thumbnails at 1080x1080, scale 2: plaza `{"size":2.5,"at":"person","near":[6,520],"caps":[0.5],"yaw":1.0,
+  "pitch":0.18,"dist":5.0,"fov":0.8,"lift":0.3,"parts":0,"gap":0.8}` (calm: caps 1.1); tower
+  `{"size":130,"at":"lm_clock","caps":[0.3],"yaw":1.6,"pitch":0.15,"dist":4.8,"fov":0.8,"lift":0.15,"side":0.4,
+  "parts":0,"gap":0.5}`; downtown `{"size":24,"at":"bus","near":"lm_needle","caps":[0.5],"yaw":1.0,"pitch":0.15,
+  "dist":4.8,"fov":0.8,"lift":0.3,"parts":0,"hide":0.3}`;
+- covers: 1920x1080 scale 2, as the tower but caps 0.2, fov 0.7, lift 0.3, side -0.3, logo `1240 150 150`;
+  800x1200 scale 2, caps 0.3, dist 5.2, fov 0.95, lift 0.05, side 0.25, logo `400 1085 105`; the square from the
+  tower thumbnail's render, logo `400 715 95`;
+- videos: `[{"size":2,"at":"person","near":[6,520],"sec":6},{"size":40,"at":"car","near":[6,330],"sec":6,
+  "zoom":0.8},{"size":130,"at":"lm_clock","gap":0.5,"sec":6.4,"zoom":0.7}]` at 30 fps; the portrait's cover from
+  the 800x1200 render at 1080x1620, logo `540 1465 142`.
+A render depends on the window's pixel size (far movers step less often when they'd be tiny), so redo a shot at
+its final size.
+
+### Not verified (round 6)
+- Real ads on either site, and Poki's real SDK (its debug mode is Poki's Inspector, on the owner's account).
+- Anything on a real GPU, Chromebook or phone. The `?fps` readout is there for that.
+- How the x2 button, the art and the videos land with people.
 
 ## Round 5 (2026-12-19, done): missions ("features")
 
