@@ -19,7 +19,7 @@ const UPGRADES = {
 };
 function upgradePrice(key, level) { const u = UPGRADES[key]; return Math.round(u.base * Math.pow(u.grow, level) / 10) * 10; }
 function defaultSave() {
-  return { v: 1, coins: 0, best: 0, rounds: 0, blob: { color: 'lime', levels: { size: 0, speed: 0, magnet: 0, time: 0 } }, settings: { sound: true } };
+  return { v: 1, coins: 0, best: 0, rounds: 0, blob: { color: 'lime', levels: { size: 0, speed: 0, magnet: 0, time: 0 } }, settings: { sound: true }, missions: missionsFresh() };
 }
 function loadSave() {
   let s = null;
@@ -30,6 +30,7 @@ function loadSave() {
   s.blob = Object.assign(d.blob, s.blob || {}); s.blob.levels = Object.assign(defaultSave().blob.levels, (s.blob && s.blob.levels) || {});
   s.settings = Object.assign(d.settings, s.settings || {});
   for (const k of ['coins', 'best', 'rounds']) if (typeof s[k] !== 'number') s[k] = 0;
+  s.missions = missionsFix(s.missions);
   return s;
 }
 function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (_) { /* private mode: play on without saving */ } }

@@ -169,6 +169,38 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .newbest { font-size: 20px; letter-spacing: .12em; color: #fff; background: var(--red); border-radius: 12px; padding: 2px 14px 4px; box-shadow: 0 3px 0 #a8202c; animation: pop .4s cubic-bezier(.3, 1.8, .5, 1) both; }
 .res-eat { display: flex; align-items: center; gap: 8px; font-size: 20px; color: var(--ink-dim); }
 @media (max-height: 500px) { .res-size { font-size: 52px; } .res-stars svg { width: 52px; height: 52px; } .card { padding: 10px 16px 12px; gap: 4px; } .modal-body { gap: 10px; } }
+/* missions: three on a card on home (left of the goo), small chips under the HUD meter, what was done on results */
+.mis-card { justify-self: start; align-self: center; width: min(370px, calc(var(--vw) * 38)); padding: 10px; gap: 8px; justify-items: stretch; }
+.mis-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 16px; background: #f1f7ff; box-shadow: inset 0 -3px 0 #d6e8fd; animation: misIn .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+.mis-row.fresh { background: #fff8dc; box-shadow: inset 0 -3px 0 #ffe38a, 0 0 0 3px var(--gold); }
+@keyframes misIn { from { transform: translateX(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.mis-tile { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; }
+.mis-tile svg { width: 30px; height: 30px; }
+.mis-mid { display: grid; gap: 5px; min-width: 0; }
+.mis-txt { font-size: 17px; line-height: 1.1; color: var(--ink); }
+.mis-bar { position: relative; height: 16px; border-radius: 8px; background: #d6e4f6; overflow: hidden; }
+.mis-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: linear-gradient(180deg, #c8ff9a, var(--goo)); box-shadow: inset 0 -2px 0 var(--goo-deep); }
+.mis-bar b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mis-pay { display: flex; align-items: center; gap: 5px; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mis-pay .coin { width: 20px; height: 20px; }
+.mis-hud { display: flex; gap: 8px; justify-content: center; }
+.mis-chip { position: relative; isolation: isolate; display: flex; align-items: center; gap: 6px; height: 36px; padding: 3px 13px 3px 3px; border-radius: 999px; color: var(--ink); background: #fff; box-shadow: 0 3px 0 #9cc6f5, 0 6px 14px rgba(0,40,110,.2); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mis-chip.bare { padding-right: 3px; }
+.mis-ic { position: relative; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+.mis-ic svg { width: 21px; height: 21px; }
+.k-size:not(.done):not(.fail) .mis-ic::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; z-index: -1; background: conic-gradient(var(--gold) var(--ring, 360deg), #d6e4f6 0); }
+.mis-chip b svg { width: 22px; height: 22px; display: block; }
+.mis-chip.done { background: linear-gradient(180deg, #c8ff9a, #4fd84a); box-shadow: 0 3px 0 #2aa82e, 0 6px 14px rgba(0,60,20,.25); }
+.mis-chip.fail { opacity: .45; filter: grayscale(1); }
+.mis-chip.pop { animation: chipPop .6s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes chipPop { 30% { transform: scale(1.35); } }
+.mis-res { width: 100%; display: grid; gap: 6px; margin-top: 2px; }
+.mis-done { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 14px; background: #f1f7ff; box-shadow: inset 0 -3px 0 #d6e8fd; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .4s cubic-bezier(.3, 1.8, .5, 1); }
+.mis-done.in { opacity: 1; transform: none; }
+.mis-done .mis-tile { width: 36px; height: 36px; border-radius: 11px; }
+.mis-done .mis-tile svg { width: 24px; height: 24px; }
+.mis-done .mis-txt { font-size: 16px; text-align: left; }
+@media (max-height: 500px) { .mis-card { zoom: 1.15; } }
 /* a touch screen: a bigger pause button */
 @media (pointer: coarse) { #btnPause { width: 60px; height: 60px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
@@ -195,7 +227,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
       <button class="icon-btn" id="btnSound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on-only" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path class="off-only" d="M16 9l5 6m0-6l-5 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </div>
     <div class="logo"><span class="b">G</span><span class="b">O</span><span class="b">O</span><span class="b">B</span><span class="b">B</span><span class="b">L</span><span class="b">E</span></div>
-    <div></div>
+    <div class="card mis-card" id="misHome"></div>
     <div class="home-bottom">
       <button class="jelly gold" id="btnGear" aria-label="Gear"><svg viewBox="0 0 24 24"><path fill="#fff" d="M10.3 2h3.4l.5 2.6a8 8 0 0 1 2 1.1l2.5-.9 1.7 2.9-2 1.8a8 8 0 0 1 0 2.3l2 1.7-1.7 3-2.5-.9a8 8 0 0 1-2 1.1l-.5 2.6h-3.4l-.5-2.6a8 8 0 0 1-2-1.1l-2.5.9-1.7-3 2-1.7a8 8 0 0 1 0-2.3l-2-1.8 1.7-2.9 2.5.9a8 8 0 0 1 2-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg></button>
       <button class="jelly goo big" id="btnPlay"><span class="play-tri"></span>PLAY</button>
@@ -214,6 +246,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     <div class="hud-mid">
       <div class="pill" id="clock"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 7v5l3.5 2" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></span><span id="clockT">3:00</span></div>
       <div class="meter" id="meter"><i id="meterFill"></i><span id="meterT">60 cm</span></div>
+      <div class="mis-hud" id="misHud"></div>
     </div>
     <div class="hud-right"></div>
     <svg id="bigStar" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z"/></svg>
@@ -236,6 +269,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
         <div class="res-size" id="resSize">0 m</div>
         <div class="res-stars" id="resStars"></div>
         <div class="pill res-coins"><span class="coin"></span><span id="resCoins">+0</span></div>
+        <div class="mis-res" id="misRes" hidden></div>
       </div>
       <div class="row">
         <button class="jelly ghost" id="btnResHome" aria-label="Home"><svg viewBox="0 0 24 24" width="30" height="30" fill="#17498f"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></svg></button>

@@ -9,6 +9,69 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
+## Round 5 (2026-12-19, done): missions ("features")
+
+The owner's answers: missions each round; three that stay until done; bonus coins; kinds "eat N of a thing", "reach a
+size in time", "eat a landmark"; on the HUD small icons with counters.
+
+"Done" stated first: three missions on the home screen, saved between visits; counters that match what was really
+eaten; finishing one gives a pop and a sound in the round, its coins on the results screen and a harder replacement;
+the HUD chips fit at 1100x720 and 640x360; no change to pacing; no errors at either size; a test tool that proves the
+counts. Assumptions: "eat N" adds up over rounds; the size and landmark ones must happen in one round; a round left
+from the pause menu keeps nothing (as with its coins); words only on home and results, the HUD has icons and numbers.
+
+**Checked against "done"**: all of it, see below. Not done: nobody has played it, so whether the targets and coins
+feel right to a person (not the bot) is a guess.
+
+### What's in (`src/09c-missions.js`, hooks in `07-game.js`, `12-main.js`, `09-ui.js`, `11-save.js`, `index.html`)
+- **Kinds**:
+  - eat N people (people, cyclists), cars (cars, taxis, vans), trees, pigeons, dogs, buildings or buses; the count
+    adds up over rounds;
+  - reach a size within a time, in one round: 5 m in 1:30, 12 m in 1:30, 25 m in 1:50, 50 m in 2:10, 90 m in 2:30,
+    150 m in 2:45, 220 m in 2:55, then 60 m more a level in 3:00;
+  - eat a landmark, smallest first (clock tower, big wheel, saucer, twisted, lattice, crown, needle), then 3, 4 ...
+    7 landmarks in one round.
+- **Harder each time**: each kind of thing has its own level (eat targets grow 1.5-1.8x a level: cars 20, 35, 60,
+  100 ...); coins grow 35% of the first level's a level (eat 40-55, size 60, landmark 100 to start).
+- **Who gets what**: a fresh save starts with eat 25 people, reach 5 m in 1:30, eat 20 cars. A free slot gets a kind
+  not already showing and not one just finished. Buildings wait until the best size is 8 m, buses 20 m, landmarks
+  50 m, so a new player isn't handed three they can't do.
+- **In the round**: every thing that goes in (swallowed or stuck) is counted (`missionEat`); the size ones are checked
+  each frame (`missionsTick`). The HUD shows three chips under the meter: the icon and a count (`7/25`), the size
+  target with a gold ring round the icon running down with its time, or just the landmark's icon. Done: the chip
+  pops and goes green with a tick, and a chime plays (new sound `mission`). A size one out of time goes grey.
+- **Results**: the round's coins count up, then each mission done pops in under them with its coins, added to the
+  count. The done ones are replaced in the save at once; home shows the new ones outlined in gold the first time.
+- **Home**: a card left of the goo with the three: icon, the words, a progress bar for the eat ones, the coins.
+- **Save**: `save.missions = { list, lv: { eat: {cat: level}, size, mark }, n }`. A save from before missions, or
+  one with anything wrong in it, gets a fresh set (`missionsFix`); every field is checked, so nothing odd reaches
+  the page.
+- 15 icons drawn for it (7 kinds of thing, size, 7 landmarks, "landmarks") in the gear screen's tile style.
+
+### Verified
+- `test/missions.mjs` (new) at 1100x720, 640x360 and 844x390, all checks ok each time:
+  - the missions' counters equal an independent count of every thing that went in, by kind (e.g. 25 of 25 people
+    while 2,230 went in; done exactly when the target was reached);
+  - the size mission done or failed exactly by when the bot's goo really reached the size (one run reached 5 m at
+    82.9 s against the then 1:15 and failed it; that's why the first one is now 1:30);
+  - results: coins = round coins + the done missions' coins (+436 = 356 + 80; +508 = 368 + 140); the done ones
+    replaced, a level harder, none alike; saved; the same after a reload;
+  - landmarks: only the named one counts; "3 landmarks" counts each landmark once; a size mission past its time fails;
+  - broken saves start afresh, good ones are kept.
+- Pacing over the 12 repeatable rounds: **the same rounds as before missions**, round for round (9 of 12 three
+  stars, none stuck, median 404 m); logic 1.73 ms a frame (1.66 before, within this machine's noise).
+- Phases at 1100x720 (241 m) and 844x390 (337 m), smoke: no errors.
+- Screenshots of home, HUD 40 s in, results and the replaced missions at 1100x720 and 640x360: the card, chips and
+  rows fit and read.
+- **Found on the way, not fixed** (from before this round): the big wheel stands twice in every city, in the same
+  spot (`genCity` places every landmark, and `genPark` places the wheel's park landmark again). It's drawn twice and
+  eating it gives double growth. The "N landmarks" mission counts it once.
+
+### Not verified
+- A real player: whether the targets, times and coins feel right. They're set from the bot (eats 20-35 people in a
+  weak round, thousands in a strong one; reaches 5 m in about 50 s, 120 m in about 130 s).
+- The chime and the results count-up on a real device (the tests hold the frame loop, so the count-up isn't seen).
+
 ## Round 4 (2026-12-19, done): people, traffic and animals that behave ("npc algorithms")
 
 "Done" stated first: cars turn at junctions, stop at traffic lights that really change, queue, pull out round slow

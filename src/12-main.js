@@ -54,6 +54,7 @@ function startRound() {
   G.state = 'play';
   G.cam.intro = fresh ? 0 : 1;
   touchRelease();
+  missionsStart();
   uiHud();
   SFX.play('boop', 1.2);
 }
@@ -63,12 +64,13 @@ function resumeGame() { if (G.state !== 'pause') return; G.state = 'play'; show(
 function showResults() {
   if (G.state !== 'end') return;
   const R0 = G.round, coins = roundCoins(), best = R0.maxD > (G.save.best || 0) + 1e-6;
-  G.save.coins += coins; G.save.rounds++;
   if (best) G.save.best = R0.maxD;
+  const mis = missionsCommit();
+  G.save.coins += coins + mis.coins; G.save.rounds++;
   saveGame();
   G.state = 'results';
   SFX.play(R0.stars ? 'win' : 'coin');
-  uiResults(coins, best);
+  uiResults(coins, best, mis);
 }
 // ---------- the frame ----------
 function frame(now) {

@@ -29,6 +29,7 @@ function uiHome() {
   $('homeBest').textContent = fmtSize(G.save.best);
   uiSound();
   $('btnGear').classList.toggle('ready', canAffordAny());
+  uiMissionsHome();
   show('home');
 }
 function uiHud() {
@@ -41,6 +42,7 @@ function uiHud() {
   }
   UI.meterD = -1; UI.clockS = -1;
   $('banner').className = '';
+  uiMissionsHud();
   show('hud');
 }
 function uiFrame() {
@@ -58,6 +60,7 @@ function uiFrame() {
     $('clock').classList.toggle('low', s <= 10);
     if (s <= 10 && s > 0 && G.state === 'play') SFX.play('tick');
   }
+  uiMissionsFrame();
 }
 let _bumpMeterT = 0;
 function uiGulp(it) {
@@ -72,16 +75,18 @@ function uiStar(n) {
   b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
 }
 function uiEnd() { $('clockT').textContent = '0:00'; const b = $('banner'); b.textContent = 'TIME!'; b.className = ''; void b.offsetWidth; b.className = 'show'; }
-function uiResults(coins, best) {
+function uiResults(coins, best, mis) {
   $('resSize').textContent = fmtSize(G.round.maxD);
   $('resBest').hidden = !best;
   const S = $('resStars'); S.innerHTML = '';
   for (let i = 0; i < 3; i++) { const w = document.createElement('div'); w.innerHTML = STAR_SVG; const svg = w.firstChild; if (i < G.round.stars) { svg.classList.add('on'); svg.style.animationDelay = (0.25 + i * 0.22) + 's'; setTimeout(() => SFX.play('coin'), 250 + i * 220); } S.appendChild(svg); }
-  // the coins count up
-  const el = $('resCoins'), t0 = performance.now();
+  // the coins count up; then each mission done pops in and adds its coins
+  const el = $('resCoins'), rows = uiMissionsResults(mis.done);
   el.textContent = '+0';
-  const step = () => { const u = Math.min(1, (performance.now() - t0) / 900); el.textContent = '+' + fmtNum(coins * easeOutCubic(u)); if (u < 1 && UI.shown === 'results') requestAnimationFrame(step); };
-  setTimeout(step, 300);
+  const count = (from, to, ms) => { const t0 = performance.now(); const step = () => { const u = Math.min(1, (performance.now() - t0) / ms); el.textContent = '+' + fmtNum(from + (to - from) * easeOutCubic(u)); if (u < 1 && UI.shown === 'results') requestAnimationFrame(step); }; step(); };
+  setTimeout(() => count(0, coins, 900), 300);
+  let sum = coins;
+  rows.forEach((row, i) => { const c = mis.done[i].c, from = sum; sum += c; setTimeout(() => { if (UI.shown !== 'results') return; row.classList.add('in'); SFX.play('coin', 1.2); count(from, from + c, 350); }, 1350 + i * 450); });
   show('results');
 }
 // ---------- small wide windows: the UI laid out 600 tall and scaled to fit (Project Gel's way) ----------

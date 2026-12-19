@@ -54,6 +54,7 @@ function updateGame(dt) {
     const D = GOO.r * 2;
     R0.maxD = Math.max(R0.maxD, D);
     while (R0.stars < 3 && D >= GOALS[R0.stars]) { R0.stars++; onStar(R0.stars); }
+    missionsTick();
     if (R0.t >= R0.T) { G.state = 'end'; R0.over = true; SFX.play('end'); uiEnd(); }
   }
   SFX.roll(Math.hypot(GOO.vx, GOO.vz) / Math.max(0.5, baseSpeed(GOO.r)), GOO.r, play || G.state === 'home');
@@ -258,6 +259,7 @@ function swallow(it) {
   it.st = ST.gone;
   grow(it.e);
   G.round.eaten++;
+  missionEat(it);
   if (Math.random() < 0.2) SFX.play('pop', clamp(1.6 - Math.log10(GOO.r + 1) * 0.3, 0.6, 1.6), 0.35);
 }
 const _w = [0, 0, 0];
@@ -316,6 +318,7 @@ function attach(it) {
   G.stuck.push(it);
   grow(it.e);
   G.round.eaten++;
+  missionEat(it);
   const big = Math.min(1.3, it.s / GOO.eatS);
   if (!G.round.biggest || it.s > G.round.biggest.s) G.round.biggest = it;
   Q.rot(_w, GOO.q, it.stk.dl);

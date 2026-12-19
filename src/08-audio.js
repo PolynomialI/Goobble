@@ -47,7 +47,7 @@ const SFX = {
     const now = this.ctx.currentTime;
     const gap = { gulp: 0.04, slurp: 0.05, pop: 0.04, eek: 0.12, honk: 0.3, tink: 0.05, clank: 0.06, crunch: 0.05, squeak: 0.1, boop: 0.05, crumble: 0.15, boing: 0.1, coo: 0.2, meow: 0.25, woof: 0.25, flap: 0.06, squish: 0.06, splash: 0.2, tick: 0.2 }[name] || 0.02;
     if (this.last[name] && now - this.last[name] < gap) return;
-    if (this.voices > 30 && !['star', 'end', 'click', 'win', 'tick'].includes(name)) return;
+    if (this.voices > 30 && !['star', 'end', 'click', 'win', 'tick', 'mission'].includes(name)) return;
     this.last[name] = now;
     const t = now + 0.005;
     switch (name) {
@@ -71,6 +71,7 @@ const SFX = {
       case 'splash': this._noise(0.5, 0.18 * v, t, 'bandpass', 1500, 320, 1); this._osc('sine', 290, 85, 0.3, 0.1 * v, t); break;
       case 'star': [784, 988, 1175, 1568].forEach((f, i) => this._osc('triangle', f * p, f * p, 0.25, 0.12, t + i * 0.07)); this._osc('sine', 2093 * p, 2093 * p, 0.6, 0.06, t + 0.28); break;
       case 'end': this._osc('sine', 1200, 2100, 0.3, 0.09, t, 0.02); this._osc('sine', 2100, 1500, 0.35, 0.08, t + 0.3, 0.02); this._noise(0.6, 0.06, t, 'bandpass', 800, 300, 1); break;
+      case 'mission': [880, 1175, 1568].forEach((f, i) => this._osc('triangle', f * p, f * p, 0.16, 0.1 * v, t + i * 0.06)); this._osc('sine', 2349 * p, 2349 * p, 0.35, 0.05 * v, t + 0.18); break;
       case 'win': [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this._osc('triangle', f, f, 0.22, 0.11, t + i * 0.09)); break;
       case 'tick': this._osc('square', 1500, 1500, 0.04, 0.04, t); break;
       case 'click': this._osc('sine', 1200, 900, 0.03, 0.06, t); break;
