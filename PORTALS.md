@@ -193,7 +193,8 @@ missions at a time pay bonus coins; coins buy size, speed, magnet and time upgra
 - **Ads in the game:** commercial breaks only when the player starts a round; a rewarded break only from the "x2"
   button on the results screen.
 - **File:** `dist/goobble-poki.zip` (index.html at the top, about 145 KB zipped; everything is in the one file).
-- **Thumbnail:** one of `portal-art/poki-thumb-*.png` (your pick).
+- **Thumbnail:** `portal-art/poki-thumb-2-tower.jpg` (the owner's pick, 2026-12-19: the same picture as the
+  CrazyGames square cover, without the name, since Poki wants no text).
 
 ## Order
 1. The adapter, the build and its tests. Then a game file for you to try (the plain one, same as now in play).

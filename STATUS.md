@@ -20,8 +20,8 @@ The plan is `PORTALS.md`. The owner said "use your suggestions" to D1-D5 there:
 - D5: no control hint for now. It was only ever the fix if playtests show players don't get the controls.
 
 **Checked against PORTALS.md's "done" (my part):** all of it, in parts 1-3 below. What's left needs the owner:
-real devices (a Chromebook, a phone held sideways, Edge, an iPhone), Poki's Inspector, CrazyGames' QA preview, the
-pick of a thumbnail, and the submissions. Nothing was uploaded or submitted anywhere.
+real devices (a Chromebook, a phone held sideways, Edge, an iPhone), Poki's Inspector, CrazyGames' QA preview and
+the submissions. (The thumbnail is picked: 2, the tower.) Nothing was uploaded or submitted anywhere.
 
 ### Part 1 (done): the adapter, the x2 button, the copies
 
@@ -138,7 +138,7 @@ All rendered by the game itself (not painted, not AI-made), in `portal-art/`:
   2. `poki-thumb-2-tower.jpg`: the giant goo, the clock tower beside it and a tower tipping in;
   3. `poki-thumb-3-downtown.jpg`: downtown, cars flying in, towers behind;
   4. `poki-thumb-4-plaza-calm.jpg`: the plaza again, calmer, the face clearest.
-  All read at 200 px. My pick: 1 (the face and the panic read at a glance); 2 if you want the scale.
+  All read at 200 px. **The owner picked 2** (seeing the CrazyGames square cover, the same render with the name).
 - **Poki screenshots:** `poki-screenshot-1..3.jpg`, real play with the HUD, 1920x1080: 4 m in the plaza, 47 m in
   the streets, 144 m by downtown.
 - **CrazyGames covers** with the name and no other words, clear of the top-left label corner:
