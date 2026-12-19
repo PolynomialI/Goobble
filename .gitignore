@@ -1,3 +1,6 @@
 node_modules/
 test/shots/
 *.log
+dist/poki/
+dist/crazygames/
+dist/*.zip

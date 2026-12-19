@@ -55,7 +55,7 @@ function updateGame(dt) {
     R0.maxD = Math.max(R0.maxD, D);
     while (R0.stars < 3 && D >= GOALS[R0.stars]) { R0.stars++; onStar(R0.stars); }
     missionsTick();
-    if (R0.t >= R0.T) { G.state = 'end'; R0.over = true; SFX.play('end'); uiEnd(); }
+    if (R0.t >= R0.T) { G.state = 'end'; R0.over = true; SFX.play('end'); uiEnd(); portalPlay(false); }
   }
   SFX.roll(Math.hypot(GOO.vx, GOO.vz) / Math.max(0.5, baseSpeed(GOO.r)), GOO.r, play || G.state === 'home');
 }
@@ -459,6 +459,7 @@ function onStar(n) {
   gooSquash(0, 1, 0, 0.8);
   for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; spawnPart({ x: GOO.x, y: GOO.cy + GOO.rv, z: GOO.z, vx: Math.cos(a) * GOO.rv * 3, vy: GOO.rv * rand(3, 6), vz: Math.sin(a) * GOO.rv * 3, s: GOO.rv * 0.07, col: [1, 0.85, 0.25], life: 1.6, g: 9.8 * Math.sqrt(GOO.rv / 0.3) * 0.6 }); }
   uiStar(n);
+  if (n === 3) portalHappy();
 }
 function roundCoins() {
   const R0 = G.round, D = R0.maxD;

@@ -10,12 +10,13 @@ function show(id) {
 // the size meter runs on a log scale from the start size to the third star; the stars sit at their goals
 function meterFrac(D) { const a = Math.log(G.stats ? G.stats.startR * 2 : 0.6), b = Math.log(GOALS[2]); return clamp((Math.log(D) - a) / (b - a), 0, 1); }
 function uiInit() {
-  $('btnPlay').onclick = () => { SFX.unlock(); SFX.play('click'); startRound(); };
+  $('btnPlay').onclick = () => { SFX.unlock(); SFX.play('click'); portalBreak(startRound); };
   $('btnPause').onclick = () => { SFX.play('click'); pauseGame(); };
   $('btnResume').onclick = () => { SFX.play('click'); resumeGame(); };
   $('btnPauseHome').onclick = () => { SFX.play('click'); goHome(); };
   $('btnResHome').onclick = () => { SFX.play('click'); goHome(); };
-  $('btnAgain').onclick = () => { SFX.play('click'); startRound(); };
+  $('btnAgain').onclick = () => { SFX.play('click'); portalBreak(startRound); };
+  $('btnX2').onclick = () => { SFX.play('click'); uiDouble(); };
   const snd = () => { G.save.settings.sound = !G.save.settings.sound; SFX.setOn(G.save.settings.sound); saveGame(); uiSound(); SFX.play('click'); };
   $('btnSound').onclick = snd; $('btnPauseSound').onclick = snd;
   window.addEventListener('resize', fitUi);
@@ -81,13 +82,33 @@ function uiResults(coins, best, mis) {
   const S = $('resStars'); S.innerHTML = '';
   for (let i = 0; i < 3; i++) { const w = document.createElement('div'); w.innerHTML = STAR_SVG; const svg = w.firstChild; if (i < G.round.stars) { svg.classList.add('on'); svg.style.animationDelay = (0.25 + i * 0.22) + 's'; setTimeout(() => SFX.play('coin'), 250 + i * 220); } S.appendChild(svg); }
   // the coins count up; then each mission done pops in and adds its coins
-  const el = $('resCoins'), rows = uiMissionsResults(mis.done);
-  el.textContent = '+0';
-  const count = (from, to, ms) => { const t0 = performance.now(); const step = () => { const u = Math.min(1, (performance.now() - t0) / ms); el.textContent = '+' + fmtNum(from + (to - from) * easeOutCubic(u)); if (u < 1 && UI.shown === 'results') requestAnimationFrame(step); }; step(); };
-  setTimeout(() => count(0, coins, 900), 300);
+  const rows = uiMissionsResults(mis.done);
+  $('resCoins').textContent = '+0';
+  setTimeout(() => resCount(0, coins, 900), 300);
   let sum = coins;
-  rows.forEach((row, i) => { const c = mis.done[i].c, from = sum; sum += c; setTimeout(() => { if (UI.shown !== 'results') return; row.classList.add('in'); SFX.play('coin', 1.2); count(from, from + c, 350); }, 1350 + i * 450); });
+  rows.forEach((row, i) => { const c = mis.done[i].c, from = sum; sum += c; setTimeout(() => { if (UI.shown !== 'results') return; row.classList.add('in'); SFX.play('coin', 1.2); resCount(from, from + c, 350); }, 1350 + i * 450); });
+  UI.resSum = sum;
+  // (a portal's rewarded ad: the round's coins again; offered once the counting is done, once a results screen)
+  const x2 = $('btnX2'), round = G.round;
+  x2.hidden = true; x2.classList.remove('in');
+  if (coins > 0) setTimeout(() => { if (UI.shown === 'results' && G.round === round && !PORTAL.ad && portalAds()) { x2.hidden = false; x2.classList.add('in'); } }, 1500 + rows.length * 450);
   show('results');
+}
+function resCount(from, to, ms) {
+  const el = $('resCoins'), t0 = performance.now();
+  const step = () => { const u = Math.min(1, (performance.now() - t0) / ms); el.textContent = '+' + fmtNum(from + (to - from) * easeOutCubic(u)); if (u < 1 && UI.shown === 'results') requestAnimationFrame(step); };
+  step();
+}
+function uiDouble() {
+  const x2 = $('btnX2'), R0 = G.round;
+  if (x2.hidden || PORTAL.ad || G.state !== 'results') return;
+  portalReward(ok => {
+    x2.hidden = true;
+    if (!ok || G.round !== R0 || G.state !== 'results') return;
+    G.save.coins += R0.coins; saveGame();
+    SFX.play('coin', 1.1); setTimeout(() => SFX.play('coin', 1.3), 120);
+    resCount(UI.resSum, UI.resSum + R0.coins, 600); UI.resSum += R0.coins;
+  });
 }
 // ---------- small wide windows: the UI laid out 600 tall and scaled to fit (Project Gel's way) ----------
 const UI_H = 600;

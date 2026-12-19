@@ -33,6 +33,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #rotate svg { width: min(44vw, 190px); height: auto; animation: rotateHint 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(11, 79, 168, .45)); }
 @keyframes rotateHint { 0%, 25% { transform: rotate(0deg); } 55%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
+@media (orientation: portrait) { body.touch-ui #rotate { display: grid; } }
 
 /* bubbly title text */
 .logo { font-weight: 700; line-height: 0.9; text-align: center; color: var(--goo); letter-spacing: 0.01em;
@@ -201,8 +202,16 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .mis-done .mis-tile svg { width: 24px; height: 24px; }
 .mis-done .mis-txt { font-size: 16px; text-align: left; }
 @media (max-height: 500px) { .mis-card { zoom: 1.15; } }
-/* a touch screen: a bigger pause button */
+/* the portals' rewarded ad (11b-portal.js): pink with a video icon, never green, smaller than PLAY */
+.res-coinrow { display: flex; align-items: center; gap: 12px; }
+.jelly.reward { min-height: 46px; padding: 6px 16px 10px; font-size: 22px; gap: 6px; border-radius: 16px; text-shadow: 0 2px 0 rgba(150, 20, 80, .55);
+  background: linear-gradient(180deg, #ffb3d6 0%, #ff5fa8 52%, #f0408e 100%); box-shadow: inset 0 -5px 0 #c42a72, inset 0 2px 0 rgba(255,255,255,.6), 0 4px 0 #8f1a52, 0 8px 16px rgba(80,0,40,.25); }
+.jelly.reward.in { animation: pop .38s cubic-bezier(.3, 1.6, .5, 1); }
+/* while a portal's ad is on its way or showing: nothing can be pressed */
+body.portal-ad::after { content: ''; position: fixed; inset: 0; z-index: 2000; }
+/* a touch screen: a bigger pause button (on CrazyGames its device type decides, body.touch-ui) */
 @media (pointer: coarse) { #btnPause { width: 60px; height: 60px; } }
+body.touch-ui #btnPause { width: 60px; height: 60px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 </style>
 </head>
@@ -268,7 +277,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
         <div id="resBest" class="newbest" hidden>NEW BEST</div>
         <div class="res-size" id="resSize">0 m</div>
         <div class="res-stars" id="resStars"></div>
-        <div class="pill res-coins"><span class="coin"></span><span id="resCoins">+0</span></div>
+        <div class="res-coinrow"><div class="pill res-coins"><span class="coin"></span><span id="resCoins">+0</span></div><button class="jelly reward" id="btnX2" aria-label="Watch an ad for double coins" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><rect x="1.5" y="6" width="14.5" height="12" rx="3"/><path d="M17.2 10.6l5.3-3.2v9.2l-5.3-3.2z"/></svg>x2</button></div>
         <div class="mis-res" id="misRes" hidden></div>
       </div>
       <div class="row">

@@ -33,6 +33,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #rotate svg { width: min(44vw, 190px); height: auto; animation: rotateHint 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(11, 79, 168, .45)); }
 @keyframes rotateHint { 0%, 25% { transform: rotate(0deg); } 55%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
+@media (orientation: portrait) { body.touch-ui #rotate { display: grid; } }
 
 /* bubbly title text */
 .logo { font-weight: 700; line-height: 0.9; text-align: center; color: var(--goo); letter-spacing: 0.01em;
@@ -201,8 +202,16 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .mis-done .mis-tile svg { width: 24px; height: 24px; }
 .mis-done .mis-txt { font-size: 16px; text-align: left; }
 @media (max-height: 500px) { .mis-card { zoom: 1.15; } }
-/* a touch screen: a bigger pause button */
+/* the portals' rewarded ad (11b-portal.js): pink with a video icon, never green, smaller than PLAY */
+.res-coinrow { display: flex; align-items: center; gap: 12px; }
+.jelly.reward { min-height: 46px; padding: 6px 16px 10px; font-size: 22px; gap: 6px; border-radius: 16px; text-shadow: 0 2px 0 rgba(150, 20, 80, .55);
+  background: linear-gradient(180deg, #ffb3d6 0%, #ff5fa8 52%, #f0408e 100%); box-shadow: inset 0 -5px 0 #c42a72, inset 0 2px 0 rgba(255,255,255,.6), 0 4px 0 #8f1a52, 0 8px 16px rgba(80,0,40,.25); }
+.jelly.reward.in { animation: pop .38s cubic-bezier(.3, 1.6, .5, 1); }
+/* while a portal's ad is on its way or showing: nothing can be pressed */
+body.portal-ad::after { content: ''; position: fixed; inset: 0; z-index: 2000; }
+/* a touch screen: a bigger pause button (on CrazyGames its device type decides, body.touch-ui) */
 @media (pointer: coarse) { #btnPause { width: 60px; height: 60px; } }
+body.touch-ui #btnPause { width: 60px; height: 60px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 </style>
 </head>
@@ -268,7 +277,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
         <div id="resBest" class="newbest" hidden>NEW BEST</div>
         <div class="res-size" id="resSize">0 m</div>
         <div class="res-stars" id="resStars"></div>
-        <div class="pill res-coins"><span class="coin"></span><span id="resCoins">+0</span></div>
+        <div class="res-coinrow"><div class="pill res-coins"><span class="coin"></span><span id="resCoins">+0</span></div><button class="jelly reward" id="btnX2" aria-label="Watch an ad for double coins" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><rect x="1.5" y="6" width="14.5" height="12" rx="3"/><path d="M17.2 10.6l5.3-3.2v9.2l-5.3-3.2z"/></svg>x2</button></div>
         <div class="mis-res" id="misRes" hidden></div>
       </div>
       <div class="row">
@@ -4249,7 +4258,7 @@ function updateGame(dt) {
     R0.maxD = Math.max(R0.maxD, D);
     while (R0.stars < 3 && D >= GOALS[R0.stars]) { R0.stars++; onStar(R0.stars); }
     missionsTick();
-    if (R0.t >= R0.T) { G.state = 'end'; R0.over = true; SFX.play('end'); uiEnd(); }
+    if (R0.t >= R0.T) { G.state = 'end'; R0.over = true; SFX.play('end'); uiEnd(); portalPlay(false); }
   }
   SFX.roll(Math.hypot(GOO.vx, GOO.vz) / Math.max(0.5, baseSpeed(GOO.r)), GOO.r, play || G.state === 'home');
 }
@@ -4653,6 +4662,7 @@ function onStar(n) {
   gooSquash(0, 1, 0, 0.8);
   for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; spawnPart({ x: GOO.x, y: GOO.cy + GOO.rv, z: GOO.z, vx: Math.cos(a) * GOO.rv * 3, vy: GOO.rv * rand(3, 6), vz: Math.sin(a) * GOO.rv * 3, s: GOO.rv * 0.07, col: [1, 0.85, 0.25], life: 1.6, g: 9.8 * Math.sqrt(GOO.rv / 0.3) * 0.6 }); }
   uiStar(n);
+  if (n === 3) portalHappy();
 }
 function roundCoins() {
   const R0 = G.round, D = R0.maxD;
@@ -4672,7 +4682,7 @@ const SFX = {
         if (!AC) return;
         this.ctx = new AC();
         const comp = this.ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-        this.master = this.ctx.createGain(); this.master.gain.value = this.on ? this.level : 0;
+        this.master = this.ctx.createGain(); this.master.gain.value = this.on && !PORTAL.mute ? this.level : 0;
         this.master.connect(comp); comp.connect(this.ctx.destination);
         const len = this.ctx.sampleRate;
         this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -4686,7 +4696,7 @@ const SFX = {
       if (this.ctx.state === 'suspended') this.ctx.resume();
     } catch (_) { this.ctx = null; }
   },
-  setOn(on) { this.on = on; if (this.master) this.master.gain.value = on ? this.level : 0; },
+  setOn(on) { this.on = on; if (this.master) this.master.gain.value = on && !PORTAL.mute ? this.level : 0; },  // (a portal's mute is above the switch)
   _env(g, t0, a, peak, dur) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); },
   _osc(type, f0, f1, dur, peak, t0, attack = 0.005) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
@@ -4762,12 +4772,13 @@ function show(id) {
 // the size meter runs on a log scale from the start size to the third star; the stars sit at their goals
 function meterFrac(D) { const a = Math.log(G.stats ? G.stats.startR * 2 : 0.6), b = Math.log(GOALS[2]); return clamp((Math.log(D) - a) / (b - a), 0, 1); }
 function uiInit() {
-  $('btnPlay').onclick = () => { SFX.unlock(); SFX.play('click'); startRound(); };
+  $('btnPlay').onclick = () => { SFX.unlock(); SFX.play('click'); portalBreak(startRound); };
   $('btnPause').onclick = () => { SFX.play('click'); pauseGame(); };
   $('btnResume').onclick = () => { SFX.play('click'); resumeGame(); };
   $('btnPauseHome').onclick = () => { SFX.play('click'); goHome(); };
   $('btnResHome').onclick = () => { SFX.play('click'); goHome(); };
-  $('btnAgain').onclick = () => { SFX.play('click'); startRound(); };
+  $('btnAgain').onclick = () => { SFX.play('click'); portalBreak(startRound); };
+  $('btnX2').onclick = () => { SFX.play('click'); uiDouble(); };
   const snd = () => { G.save.settings.sound = !G.save.settings.sound; SFX.setOn(G.save.settings.sound); saveGame(); uiSound(); SFX.play('click'); };
   $('btnSound').onclick = snd; $('btnPauseSound').onclick = snd;
   window.addEventListener('resize', fitUi);
@@ -4833,13 +4844,33 @@ function uiResults(coins, best, mis) {
   const S = $('resStars'); S.innerHTML = '';
   for (let i = 0; i < 3; i++) { const w = document.createElement('div'); w.innerHTML = STAR_SVG; const svg = w.firstChild; if (i < G.round.stars) { svg.classList.add('on'); svg.style.animationDelay = (0.25 + i * 0.22) + 's'; setTimeout(() => SFX.play('coin'), 250 + i * 220); } S.appendChild(svg); }
   // the coins count up; then each mission done pops in and adds its coins
-  const el = $('resCoins'), rows = uiMissionsResults(mis.done);
-  el.textContent = '+0';
-  const count = (from, to, ms) => { const t0 = performance.now(); const step = () => { const u = Math.min(1, (performance.now() - t0) / ms); el.textContent = '+' + fmtNum(from + (to - from) * easeOutCubic(u)); if (u < 1 && UI.shown === 'results') requestAnimationFrame(step); }; step(); };
-  setTimeout(() => count(0, coins, 900), 300);
+  const rows = uiMissionsResults(mis.done);
+  $('resCoins').textContent = '+0';
+  setTimeout(() => resCount(0, coins, 900), 300);
   let sum = coins;
-  rows.forEach((row, i) => { const c = mis.done[i].c, from = sum; sum += c; setTimeout(() => { if (UI.shown !== 'results') return; row.classList.add('in'); SFX.play('coin', 1.2); count(from, from + c, 350); }, 1350 + i * 450); });
+  rows.forEach((row, i) => { const c = mis.done[i].c, from = sum; sum += c; setTimeout(() => { if (UI.shown !== 'results') return; row.classList.add('in'); SFX.play('coin', 1.2); resCount(from, from + c, 350); }, 1350 + i * 450); });
+  UI.resSum = sum;
+  // (a portal's rewarded ad: the round's coins again; offered once the counting is done, once a results screen)
+  const x2 = $('btnX2'), round = G.round;
+  x2.hidden = true; x2.classList.remove('in');
+  if (coins > 0) setTimeout(() => { if (UI.shown === 'results' && G.round === round && !PORTAL.ad && portalAds()) { x2.hidden = false; x2.classList.add('in'); } }, 1500 + rows.length * 450);
   show('results');
+}
+function resCount(from, to, ms) {
+  const el = $('resCoins'), t0 = performance.now();
+  const step = () => { const u = Math.min(1, (performance.now() - t0) / ms); el.textContent = '+' + fmtNum(from + (to - from) * easeOutCubic(u)); if (u < 1 && UI.shown === 'results') requestAnimationFrame(step); };
+  step();
+}
+function uiDouble() {
+  const x2 = $('btnX2'), R0 = G.round;
+  if (x2.hidden || PORTAL.ad || G.state !== 'results') return;
+  portalReward(ok => {
+    x2.hidden = true;
+    if (!ok || G.round !== R0 || G.state !== 'results') return;
+    G.save.coins += R0.coins; saveGame();
+    SFX.play('coin', 1.1); setTimeout(() => SFX.play('coin', 1.3), 120);
+    resCount(UI.resSum, UI.resSum + R0.coins, 600); UI.resSum += R0.coins;
+  });
 }
 // ---------- small wide windows: the UI laid out 600 tall and scaled to fit (Project Gel's way) ----------
 const UI_H = 600;
@@ -5203,12 +5234,12 @@ function inputInit(canvas) {
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (block.has(k)) e.preventDefault();
-    if (e.repeat) return;
+    if (e.repeat || PORTAL.ad) return;
     INPUT.keys.add(k);
     SFX.unlock();
     if (k === 'p' && G.state === 'play') pauseGame();
     else if (k === 'p' && G.state === 'pause') resumeGame();
-    else if ((k === 'enter' || k === ' ') && G.state === 'home' && !G.gearOpen) startRound();
+    else if ((k === 'enter' || k === ' ') && G.state === 'home' && !G.gearOpen) portalBreak(startRound);
   });
   window.addEventListener('keyup', e => INPUT.keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => { INPUT.keys.clear(); touchRelease(); if (G.state === 'play') pauseGame(); });
@@ -5293,7 +5324,7 @@ function defaultSave() {
 }
 function loadSave() {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (_) { s = null; }
+  try { s = JSON.parse(storeGet(SAVE_KEY) || 'null'); } catch (_) { s = null; }
   const d = defaultSave();
   if (!s || typeof s !== 'object') return d;
   // fill in anything a newer version added
@@ -5303,7 +5334,7 @@ function loadSave() {
   s.missions = missionsFix(s.missions);
   return s;
 }
-function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (_) { /* private mode: play on without saving */ } }
+function saveGame() { try { storeSet(SAVE_KEY, JSON.stringify(G.save)); } catch (_) { /* private mode: play on without saving */ } }
 function blobStats() {
   const L = G.save.blob.levels, col = BLOB_COLORS[G.save.blob.color] || BLOB_COLORS.lime;
   return {
@@ -5313,6 +5344,177 @@ function blobStats() {
     time: 180 + UPGRADES.time.per * L.time,
     color: hexToRgb(col),
   };
+}
+
+// ---- 11b-portal.js ----
+// ============================================================
+// Web portals (Poki, CrazyGames): the start and stop signals around play, ads, mute, saves
+// ============================================================
+// Each portal's copy of the game loads that portal's SDK first (build.mjs writes dist/poki/index.html and
+// dist/crazygames/index.html). This file talks to whichever is there and does nothing when neither is (the plain
+// file, or a portal's copy behind an ad blocker): no ads, the x2 button hidden, saves in localStorage.
+// Fitted from Project Gel's 16a-portal.js, which passed its tests on both portals.
+// What Poki asks (developers.poki.com): load the game even if init fails; gameLoadingFinished once the game is
+// ready; gameplayStart and gameplayStop around actual play; a commercial break only as the player heads into play
+// (PLAY here), never on the way out to a menu; a rewarded break only from a button the player pressed, marked with
+// a video icon, not green; the game's sound off and its keys ignored while an ad shows; no reward unless it played.
+// What CrazyGames asks (docs.crazygames.com): init before any other call (on any other site its calls throw, so the
+// game goes on without it); loadingStart and loadingStop around loading; gameplayStart and gameplayStop around play,
+// but not for losing focus; happytime for big moments, sparingly (here: the third star); a midgame ad only at a
+// break, never on a menu button and never mid-round (so not on Resume), at most one in 3 minutes (the SDK answers an
+// early one with 'adCooldown'); the game held from the request until adFinished or adError, its sound off only once
+// adStarted; a rewarded ad paid on adFinished and never on adError, not offered too often, not on a play screen,
+// never chained with a midgame ad; no video button that can't do anything (Basic Launch has no ads at all, so the
+// button stays hidden until an ad's answer shows ads are on); its muteAudio setting above the game's own sound
+// switch; saves through its Data module; the device type from its system info.
+const PORTAL = {
+  kind: null, sdk: null, ready: false, loaded: false, playing: false, want: false, ad: false, muted: false,
+  // mute: CrazyGames' muteAudio setting; adsOn: whether ads can play this session (CrazyGames: null until an ad
+  // answers; Poki: false when its init failed); data: CrazyGames' Data module, when the submission turned it on
+  mute: false, adsOn: null, data: null,
+  // a round has started this session (no midgame ad before the first, on CrazyGames); the last ad was a rewarded
+  // one (no midgame ad straight after it)
+  rounds: 0, afterReward: false,
+};
+// (boot calls this first thing, and waits for it only on CrazyGames, whose Data module holds the save)
+function portalInit() {
+  const cg = window.CrazyGames && window.CrazyGames.SDK;
+  if (cg && typeof cg.init === 'function') return crazyInit(cg);
+  const sdk = window.PokiSDK;
+  if (!sdk || typeof sdk.init !== 'function') return Promise.resolve();
+  PORTAL.kind = 'poki'; PORTAL.sdk = sdk;
+  // (init failing is how Poki's SDK says an ad blocker is on: the game goes on, with no x2 offered)
+  const done = ok => { PORTAL.ready = true; if (!ok) PORTAL.adsOn = false; };
+  try { Promise.resolve(sdk.init()).then(() => done(true), () => done(false)); } catch (_) { done(false); }
+  return Promise.resolve();
+}
+async function crazyInit(cg) {
+  // (a hung init must not keep the game from loading)
+  try { await Promise.race([cg.init(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 6000))]); } catch (_) { return; }
+  // ('crazygames' on its site, 'local' on localhost for testing; anywhere else every call throws)
+  if (cg.environment !== 'crazygames' && cg.environment !== 'local') return;
+  PORTAL.kind = 'crazy'; PORTAL.sdk = cg; PORTAL.ready = true;
+  try { cg.game.loadingStart(); } catch (_) { /* the game loads all the same */ }
+  // saves: the Data module throws when the submission's Progress Save is not set to it; localStorage keeps them then
+  try { cg.data.getItem(SAVE_KEY); PORTAL.data = cg.data; } catch (_) { PORTAL.data = null; }
+  // (progress already in this browser, from a copy without the Data module, is carried over once)
+  if (PORTAL.data) { try { if (PORTAL.data.getItem(SAVE_KEY) == null) { const v = localStorage.getItem(SAVE_KEY); if (v != null) PORTAL.data.setItem(SAVE_KEY, v); } } catch (_) { /* nothing to carry */ } }
+  try {
+    PORTAL.mute = !!(cg.game.settings && cg.game.settings.muteAudio);
+    cg.game.addSettingsChangeListener(s => { PORTAL.mute = !!(s && s.muteAudio); SFX.setOn(SFX.on); });
+  } catch (_) { /* no setting: the game's own */ }
+  // the device, from its system info (its rule: not from touch): phones and tablets get the touch layout
+  try { const t = cg.user.systemInfo.device.type; document.body.classList.toggle('touch-ui', t === 'mobile' || t === 'tablet'); } catch (_) { /* the screen's own pointer, then */ }
+  // (an ad blocker: no ads this session)
+  try { Promise.resolve(cg.ad.hasAdblock()).then(b => { if (b) PORTAL.adsOn = false; }, () => {}); } catch (_) { /* unknown until an ad answers */ }
+}
+// the x2 button shows only where an ad can play (CrazyGames: once an ad's answer showed ads are on; Poki: unless its
+// init failed)
+const portalAds = () => !!(PORTAL.sdk && PORTAL.ready) && (PORTAL.kind === 'crazy' ? PORTAL.adsOn === true : PORTAL.adsOn !== false);
+const PORTAL_CALLS = {
+  poki: { loaded: 'gameLoadingFinished', start: 'gameplayStart', stop: 'gameplayStop' },
+  crazy: { loaded: 'loadingStop', start: 'gameplayStart', stop: 'gameplayStop', happy: 'happytime' },
+};
+function portalCall(what) {
+  try {
+    if (!PORTAL.sdk || !PORTAL.ready) return;
+    const name = PORTAL_CALLS[PORTAL.kind][what], obj = PORTAL.kind === 'crazy' ? PORTAL.sdk.game : PORTAL.sdk;
+    if (name && typeof obj[name] === 'function') obj[name]();
+  } catch (_) { /* the game goes on */ }
+}
+// the home screen is up (boot)
+function portalLoaded() { if (PORTAL.loaded) return; PORTAL.loaded = true; portalCall('loaded'); portalSync(); }
+// play is a round being played and nothing else: pause, time's up, the results and home all stop it. On CrazyGames
+// a pause from losing focus (another tab, a click outside the game) is not a stop.
+function portalPlay(on) {
+  if (!on && PORTAL.kind === 'crazy' && PORTAL.want && G.state === 'pause' && (document.hidden || !document.hasFocus())) return;
+  PORTAL.want = !!on; portalSync();
+}
+function portalSync() {
+  if (!PORTAL.loaded || PORTAL.ad || PORTAL.want === PORTAL.playing) return;
+  PORTAL.playing = PORTAL.want;
+  portalCall(PORTAL.playing ? 'start' : 'stop');
+}
+// a big moment: the third star
+function portalHappy() { portalCall('happy'); }
+// an ad on its way: no keys, no clicks (a screen-wide catcher, index.html body.portal-ad), no play
+function portalAdHold() {
+  PORTAL.ad = true;
+  INPUT.keys.clear(); touchRelease();
+  document.body.classList.add('portal-ad');
+  if (PORTAL.playing) { PORTAL.playing = false; portalCall('stop'); }
+}
+// the ad is showing: the game's sound off
+function portalAdMute() {
+  try { if (SFX.ctx && SFX.ctx.state === 'running') { SFX.ctx.suspend(); PORTAL.muted = true; } } catch (_) { /* no sound to stop */ }
+}
+function portalAdEnd() {
+  PORTAL.ad = false;
+  document.body.classList.remove('portal-ad');
+  try { if (PORTAL.muted && SFX.ctx) SFX.ctx.resume(); } catch (_) { /* ignore */ }
+  PORTAL.muted = false;
+  portalSync();
+}
+// One CrazyGames ad; done(code): null when it played to the end, else its error's code. What an answer says about
+// ads this session: off for good in Basic Launch or behind a blocker ('adsDisabled', 'adblock'); on when one played,
+// or none was to hand just then, or it was too soon after the last ('unfilled', 'adCooldown').
+function crazyAd(type, done) {
+  let fin = false;
+  const end = code => {
+    if (fin) return; fin = true;
+    if (code === 'adsDisabled' || code === 'adblock') PORTAL.adsOn = false;
+    else if (code === null || code === 'unfilled' || code === 'adCooldown') PORTAL.adsOn = true;
+    portalAdEnd(); done(code);
+  };
+  try {
+    PORTAL.sdk.ad.requestAd(type, {
+      adStarted: () => { PORTAL.adsOn = true; portalAdMute(); },
+      adFinished: () => end(null),
+      adError: e => end((e && e.code) || 'other'),
+    });
+  } catch (_) { end('other'); }
+}
+// A round is about to start from PLAY (home or results): a commercial break first, then go (at once without an SDK;
+// the portal decides whether an ad really shows). Not before a session's first round on CrazyGames (straight into
+// play), and not straight after a rewarded ad. A second press while one is on its way does nothing.
+function portalBreak(go) {
+  if (PORTAL.ad) return;
+  const first = PORTAL.rounds === 0, after = PORTAL.afterReward;
+  PORTAL.afterReward = false;
+  const start = () => { PORTAL.rounds++; go(); };
+  if (after) { start(); return; }
+  if (PORTAL.kind === 'crazy') {
+    if (!PORTAL.ready || first || PORTAL.adsOn === false) { start(); return; }
+    portalAdHold();
+    crazyAd('midgame', start);
+    return;
+  }
+  if (!PORTAL.sdk || !PORTAL.ready) { start(); return; }
+  portalAdHold(); portalAdMute();
+  let fin = false;
+  const end = () => { if (fin) return; fin = true; portalAdEnd(); start(); };
+  try { Promise.resolve(PORTAL.sdk.commercialBreak(() => {})).then(end, end); } catch (_) { end(); }
+}
+// a rewarded ad: done(true) only when it played to the end
+function portalReward(done) {
+  if (PORTAL.ad) return;
+  if (!portalAds()) { done(false); return; }
+  const fin1 = ok => { if (ok) PORTAL.afterReward = true; done(ok); };
+  if (PORTAL.kind === 'crazy') { portalAdHold(); crazyAd('rewarded', code => fin1(code === null)); return; }
+  portalAdHold(); portalAdMute();
+  let fin = false;
+  const end = ok => { if (fin) return; fin = true; portalAdEnd(); fin1(ok === true); };
+  try { Promise.resolve(PORTAL.sdk.rewardedBreak(() => {})).then(end, () => end(false)); } catch (_) { end(false); }
+}
+// The save goes through these: the portal's cloud save when it has one (CrazyGames' Data module), else this
+// browser's localStorage. They throw as localStorage does (no storage, or full); the callers catch.
+function storeGet(k) {
+  if (PORTAL.data) { try { return PORTAL.data.getItem(k); } catch (_) { /* this browser's copy, then */ } }
+  return localStorage.getItem(k);
+}
+function storeSet(k, v) {
+  if (PORTAL.data) { try { PORTAL.data.setItem(k, v); return; } catch (_) { /* this browser's copy, then */ } }
+  localStorage.setItem(k, v);
 }
 
 // ---- 12-main.js ----
@@ -5327,6 +5529,8 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 async function boot() {
   bootMark('script');
   const bar = v => { $('loadBar').style.width = (v * 100) + '%'; };
+  const pi = portalInit();
+  if (window.CrazyGames && window.CrazyGames.SDK) await pi;
   G.save = loadSave();
   SFX.setOn(G.save.settings.sound);
   bar(0.1); await tick();
@@ -5358,6 +5562,7 @@ async function boot() {
   G.state = 'home'; G.cam.home = 1;
   renderResize();
   uiHome();
+  portalLoaded();
   MAIN.last = performance.now();
   requestAnimationFrame(frame);
 }
@@ -5374,17 +5579,18 @@ function startRound() {
   touchRelease();
   missionsStart();
   uiHud();
+  portalPlay(true);
   SFX.play('boop', 1.2);
 }
-function goHome() { newRound(); G.state = 'home'; uiHome(); }
-function pauseGame() { if (G.state !== 'play') return; G.state = 'pause'; touchRelease(); INPUT.keys.clear(); uiSound(); show('pause'); }
-function resumeGame() { if (G.state !== 'pause') return; G.state = 'play'; show('hud'); MAIN.last = performance.now(); }
+function goHome() { newRound(); G.state = 'home'; portalPlay(false); uiHome(); }
+function pauseGame() { if (G.state !== 'play') return; G.state = 'pause'; touchRelease(); INPUT.keys.clear(); uiSound(); show('pause'); portalPlay(false); }
+function resumeGame() { if (G.state !== 'pause') return; G.state = 'play'; show('hud'); MAIN.last = performance.now(); portalPlay(true); }
 function showResults() {
   if (G.state !== 'end') return;
   const R0 = G.round, coins = roundCoins(), best = R0.maxD > (G.save.best || 0) + 1e-6;
   if (best) G.save.best = R0.maxD;
   const mis = missionsCommit();
-  G.save.coins += coins + mis.coins; G.save.rounds++;
+  G.save.coins += coins + mis.coins; G.save.rounds++; R0.coins = coins;
   saveGame();
   G.state = 'results';
   SFX.play(R0.stars ? 'win' : 'coin');
@@ -5395,7 +5601,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - MAIN.last) / 1000;
   MAIN.last = now;
-  if (!(raw > 0)) return;
+  if (!(raw > 0) || PORTAL.ad) return;   // (a portal's ad: the game holds still)
   const dt = Math.min(raw, 1 / 20);
   step(dt);
   // slow frames: draw fewer pixels (and more again when there's room), checked every second

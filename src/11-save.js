@@ -23,7 +23,7 @@ function defaultSave() {
 }
 function loadSave() {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (_) { s = null; }
+  try { s = JSON.parse(storeGet(SAVE_KEY) || 'null'); } catch (_) { s = null; }
   const d = defaultSave();
   if (!s || typeof s !== 'object') return d;
   // fill in anything a newer version added
@@ -33,7 +33,7 @@ function loadSave() {
   s.missions = missionsFix(s.missions);
   return s;
 }
-function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (_) { /* private mode: play on without saving */ } }
+function saveGame() { try { storeSet(SAVE_KEY, JSON.stringify(G.save)); } catch (_) { /* private mode: play on without saving */ } }
 function blobStats() {
   const L = G.save.blob.levels, col = BLOB_COLORS[G.save.blob.color] || BLOB_COLORS.lime;
   return {

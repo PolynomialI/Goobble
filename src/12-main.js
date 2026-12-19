@@ -9,6 +9,8 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 async function boot() {
   bootMark('script');
   const bar = v => { $('loadBar').style.width = (v * 100) + '%'; };
+  const pi = portalInit();
+  if (window.CrazyGames && window.CrazyGames.SDK) await pi;
   G.save = loadSave();
   SFX.setOn(G.save.settings.sound);
   bar(0.1); await tick();
@@ -40,6 +42,7 @@ async function boot() {
   G.state = 'home'; G.cam.home = 1;
   renderResize();
   uiHome();
+  portalLoaded();
   MAIN.last = performance.now();
   requestAnimationFrame(frame);
 }
@@ -56,17 +59,18 @@ function startRound() {
   touchRelease();
   missionsStart();
   uiHud();
+  portalPlay(true);
   SFX.play('boop', 1.2);
 }
-function goHome() { newRound(); G.state = 'home'; uiHome(); }
-function pauseGame() { if (G.state !== 'play') return; G.state = 'pause'; touchRelease(); INPUT.keys.clear(); uiSound(); show('pause'); }
-function resumeGame() { if (G.state !== 'pause') return; G.state = 'play'; show('hud'); MAIN.last = performance.now(); }
+function goHome() { newRound(); G.state = 'home'; portalPlay(false); uiHome(); }
+function pauseGame() { if (G.state !== 'play') return; G.state = 'pause'; touchRelease(); INPUT.keys.clear(); uiSound(); show('pause'); portalPlay(false); }
+function resumeGame() { if (G.state !== 'pause') return; G.state = 'play'; show('hud'); MAIN.last = performance.now(); portalPlay(true); }
 function showResults() {
   if (G.state !== 'end') return;
   const R0 = G.round, coins = roundCoins(), best = R0.maxD > (G.save.best || 0) + 1e-6;
   if (best) G.save.best = R0.maxD;
   const mis = missionsCommit();
-  G.save.coins += coins + mis.coins; G.save.rounds++;
+  G.save.coins += coins + mis.coins; G.save.rounds++; R0.coins = coins;
   saveGame();
   G.state = 'results';
   SFX.play(R0.stars ? 'win' : 'coin');
@@ -77,7 +81,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - MAIN.last) / 1000;
   MAIN.last = now;
-  if (!(raw > 0)) return;
+  if (!(raw > 0) || PORTAL.ad) return;   // (a portal's ad: the game holds still)
   const dt = Math.min(raw, 1 / 20);
   step(dt);
   // slow frames: draw fewer pixels (and more again when there's room), checked every second

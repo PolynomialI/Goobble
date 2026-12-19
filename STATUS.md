@@ -9,12 +9,81 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
-## Next (planned 2026-12-19): Poki and CrazyGames copies
-The plan is in `PORTALS.md`: one adapter for both SDKs (Project Gel's, fitted to Goobble), a copy for each portal
-from `build.mjs`, the checks the rules call for (144/165 Hz, small frames at a pixel ratio of 1, ads off), the
-listing art in each portal's sizes, and what needs the owner. Waiting on the owner's decisions D1-D5 there (which
-portal first, phones at launch, a rewarded "x2 coins", a web search for the name, a first-round control hint).
-Nothing built yet.
+## Round 6 (2026-12-19, in progress): Poki and CrazyGames copies
+
+The plan is `PORTALS.md`. The owner said "use your suggestions" to D1-D5 there:
+- D1: Poki first. CrazyGames if Poki passes on it or offers the non-exclusive deal. Both copies are built.
+- D2: phones sideways only. Tick "mobile" on either portal only after a real phone test.
+- D3: yes to a rewarded "x2 coins" on results. It doubles the round's coins, not the mission coins.
+- D4: web search done for "Goobble". No game with that name found. The nearest: "Goobbler" (a small game on
+  itch.io), "Gobbler" (an old video game), "Gobblet" (a board game), "Bobble" (on Poki).
+- D5: no control hint for now. It was only ever the fix if playtests show players don't get the controls.
+
+Left (in this order): step 2, the checks the rules call for (same play at 60/144/165 Hz, text readable at a pixel
+ratio of 1 at 821x462 and 800x450); step 3, the listing art in each portal's sizes and drafted form answers.
+
+### Part 1 (done): the adapter, the x2 button, the copies
+
+What's in:
+- `src/11b-portal.js`: Project Gel's portal adapter, fitted to Goobble. One file for both SDKs, and silent with
+  neither (the plain file, or a portal's copy behind an ad blocker). It covers:
+  - start and stop signals around play;
+  - midgame ads only on PLAY / PLAY AGAIN / Enter on home. None on CrazyGames before the session's first round,
+    none straight after a rewarded ad;
+  - while an ad shows: the game held, keys and touch let go, a cover over the page, sound suspended (on
+    CrazyGames only once the ad has started);
+  - CrazyGames: `happytime` at the third star, its mute setting over the game's sound switch, saves through its
+    Data module (an existing localStorage save carried over once), touch layout from its device type, and its
+    ad-blocker check;
+  - Poki: an init that fails (an ad blocker) still loads the game, with no x2 offered.
+- Hooks:
+  - `12-main.js`: boot waits for init on CrazyGames only. The start/stop signals are sent at round start, pause,
+    resume and home. A held frame is skipped while an ad shows.
+  - `07-game.js`: stop at time's up, `happytime` at the third star.
+  - `08-audio.js`: the portal's mute on the master gain.
+  - `10-input.js`: keys ignored while an ad shows.
+  - `11-save.js`: saves through `storeGet` / `storeSet`.
+- The x2 button on results:
+  - a pink pill with a camera icon beside the coins, never green;
+  - it shows once the coin count is done, only when ads can play;
+  - pressing it plays a rewarded ad, which adds the round's coins again (saved) and counts them up;
+  - it pays nothing when the ad doesn't finish, and is offered once per results screen.
+- Touch: the pause button is bigger on touch screens. An upright phone gets the turn-sideways screen when the
+  touch layout is on.
+- `build.mjs` also writes these (not in git):
+  - `dist/poki/index.html` and `dist/goobble-poki.zip` (index.html at the top, for Poki's upload);
+  - `dist/crazygames/index.html`.
+  They are the same game with the portal's SDK script first.
+
+Verified:
+- `node test/portal-crazy.mjs`: 42 of 42 checks, no errors. It uses a stand-in SDK that follows CrazyGames'
+  documented calls and covers:
+  - boot order; no ad before the first round; pause / resume signals, and none for losing focus;
+  - `happytime` once; the midgame ad holding the game and its sound;
+  - x2 only once an ad has shown ads are on; the reward saved in the Data module; no midgame ad after it; an
+    unfilled ad pays nothing;
+  - reload from the Data module and the localStorage carry-over; the Data module off; mute at start and when it
+    changes;
+  - Basic Launch (no ads, no x2), an ad blocker, phone and desktop device types, another site, no SDK.
+  Then CrazyGames' real SDK script (3.8.2) on localhost, in its 'local' mode: the save survives a reload, the
+  first PLAY plays, a midgame shows its stand-in overlay and then play goes on, no page errors.
+- `node test/portal-poki.mjs`: 22 of 22 checks, no errors. It uses a stand-in SDK that follows Poki's documented
+  calls and covers:
+  - the copy and the zip are there; init and loading finished at boot;
+  - the commercial break on PLAY holding the game and its sound;
+  - pause / resume and losing focus;
+  - x2 paying and saving; no break after it, one again on the next PLAY; an unfinished reward paying nothing;
+  - arrow keys, space and the wheel kept from scrolling the page;
+  - init failing (plays, no x2); no SDK (plays, no x2).
+- No change to play: `node test/pacing.mjs 6 2` gives the same 12 rounds as before (every star time and every
+  size).
+- `missions.mjs`, `smoke.mjs` and `gear.mjs` all ok.
+
+Not verified:
+- Real ads on either site, and Poki's real SDK. Its debug mode needs Poki's Inspector, which goes through the
+  owner's account.
+- How the x2 button looks and feels to a person.
+- Anything on a real phone.
 
 ## Round 5 (2026-12-19, done): missions ("features")
 

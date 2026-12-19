@@ -17,6 +17,9 @@ and thumbnail pages. **Read both portals' docs again before submitting**, becaus
 - **Phones stay sideways only**, your rule, even though Poki recommends portrait (D2).
 
 ## Decisions for you
+Answered (2026-12-19): "use your suggestions". So Poki first, phones sideways only, yes to x2, no control
+hint for now. The name search found no game called Goobble (STATUS.md, round 6).
+
 - **D1. Which portal first: Poki, CrazyGames or both.** Poki's preferred deal is web exclusive (5 years: open
   web, Discord, YouTube Playables), with a revenue share. Its other deal is non-exclusive, for a one-time fee.
   - On Poki's exclusive deal, Goobble can't also go on CrazyGames.

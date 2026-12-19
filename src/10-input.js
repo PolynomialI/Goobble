@@ -9,12 +9,12 @@ function inputInit(canvas) {
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (block.has(k)) e.preventDefault();
-    if (e.repeat) return;
+    if (e.repeat || PORTAL.ad) return;
     INPUT.keys.add(k);
     SFX.unlock();
     if (k === 'p' && G.state === 'play') pauseGame();
     else if (k === 'p' && G.state === 'pause') resumeGame();
-    else if ((k === 'enter' || k === ' ') && G.state === 'home' && !G.gearOpen) startRound();
+    else if ((k === 'enter' || k === ' ') && G.state === 'home' && !G.gearOpen) portalBreak(startRound);
   });
   window.addEventListener('keyup', e => INPUT.keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => { INPUT.keys.clear(); touchRelease(); if (G.state === 'play') pauseGame(); });

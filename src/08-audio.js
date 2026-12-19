@@ -10,7 +10,7 @@ const SFX = {
         if (!AC) return;
         this.ctx = new AC();
         const comp = this.ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-        this.master = this.ctx.createGain(); this.master.gain.value = this.on ? this.level : 0;
+        this.master = this.ctx.createGain(); this.master.gain.value = this.on && !PORTAL.mute ? this.level : 0;
         this.master.connect(comp); comp.connect(this.ctx.destination);
         const len = this.ctx.sampleRate;
         this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -24,7 +24,7 @@ const SFX = {
       if (this.ctx.state === 'suspended') this.ctx.resume();
     } catch (_) { this.ctx = null; }
   },
-  setOn(on) { this.on = on; if (this.master) this.master.gain.value = on ? this.level : 0; },
+  setOn(on) { this.on = on; if (this.master) this.master.gain.value = on && !PORTAL.mute ? this.level : 0; },  // (a portal's mute is above the switch)
   _env(g, t0, a, peak, dur) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); },
   _osc(type, f0, f1, dur, peak, t0, attack = 0.005) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
