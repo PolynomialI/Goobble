@@ -14,14 +14,23 @@ class Grid {
   constructor(cell, x0, z0, w, h) {
     this.c = cell; this.x0 = x0; this.z0 = z0; this.nx = Math.ceil(w / cell); this.nz = Math.ceil(h / cell);
     this.cells = Array.from({ length: this.nx * this.nz }, () => []);
+    // each cell's draw batch (built by the renderer, rebuilt only when the cell's things change)
+    this.meta = Array.from({ length: this.nx * this.nz }, () => ({ dirty: true, items: null, list: null, x0: 0, z0: 0, x1: 0, z1: 0, y1: 0 }));
   }
   key(x, z) { return clamp(Math.floor((x - this.x0) / this.c), 0, this.nx - 1) + clamp(Math.floor((z - this.z0) / this.c), 0, this.nz - 1) * this.nx; }
-  add(it) { const k = this.key(it.x, it.z), a = this.cells[k]; it.gk = k; it.gi = a.length; a.push(it); }
+  add(it) { const k = this.key(it.x, it.z), a = this.cells[k]; it.gk = k; it.gi = a.length; a.push(it); this.meta[k].dirty = true; }
   remove(it) {
     if (it.gk < 0) return;
+    this.meta[it.gk].dirty = true;
     const a = this.cells[it.gk], last = a.pop();
     if (last !== it) { a[it.gi] = last; last.gi = it.gi; }
     it.gk = -1;
+  }
+  // the index of every cell overlapping a rectangle
+  eachCell(x0, z0, x1, z1, fn) {
+    const i0 = clamp(Math.floor((x0 - this.x0) / this.c), 0, this.nx - 1), i1 = clamp(Math.floor((x1 - this.x0) / this.c), 0, this.nx - 1);
+    const j0 = clamp(Math.floor((z0 - this.z0) / this.c), 0, this.nz - 1), j1 = clamp(Math.floor((z1 - this.z0) / this.c), 0, this.nz - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(i + j * this.nx);
   }
   // every item in the cells overlapping a rectangle
   each(x0, z0, x1, z1, fn) {

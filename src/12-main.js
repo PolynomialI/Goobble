@@ -1,20 +1,28 @@
 // ============================================================
 // Boot, the round's flow, and the frame loop
 // ============================================================
-const MAIN = { last: 0, acc: 0, n: 0, maxScale: 1, auto: true };
+const MAIN = { last: 0, acc: 0, n: 0, maxScale: 1, auto: true, boot: {} };
+// (how long each step of loading took, for test/loadtime.mjs)
+let _bt = performance.now();
+const bootMark = k => { const n = performance.now(); MAIN.boot[k] = Math.round(n - _bt); _bt = n; };
 const tick = () => new Promise(r => setTimeout(r, 0));
 async function boot() {
+  bootMark('script');
   const bar = v => { $('loadBar').style.width = (v * 100) + '%'; };
   G.save = loadSave();
   SFX.setOn(G.save.settings.sound);
   bar(0.1); await tick();
+  bootMark('tick1');
   const canvas = $('gl');
   gooInit();
+  bootMark('gooInit');
   let ok = false;
   try { ok = renderInit(canvas); } catch (e) { console.error(e); ok = false; }
+  bootMark('renderInit');
   if (!ok) { const el = $('loadError'); el.textContent = 'Your browser could not start WebGL 2.'; el.hidden = false; return; }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const el = $('loadError'); el.textContent = 'The graphics stopped. Reload the page to play on.'; el.hidden = false; show('loading'); G.state = 'loading'; });
   bar(0.6); await tick();
+  bootMark('tick2');
   // a sharp picture without drawing more than 1.5 pixels a CSS pixel; the frame loop lowers it if frames run slow
   const dpr = window.devicePixelRatio || 1, q = new URLSearchParams(location.search);
   MAIN.maxScale = Math.min(1, 1.5 / dpr);
@@ -22,8 +30,13 @@ async function boot() {
   if (q.has('scale')) { R.scale = MAIN.maxScale = +q.get('scale') || 1; MAIN.auto = false; }
   uiInit();
   inputInit(canvas);
+  bootMark('ui');
   newRound();
+  bootMark('newRound');
+  if (!renderReady()) { const el = $('loadError'); el.textContent = 'Your browser could not start WebGL 2.'; el.hidden = false; return; }
+  bootMark('shaders');
   bar(1); await tick();
+  bootMark('tick3');
   G.state = 'home'; G.cam.home = 1;
   renderResize();
   uiHome();

@@ -9,27 +9,38 @@ const GLX = {
     gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
     if (!gl) return false;
     GLCAPS.samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
+    // (lets the driver compile shaders off the page's thread)
+    GLCAPS.parallel = !!gl.getExtension('KHR_parallel_shader_compile');
     return true;
   },
+  // Programs are made in two steps, so the driver can compile them while the city is built: program() hands the
+  // sources over and returns at once; ready() (before the first frame) waits for the result and finds the uniforms.
   program(vs, fs, name) {
-    const mk = (type, src) => {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const p = gl.createProgram(), sh = [mk(gl.VERTEX_SHADER, vs), mk(gl.FRAGMENT_SHADER, fs)];
+    gl.attachShader(p, sh[0]); gl.attachShader(p, sh[1]);
+    gl.linkProgram(p);
+    return { p, u: null, name, sh, src: [vs, fs] };
+  },
+  ready(pr) {
+    if (pr.u) return pr;
+    const p = pr.p;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      for (let i = 0; i < 2; i++) {
+        const s = pr.sh[i];
+        if (gl.getShaderParameter(s, gl.COMPILE_STATUS)) continue;
         const log = gl.getShaderInfoLog(s) || '', m = /ERROR: \d+:(\d+)/.exec(log);
         let ex = '';
-        if (m) { const L = src.split('\n'), n = +m[1]; ex = L.slice(Math.max(0, n - 3), n + 1).map((l, i) => `${Math.max(1, n - 2) + i}: ${l}`).join('\n'); }
-        throw new Error(`[${name}] ${type === gl.VERTEX_SHADER ? 'vertex' : 'fragment'}: ${log}\n${ex}`);
+        if (m) { const L = pr.src[i].split('\n'), n = +m[1]; ex = L.slice(Math.max(0, n - 3), n + 1).map((l, j) => `${Math.max(1, n - 2) + j}: ${l}`).join('\n'); }
+        throw new Error(`[${pr.name}] ${i ? 'fragment' : 'vertex'}: ${log}\n${ex}`);
       }
-      return s;
-    };
-    const p = gl.createProgram();
-    gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`[${name}] link: ${gl.getProgramInfoLog(p)}`);
+      throw new Error(`[${pr.name}] link: ${gl.getProgramInfoLog(p)}`);
+    }
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const nm = info.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, info.name); }
-    return { p, u, name };
+    for (const s of pr.sh) { gl.detachShader(p, s); gl.deleteShader(s); }
+    pr.u = u; pr.sh = pr.src = null;
+    return pr;
   },
   // a static mesh: interleaved float32 [pos3 nrm3 col4 extra2] = 12 floats a vertex, and room for instancing
   meshVao(data, instanced) {

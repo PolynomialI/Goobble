@@ -9,6 +9,58 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
+## Round 3 (2026-12-19): culling and loading (part of "full maps, culling, loading, NPCs")
+
+The owner asked for maps full of sensibly placed things, smart culling, much faster loading, "features" and smarter
+NPCs. Plan given: (1) finish the magnet/steering tuning, (2) loading and culling, measured first, (3) a full city
+with real scenes, (4) NPC behaviour; ask what "features" means once the clear parts are done. Part 2 is done first
+because the denser city in part 3 needs the headroom. The magnet/steering tuning (round 3a) is still to do.
+
+### Culling (06-render.js, 04-world.js)
+- **Per-cell batches**: each grid cell keeps, for every mesh, one array of its static things' draw records, biggest
+  thing first, with each record's size beside it, plus a box round the cell. Rebuilt only when something leaves or
+  joins the cell (`Grid.add`/`remove` mark it).
+- **Per frame**: a cell out of view is skipped whole. The box is stretched along the sun, so things just off screen
+  still cast their shadows in. A cell wholly in view is copied in one go: for each mesh, the run of records still
+  big enough on screen at the box's nearest point, found by halving. A cell across the view's edge is sorted thing
+  by thing.
+- **Build budget**: a frame builds at most about 2 ms of batches (a cell not built yet is sorted thing by thing). A
+  new city's cells are all built ahead in spare time, at least 1 ms a frame: done within about 40 home-screen frames.
+- **Fixed**: the per-building shadow test shifted its sphere toward the sun, not toward the shadow, so some tall
+  buildings just off screen lost their shadows (seen downtown at 60 m: a tower's shadow on the street was missing).
+- Movers stay one by one, with a cheap rectangle check first.
+
+### Loading
+- Measured (`test/loadtime.mjs`): the game's own JavaScript from script start to the home screen is about 230 ms
+  (renderer 50, of which prop meshes 22; city 140-170; the rest small). Most of the 2.5 s headless navigation is the
+  browser itself. The file is 272 KB.
+- Shaders are now handed to the driver in `renderInit` and only collected (`renderReady`, link status and uniforms)
+  after the city is built, so a real GPU compiles them while the city generates. `KHR_parallel_shader_compile` is
+  turned on where offered.
+
+### Verified (this machine's CPU; SwiftShader)
+- `test/cull.mjs`, fixed views, old vs new code. Instances drawn match within about 1%. Collect time:
+
+  | View | Old | New |
+  | --- | --- | --- |
+  | Start, goo 0.6 m | 1.97 ms | 1.32 ms |
+  | Start, goo 60 m | 2.59 ms | 1.29 ms |
+  | Start, goo 200 m | 8.08 ms | 2.97 ms |
+  | Downtown, goo 300 m | 5.27 ms | 1.70 ms |
+  | Suburb, goo 200 m | 6.80 ms | 3.00 ms |
+  | Home screen | 3.6-4.8 ms | 2.6-2.9 ms |
+
+- Old vs new renders of nine fixed views, diffed pixel by pixel: the same but for the shadow fix above, specks of a
+  pixel or so at the size cut-off, and the HUD meter's fill animation.
+- `phases.mjs` (1100x720 seed 101, 844x390 seed 102), smoke, layout and gear: no errors.
+
+### Not verified
+- Shader compile time on a real GPU (SwiftShader compiles fast and doesn't offer the parallel extension), and GPU
+  frame time in general.
+- `gear.mjs` timed out on its first screenshot twice in a row, run straight after other browser tests. It passed
+  on the old code, then twice in a row on the new. The flaky screenshot from round 2; it doesn't happen when the
+  frames are stepped by hand.
+
 ## Round 2 (2026-12-19): the gear system
 
 The owner said "Build gear system". Assumptions stated before building: one goo that you colour and upgrade (no

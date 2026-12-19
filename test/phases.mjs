@@ -23,7 +23,7 @@ for (const m of marks) {
       const t2 = performance.now(); uploadGoo(); renderFrame({ goo: true });
       const t3 = performance.now(); a += t1 - t0; b += t2 - t1; c += t3 - t2;
     }
-    return `game ${(a / n).toFixed(2)}ms collect ${(b / n).toFixed(2)}ms draw-calls ${(c / n).toFixed(2)}ms inst ${R.stats.inst} draws ${R.stats.draws} parts ${PARTS.list.length} stuck ${G.stuck.length}`;
+    return `game ${(a / n).toFixed(2)}ms collect ${(b / n).toFixed(2)}ms draw-calls ${(c / n).toFixed(2)}ms inst ${R.stats.inst} cells ${R.stats.cells}/${R.stats.drawn}/${R.stats.split} draws ${R.stats.draws} parts ${PARTS.list.length} stuck ${G.stuck.length}`;
   });
   const D = await page.evaluate(() => (GOO.r * 2).toFixed(1));
   await shot(page, `phase-${m}s-${w}x${h}`);

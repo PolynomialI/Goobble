@@ -11,7 +11,8 @@ const R = {
   cam: [0, 10, 10], target: [0, 0, 0], fov: 0.8, near: 0.1, far: 1000, camFwd: [0, 0, -1], focal: 1,
   sun: V3.norm([0, 0, 0], [0.42, 0.8, 0.43]), sunCol: [1.15, 1.05, 0.92], skyCol: [0.52, 0.66, 0.86], gndCol: [0.42, 0.42, 0.38],
   fogCol: [0.74, 0.86, 0.98], fogK: 0.001, time: 0, typesTex: null, ballScr: [0, 0, 0, 0], seeThru: true,
-  stats: { draws: 0, inst: 0 },
+  stats: { draws: 0, inst: 0, cells: 0, drawn: 0, split: 0, built: 0, buildEnd: 0 },
+  ahead: { grids: null, g: 0, k: 0 },
 };
 const PALETTES = [
   ['#ff4d5a', '#ffc21f', '#2f8bff', '#3fe0a0', '#ff8f1f', '#7b55f5', '#ff4fa8', '#18d2ff'],
@@ -21,6 +22,10 @@ const PALETTES = [
   ['#f2e6d0', '#e8c8a0', '#d9a88a', '#c46a4f', '#bfc7d1', '#f0f0ea', '#a3b8c9', '#e6d3a3'],
   ['#c4503c', '#6b5b53', '#3f5a7a', '#8a4a3a', '#5b6b4a', '#a8624a', '#4a4f5a', '#d07a50'],
 ];
+// the shaders handed over in renderInit, ready to use (false if one failed)
+function renderReady() {
+  try { for (const k in R.progs) GLX.ready(R.progs[k]); return true; } catch (e) { console.error(e); return false; }
+}
 function renderInit(canvas) {
   R.canvas = canvas;
   if (!GLX.init(canvas)) return false;
@@ -102,6 +107,98 @@ function setCamera(eye, target, fov) {
 }
 
 // ---------- collecting what to draw ----------
+// Static things are drawn from per-cell batches. Each grid cell keeps, for every mesh, one array of the draw records
+// of its things, biggest thing first, with each record's size beside it, plus a box round the cell. A frame skips a
+// cell out of view and copies a cell wholly in view in one go: for each mesh, the run of records still big enough on
+// screen at the box's nearest point (found by halving). A cell across the view's edge is sorted thing by thing.
+// A cell is rebuilt only when something leaves or joins it; a frame builds only a couple of milliseconds' worth (a
+// cell not built yet is sorted thing by thing), and spare time builds ahead, so cells are ready before they're seen.
+const BATCH_MS = 2;
+function cellBatch(grid, k) {
+  const m = grid.meta[k];
+  m.dirty = false;
+  const a = m.items = grid.cells[k].slice().sort((p, q) => q.s - p.s);
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y1 = 0;
+  const count = new Map();
+  for (const it of a) {
+    const e = Math.max(it.br, it.s * 0.75);
+    x0 = Math.min(x0, it.x - e); x1 = Math.max(x1, it.x + e); z0 = Math.min(z0, it.z - e); z1 = Math.max(z1, it.z + e);
+    y1 = Math.max(y1, it.y + Math.max(it.h, it.s));
+    if (!it.parts) count.set(it.def, (count.get(it.def) || 0) + 1);
+    else for (const p of it.parts) count.set(p.d, (count.get(p.d) || 0) + 1);
+  }
+  const bufs = new Map(); m.list = [];
+  for (const [d, c] of count) { const e = { d, buf: new Float32Array(c * REC), sz: new Float32Array(c), n: 0 }; bufs.set(d, e); m.list.push(e); }
+  const put = (d, rec, s) => { const e = bufs.get(d); e.buf.set(rec, e.n * REC); e.sz[e.n++] = s; };
+  for (const it of a) {
+    if (!it.parts) put(it.def, it.rec, it.s);
+    else for (let j = 0; j < it.parts.length; j++) put(it.parts[j].d, it.rec.subarray(j * REC, j * REC + REC), it.s);
+  }
+  Object.assign(m, { x0, z0, x1, z1, y1 });
+  return m;
+}
+// spare time at the end of a frame (at least a millisecond): one pass over a new city's grids, building the cells not built yet (a cell
+// changed after that is near the goo, and rebuilt when it's next seen)
+function buildAhead(st) {
+  const B = R.ahead;
+  if (B.grids !== WORLD.grids) { B.grids = WORLD.grids; B.g = 0; B.k = 0; }
+  if (B.g >= B.grids.length) return;
+  const end = Math.max(st.buildEnd, performance.now() + 1);
+  while (B.g < B.grids.length && performance.now() < end) {
+    const grid = B.grids[B.g];
+    for (let n = 0; n < 64 && B.k < grid.cells.length; n++) {
+      const k = B.k++;
+      if (grid.meta[k].dirty && grid.cells[k].length) { cellBatch(grid, k); break; }
+    }
+    if (B.k >= grid.cells.length) { B.g++; B.k = 0; }
+  }
+}
+function pushBlock(d, buf, n) {
+  if ((d.n + n) * REC > d.buf.length) { const nb = new Float32Array(Math.max(d.buf.length * 2, (d.n + n) * REC)); nb.set(d.buf.subarray(0, d.n * REC)); d.buf = nb; }
+  d.buf.set(buf, d.n * REC);
+  d.n += n;
+}
+// a box against the view: 0 outside (all its corners behind one plane), 2 wholly inside, 1 across an edge
+function boxInFrustum(P, x0, y0, z0, x1, y1, z1) {
+  let inside = 2;
+  for (let i = 0; i < 6; i++) {
+    const p = P[i];
+    if (p[0] * (p[0] > 0 ? x1 : x0) + p[1] * (p[1] > 0 ? y1 : y0) + p[2] * (p[2] > 0 ? z1 : z0) + p[3] < 0) return 0;
+    if (p[0] * (p[0] > 0 ? x0 : x1) + p[1] * (p[1] > 0 ? y0 : y1) + p[2] * (p[2] > 0 ? z0 : z1) + p[3] < 0) inside = 1;
+  }
+  return inside;
+}
+// the visible cells of a grid within a ground rectangle: out of view (the box stretched along the sun, so things just
+// off screen still cast their shadows in) is skipped whole; `vis` sorts a thing on its own
+function collectCells(grid, rx0, rz0, rx1, rz1, minPx, vis, st) {
+  const P = R.planes, f = R.focal, cam = R.cam, L = R.sun, sx = L[0] / L[1], sz = L[2] / L[1];
+  grid.eachCell(rx0, rz0, rx1, rz1, k => {
+    const a = grid.cells[k];
+    if (!a.length) return;
+    let m = grid.meta[k];
+    st.cells++;
+    if (m.dirty) {
+      if (performance.now() > st.buildEnd) { st.split++; for (const it of a) if (vis(it)) pushItem(it); return; }
+      m = cellBatch(grid, k); st.built++;
+    }
+    const nx = Math.max(m.x0 - cam[0], 0, cam[0] - m.x1), ny = Math.max(0, cam[1] - m.y1), nz = Math.max(m.z0 - cam[2], 0, cam[2] - m.z1);
+    const sCut = minPx * Math.hypot(nx, ny, nz) / f;
+    if (m.items[0].s < sCut) return;
+    const inView = boxInFrustum(P, m.x0 - Math.max(0, sx) * m.y1, 0, m.z0 - Math.max(0, sz) * m.y1, m.x1 - Math.min(0, sx) * m.y1, m.y1, m.z1 - Math.min(0, sz) * m.y1);
+    if (!inView) return;
+    if (inView === 2) {
+      st.drawn++;
+      for (const e of m.list) {
+        let lo = 0, hi = e.n;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (e.sz[mid] >= sCut) lo = mid + 1; else hi = mid; }
+        if (lo) pushBlock(e.d, lo === e.n ? e.buf : e.buf.subarray(0, lo * REC), lo);
+      }
+      return;
+    }
+    st.split++;
+    for (const it of m.items) { if (it.s < sCut) break; if (vis(it)) pushItem(it); }
+  });
+}
 function pushRecs(d, src, off, n) {
   if ((d.n + n) * REC > d.buf.length) { const nb = new Float32Array(Math.max(d.buf.length * 2, (d.n + n) * REC)); nb.set(d.buf); d.buf = nb; }
   for (let i = 0; i < n * REC; i++) d.buf[d.n * REC + i] = src[off + i];
@@ -140,36 +237,37 @@ function viewRect(h, far) {
 }
 function collectScene(extra) {
   for (const d of PROP_LIST) d.n = 0;
-  const P = R.planes, f = R.focal, cam = R.cam, far = R.far * 0.9;
-  const vis = (it, minPx) => {
-    const dx = it.x - cam[0], dy = it.cy - cam[1], dz = it.z - cam[2], dist = Math.hypot(dx, dy, dz);
-    if (it.s * f / Math.max(dist, 0.01) < minPx) return false;
-    return sphereInFrustum(P, it.x, it.cy, it.z, it.br);
-  };
-  // buildings and landmarks: a wider net, so the ones just off screen still cast their shadows in
-  const L = R.sun, sx = L[0] / L[1], sz = L[2] / L[1];
-  const r2 = viewRect(0, far), r2h = viewRect(460, far);
-  const bx0 = Math.min(r2[0], r2h[0]) - 80, bz0 = Math.min(r2[1], r2h[1]) - 80, bx1 = Math.max(r2[2], r2h[2]) + 80 + 300 * sx, bz1 = Math.max(r2[3], r2h[3]) + 80 + 300 * sz;
-  WORLD.grids[2].each(bx0, bz0, bx1, bz1, it => {
-    if (it.st !== ST.idle) return;
+  const P = R.planes, f = R.focal, cam = R.cam, far = R.far * 0.9, st = R.stats;
+  st.cells = 0; st.drawn = 0; st.split = 0; st.built = 0; st.buildEnd = performance.now() + BATCH_MS;
+  const vis = minPx => it => {
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
-    if (it.s * f / dist < 0.5) return;
-    const hh = it.h / 2, cx = it.x + sx * hh * 0.5, cz = it.z + sz * hh * 0.5;
-    if (!sphereInFrustum(P, cx, it.cy, cz, it.br + hh * Math.hypot(sx, sz) * 0.6)) return;
-    pushItem(it);
-  });
+    return it.s * f / Math.max(dist, 0.01) >= minPx && sphereInFrustum(P, it.x, it.cy, it.z, it.br);
+  };
+  // buildings and landmarks: the ground the camera sees, widened toward the sun for their shadows
+  const L = R.sun, sx = L[0] / L[1], sz = L[2] / L[1], sl = Math.hypot(sx, sz);
+  const r2 = viewRect(0, far), r2h = viewRect(460, far);
+  collectCells(WORLD.grids[2], Math.min(r2[0], r2h[0]) - 80, Math.min(r2[1], r2h[1]) - 80, Math.max(r2[2], r2h[2]) + 80 + 300 * sx, Math.max(r2[3], r2h[3]) + 80 + 300 * sz, 0.5, it => {
+    const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
+    if (it.s * f / dist < 0.5) return false;
+    const hh = it.h / 2;
+    return sphereInFrustum(P, it.x - sx * hh * 0.5, it.cy, it.z - sz * hh * 0.5, it.br + hh * sl);
+  }, st);
   const ball = GOO.r;
-  if (ball < 160) { const r1 = viewRect(3, far); WORLD.grids[1].each(r1[0] - 8, r1[1] - 8, r1[2] + 8, r1[3] + 8, it => { if (it.st === ST.idle && vis(it, 1.2)) pushItem(it); }); }
-  if (ball < 10) { const r0 = viewRect(0.5, far); WORLD.grids[0].each(r0[0] - 2, r0[1] - 2, r0[2] + 2, r0[3] + 2, it => { if (it.st === ST.idle && vis(it, 1.0)) pushItem(it); }); }
+  if (ball < 160) { const r1 = viewRect(3, far); collectCells(WORLD.grids[1], r1[0] - 8, r1[1] - 8, r1[2] + 8, r1[3] + 8, 1.2, vis(1.2), st); }
+  if (ball < 10) { const r0 = viewRect(0.5, far); collectCells(WORLD.grids[0], r0[0] - 2, r0[1] - 2, r0[2] + 2, r0[3] + 2, 1.0, vis(1.0), st); }
+  // things that move: one by one (a cheap distance check first)
+  const r1 = viewRect(3, far), mx0 = r1[0] - 10, mz0 = r1[1] - 10, mx1 = r1[2] + 10, mz1 = r1[3] + 10;
   for (const it of WORLD.movers) {
-    if (it.st !== ST.idle) continue;
+    if (it.st !== ST.idle || it.x < mx0 || it.x > mx1 || it.z < mz0 || it.z > mz1) continue;
     it.cy = it.y + it.h / 2;
-    if (!vis(it, 1.2)) continue;
+    const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
+    if (it.s * f / Math.max(dist, 0.01) < 1.2 || !sphereInFrustum(P, it.x, it.cy, it.z, it.br)) continue;
     pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false);
   }
   if (extra) extra();
   let inst = 0; for (const d of PROP_LIST) inst += d.n;
-  R.stats.inst = inst;
+  st.inst = inst;
+  buildAhead(st);
 }
 
 // ---------- drawing ----------

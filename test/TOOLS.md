@@ -9,10 +9,12 @@ JavaScript costs `phases.mjs` prints are real CPU numbers for this machine.
 | `test/harness.mjs` | `open()` loads the game with its frame loop held (`requestAnimationFrame` is captured), `step(page, n, dt, render)` runs frames by hand, `shot(page, name)` takes a screenshot. `?scale=1` turns off the automatic resolution drop. |
 | `node test/smoke.mjs [w] [h]` | Boot, home, a round rolling about for 10 s; screenshots and any console errors. |
 | `node test/bot.mjs [rounds] [secs] [seed]` | Growth sim: a greedy bot (line-of-sight, gives up on blocked targets) plays whole rounds without drawing. Prints the goo's width every 10 s, when each star came, stalls, and logic cost. With a seed the cities are the same each run (seed, seed+1, ...). |
-| `node test/phases.mjs [w] [h] [seed]` | The bot plays a round; a screenshot at 3, 15, 40, 75, 110, 140, 165, 179.5 s and of the results, with the JavaScript cost of a frame at each point. |
+| `node test/phases.mjs [w] [h] [seed]` | The bot plays a round; a screenshot at 3, 15, 40, 75, 110, 140, 165, 179.5 s and of the results, with the JavaScript cost of a frame at each point, and `cells` = cells looked at / copied whole / sorted thing by thing. |
 | `node test/wobble.mjs [width m]` | The goo swung left and right; a 16-frame strip cropped round it (`shots/wobble-strip-*.png`). |
 | `node test/magnet.mjs [secs] [seed]` | The bot plays for `secs`, then a 16-frame strip round the goo (things pulled in and sticking). |
 | `node test/landmarks.mjs` | Each landmark tower up close (`shots/landmarks.png`). |
 | `test/botlib.js` | The bot, loaded into the page by `phases.mjs` and `magnet.mjs`: `installBot(dt)`. (`bot.mjs` has its own copy with stall logging.) |
 | `node test/gear.mjs [w] [h] [touch]` | The gear screen with 900 coins: buys, a colour, the grey and MAX states, back to home, a round started; prints the saved levels and the round's stats. (The coins pill doesn't count down here: the held frame loop holds its animation too.) |
 | `node test/layout.mjs [w] [h] [touch]` | Home, play (with the touch stick shown when `touch`), pause and results at one window size. |
+| `node test/cull.mjs` | Fixed views (start, downtown, a suburb; goo 0.6 to 300 m), every cell batch built first: `collectScene` time (first call and averaged), instances, cells. Compare before and after a culling or city change. |
+| `node test/loadtime.mjs` | Loading costs: `genCity` and the prop meshes on their own, the navigation to the home screen, each boot step (`MAIN.boot`), the first frame; the city's item and mover counts. |
