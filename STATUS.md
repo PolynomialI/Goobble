@@ -9,6 +9,48 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
+## Round 4 (2026-12-19, in progress): people, traffic and animals that behave ("npc algorithms")
+
+"Done" stated first: cars turn at junctions, stop at traffic lights that really change, queue, pull out round slow
+cyclists and U-turn away from a goo that could eat them; people sit at café tables, on benches and round picnics,
+cross at the zebras on the walk light, some walk in pairs, dogs follow their owners, panic spreads; seated and
+waiting people get up and run; pigeons take off as a flock. Moving things must not cost more than before: movers in a
+grid of their own, the ones off the screen stepping less often; game logic at 90 m lower than the 6.45 ms of round
+3b. Bot pacing kept, no errors at both sizes, a commit and a game file after each part.
+
+### Part 1: movers in a grid, and only the ones that matter step
+- **A grid for movers** (`MGrid` in `src/04-world.js`, 32 m cells; `it.mk`, `it.mi`). Each mover changes cell as it
+  goes. The magnet and collision query (`nearItems`), the drawing and the update now look only at the cells they
+  need; before, all 8,300 movers were scanned for each of them every frame.
+- **Who steps, how often** (`gatherMovers` in `src/04c-movers.js`): everything in the old square round the goo
+  (`max(90, 26 x radius)`; traffic and walkers flowing in from off the screen are food arriving, so they keep
+  moving), plus anything on the screen. Up close every frame; every 2nd, 4th or 8th frame once a person there would
+  be a few pixels tall (a car then moves under a pixel a step); every 8th frame off the screen. Worked out from the
+  camera the game step left, so it is the same whether a frame is drawn or not (the bot tests draw almost none).
+- **Two bugs found on the way** (both from before this round):
+  - A cup on a table could be tugged and knocked off in the same magnet pass (the table going first), ending up in
+    two lists and crashing the frame (`updateTug`/`updateFly` reading a null). The magnet pass now skips anything no
+    longer idle.
+  - The goo bounced off picnic blankets and towels lying under it (a 3 cm blanket counted as a wall once the goo was
+    over 1 m), knocking its own things loose; it was one of the ways a small goo got boxed in at the start. It now
+    rolls over anything lower than 30% of its radius.
+- **New test tool** `test/pacing.mjs`: many bot rounds, each repeatable (see TOOLS.md). Needed because one round
+  says little: with the same code, shifting the random stream by one draw turned a 397 m round into a 36 m one.
+
+#### Verified
+- Cost of moving things (`updateMovers`, before / after): goo 1 m 1.0 / 0.04 ms, 6 m 0.57 / 0.07, 24 m 0.57 / 0.14,
+  80 m 2.5 / 0.87, 240 m 3.1 / 0.91. `nearItems`' share: 0.27-0.5 ms / under 0.04 ms.
+- Game logic a frame over whole bot rounds (`bot.mjs`, seeds 100-102): 1.3-1.6 ms (3.4-3.8 before). From a 200 m
+  goo: the same growth as before (200 to 420-440 m in 39 s) at half the logic cost.
+- Pacing: `bot.mjs` seeds 100-102 three stars each (54/82/105, 75/102/125, 70/121/146 s). Twelve repeatable rounds:
+  three stars in 7, three stuck under 10 m in the café at the start (the old update, same test: 10 of 12 and 2 of
+  30 stuck over 30 rounds; within the spread the bot shows, see above).
+- `phases.mjs` 1100x720 (seed 101) and 844x390 (seed 102), smoke: no errors.
+
+#### Not verified
+- A real GPU or a real player. The bot still gets boxed in at the café now and then (tables, chairs and standing
+  people it can't eat yet); part 3 changes that area.
+
 ## Round 3c (2026-12-19): far meshes for the commonest props
 
 "Done" stated first: the props that cost the most triangles far away get a cheap far mesh, swapped in when the thing

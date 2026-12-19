@@ -85,7 +85,7 @@ const _cands = [];
 function nearItems(x, z, rad, bands, out) {
   out.length = 0;
   for (const b of bands) { const m = WORLD.maxHalf[b] + rad; WORLD.grids[b].each(x - m, z - m, x + m, z + m, it => { if (it.st === ST.idle) out.push(it); }); }
-  for (const it of WORLD.movers) { if (it.st !== ST.idle) continue; const m = rad + it.br; if (Math.abs(it.x - x) < m && Math.abs(it.z - z) < m) out.push(it); }
+  WORLD.mgrid.each(x - rad - 7, z - rad - 7, x + rad + 7, z + rad + 7, it => { if (it.st !== ST.idle) return; const m = rad + it.br; if (Math.abs(it.x - x) < m && Math.abs(it.z - z) < m) out.push(it); });
   return out;
 }
 // things too big to eat block the goo: it bounces off them, squashing, splatting and saying boing
@@ -94,7 +94,8 @@ function collide(h, vmax) {
   const bands = GOO.r < 12 ? [0, 1, 2] : GOO.r < 200 ? [1, 2] : [2];
   nearItems(GOO.x, GOO.z, rc + 2, bands, _cands);
   for (const it of _cands) {
-    if (it.s <= GOO.eatS) continue;
+    // (it rolls over anything flat under it: a blanket, a towel)
+    if (it.s <= GOO.eatS || it.h < rc * 0.3) continue;
     const c = Math.cos(it.yaw), s = Math.sin(it.yaw), wx = GOO.x - it.x, wz = GOO.z - it.z;
     let nx, nz, dist;
     if (it.round) {
@@ -173,7 +174,8 @@ function magnet(dt) {
   let grabs = 0;
   G.tugMv.length = 0;
   for (const it of _cands) {
-    if (it.s > GOO.eatS || (it.noGrab && GOO.t < it.noGrab)) continue;
+    // (skip one already on its way: a cup knocked off its table by the table going first, this same pass)
+    if (it.st !== ST.idle || it.s > GOO.eatS || (it.noGrab && GOO.t < it.noGrab)) continue;
     const gap = magnetGap(it), [re, zo] = magnetReach(it);
     if (gap > zo) continue;
     if (gap > re) {
@@ -237,11 +239,13 @@ function tugMovers(dt) {
     const p = clamp(1 - (gap - re) / (zo - re), 0, 1), dx = GOO.x - it.x, dz = GOO.z - it.z, dl = Math.hypot(dx, dz) || 1;
     const v = (GOO.r + 0.5 * it.s) * (0.4 + 3 * p * p) * Math.sqrt(G.stats.magnet) * (it.mv.k === 'drive' ? 0.5 : 1);
     it.x += dx / dl * v * dt; it.z += dz / dl * v * dt;
+    WORLD.mgrid.move(it);
     leanToward(it.q, it.q, dx, dz, (0.1 + 0.35 * p) + 0.05 * Math.sin(GOO.t * 31 + it.id) * (0.3 + p));
   }
 }
 function leaveWorld(it) {
   if (it.gk >= 0) WORLD.grids[it.def.band].remove(it);
+  if (it.mk >= 0) WORLD.mgrid.remove(it);
   // whatever stood on it (a cup on a table, a crate on a pallet) tumbles off
   if (it.kids) {
     for (const k of it.kids) if (k.st === ST.idle && k.gk >= 0) { leaveWorld(k); k.st = ST.fly; k.vel = [rand(-0.6, 0.6), rand(0.3, 1.2), rand(-0.6, 0.6)]; G.debris.push(k); }
@@ -415,7 +419,7 @@ function updateDebris(dt) {
       const f = Q.rot([0, 0, 0], it.q, [0, 0, 1]);
       it.yaw = Math.atan2(f[0], f[2]); Q.yaw(it.q, it.yaw);
       it.st = ST.idle; it.cy = it.h / 2;
-      if (it.mv) { if (it.mv.k === 'drive') it.mv = { k: 'idle', flee: 0 }; else Object.assign(it.mv, { k: 'wander', hx: it.x, hz: it.z, tx: it.x, tz: it.z, R: 8, wait: 1 }); }
+      if (it.mv) { if (it.mv.k === 'drive') it.mv = { k: 'idle', flee: 0 }; else Object.assign(it.mv, { k: 'wander', hx: it.x, hz: it.z, tx: it.x, tz: it.z, R: 8, wait: 1 }); WORLD.mgrid.move(it); }
       else addStatic(it);
       L[i] = L[L.length - 1]; L.pop();
     }

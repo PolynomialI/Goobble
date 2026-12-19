@@ -273,14 +273,14 @@ function collectScene(extra) {
   if (ball < 10) { const r0 = viewRect(0.5, far); collectCells(WORLD.grids[0], r0[0] - 2, r0[1] - 2, r0[2] + 2, r0[3] + 2, 1.0, vis(1.0), st); }
   // things that move: one by one (a cheap distance check first)
   const r1 = viewRect(3, far), mx0 = r1[0] - 10, mz0 = r1[1] - 10, mx1 = r1[2] + 10, mz1 = r1[3] + 10;
-  for (const it of WORLD.movers) {
-    if (it.st !== ST.idle || it.x < mx0 || it.x > mx1 || it.z < mz0 || it.z > mz1) continue;
+  WORLD.mgrid.each(mx0, mz0, mx1, mz1, it => {
+    if (it.st !== ST.idle) return;
     it.cy = it.y + it.h / 2;
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
     const px = it.s * f / Math.max(dist, 0.01);
-    if (px < 1.2 || !sphereInFrustum(P, it.x, it.cy, it.z, it.br)) continue;
+    if (px < 1.2 || !sphereInFrustum(P, it.x, it.cy, it.z, it.br)) return;
     pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false, px < LOD_PX ? it.def.lod : null);
-  }
+  });
   if (extra) extra();
   let inst = 0; for (const d of PROP_LIST) inst += d.n;
   st.inst = inst;

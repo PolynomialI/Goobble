@@ -40,17 +40,44 @@ class Grid {
   }
 }
 
-const WORLD = { items: [], grids: [], movers: [], nextId: 1, maxHalf: [1.5, 6, 80] };
+// things that move, in a coarse grid of their own: they change cell as they go (it.mk, it.mi; -1 when out of it)
+class MGrid {
+  constructor(cell, x0, z0, w, h) { this.c = cell; this.x0 = x0; this.z0 = z0; this.nx = Math.ceil(w / cell); this.nz = Math.ceil(h / cell); this.cells = Array.from({ length: this.nx * this.nz }, () => []); }
+  key(x, z) { return clamp(Math.floor((x - this.x0) / this.c), 0, this.nx - 1) + clamp(Math.floor((z - this.z0) / this.c), 0, this.nz - 1) * this.nx; }
+  add(it) { const k = this.key(it.x, it.z), a = this.cells[k]; it.mk = k; it.mi = a.length; a.push(it); }
+  remove(it) {
+    if (it.mk < 0) return;
+    const a = this.cells[it.mk], last = a.pop();
+    if (last !== it) { a[it.mi] = last; last.mi = it.mi; }
+    it.mk = -1;
+  }
+  // after it moves (or comes back into the world)
+  move(it) { if (it.mk < 0) this.add(it); else if (this.key(it.x, it.z) !== it.mk) { this.remove(it); this.add(it); } }
+  // the cells overlapping a rectangle, as i0, j0, i1, j1
+  range(x0, z0, x1, z1, out) {
+    out[0] = clamp(Math.floor((x0 - this.x0) / this.c), 0, this.nx - 1); out[2] = clamp(Math.floor((x1 - this.x0) / this.c), 0, this.nx - 1);
+    out[1] = clamp(Math.floor((z0 - this.z0) / this.c), 0, this.nz - 1); out[3] = clamp(Math.floor((z1 - this.z0) / this.c), 0, this.nz - 1);
+    return out;
+  }
+  each(x0, z0, x1, z1, fn) {
+    const r = this.range(x0, z0, x1, z1, _mr);
+    for (let j = r[1]; j <= r[3]; j++) for (let i = r[0]; i <= r[2]; i++) { const a = this.cells[i + j * this.nx]; for (let k = a.length - 1; k >= 0; k--) fn(a[k]); }
+  }
+}
+const _mr = [0, 0, 0, 0];
+
+const WORLD = { items: [], grids: [], movers: [], mgrid: null, nextId: 1, maxHalf: [1.5, 6, 80], simT: 0 };
 function worldReset(x0, z0, w, h) {
   WORLD.items = []; WORLD.movers = []; WORLD.nextId = 1;
   WORLD.grids = [new Grid(10, x0, z0, w, h), new Grid(36, x0, z0, w, h), new Grid(140, x0, z0, w, h)];
+  WORLD.mgrid = new MGrid(32, x0, z0, w, h); WORLD.simT = 0;
 }
 // a new item from a prop def: position on the ground, facing yaw, at a uniform scale
 function mkItem(def, x, z, yaw = 0, sc = 1, opts = {}) {
   const it = {
     id: WORLD.nextId++, def, x, y: opts.y || 0, z, yaw, sc, parts: opts.parts || null,
     s: (opts.s || def.s) * (opts.parts ? 1 : sc), e: (opts.e || def.e) * (opts.parts ? 1 : sc),
-    st: ST.idle, gk: -1, gi: -1, mv: null, seed: opts.seed !== undefined ? opts.seed : Math.floor(Math.random() * 1e6),
+    st: ST.idle, gk: -1, gi: -1, mk: -1, mi: -1, mv: null, seed: opts.seed !== undefined ? opts.seed : Math.floor(Math.random() * 1e6),
     col: opts.col !== undefined ? opts.col : null, mat: opts.mat !== undefined ? opts.mat : -1,
     q: Q.yaw([0, 0, 0, 1], yaw), anim: [Math.random() * TAU, (def.anim && def.anim.kind) || 0, 0, -1], rec: null,
   };
@@ -69,7 +96,7 @@ function mkItem(def, x, z, yaw = 0, sc = 1, opts = {}) {
 }
 function bandOf(it) { return it.mv ? -1 : it.def.band; }
 function addStatic(it) { WORLD.grids[it.def.band].add(it); bakeRec(it); return it; }
-function addMover(it, mv) { it.mv = mv; WORLD.movers.push(it); return it; }
+function addMover(it, mv) { it.mv = mv; WORLD.movers.push(it); WORLD.mgrid.add(it); return it; }
 
 // the draw records of an idle item (parts turned with the item)
 function bakeRec(it) {

@@ -90,15 +90,44 @@ function uturnPoint(mv, p) {
 }
 
 // ---------- moving them ----------
-// Only things near the goo move (the rest wait where they are, too small or too far to see). A thing flees once the
-// goo could eat it and comes close: people run with their arms up, animals dart off, cars speed up.
-const _sim = { r: 120 };
-function updateMovers(dt, ball) {
-  const simR = Math.max(90, ball.r * 26), bx = ball.x, bz = ball.z;
-  for (const it of WORLD.movers) {
-    if (it.st !== ST.idle) continue;
+// Things move within a wide square round the goo (traffic and walkers keep flowing toward it from off the screen:
+// that is food arriving), and anywhere on the screen. How often a thing steps goes by how big it looks: every frame up
+// close; every 2nd, 4th or 8th frame once a person there would be a few pixels tall (a car moves under a pixel a
+// step then); every 8th frame off the screen. A thing flees once the goo could eat it and comes close: people run
+// with their arms up, animals dart off, cars speed up.
+const _act = [], _actN = [], _mvr = [0, 0, 0, 0];
+let _mvFrame = 0;
+function gatherMovers(ball) {
+  _act.length = 0; _actN.length = 0; _mvFrame++;
+  // (the camera as the game left it last step: drawn or not, the same things move)
+  const g = WORLD.mgrid, simR = Math.max(90, ball.r * 26), v = viewRect(3, R.far * 0.9);
+  const vx0 = v[0] - 10, vz0 = v[1] - 10, vx1 = v[2] + 10, vz1 = v[3] + 10;
+  const sx0 = ball.x - simR, sz0 = ball.z - simR, sx1 = ball.x + simR, sz1 = ball.z + simR;
+  const r = g.range(Math.min(sx0, vx0), Math.min(sz0, vz0), Math.max(sx1, vx1), Math.max(sz1, vz1), _mvr), c = g.c, f = R.focal, cam = R.cam;
+  for (let j = r[1]; j <= r[3]; j++) for (let i = r[0]; i <= r[2]; i++) {
+    const a = g.cells[i + j * g.nx];
+    if (!a.length) continue;
+    const cx0 = g.x0 + i * c, cz0 = g.z0 + j * c, cx1 = cx0 + c, cz1 = cz0 + c;
+    const inSim = cx1 > sx0 && cx0 < sx1 && cz1 > sz0 && cz0 < sz1, inView = cx1 > vx0 && cx0 < vx1 && cz1 > vz0 && cz0 < vz1;
+    let n = 8;
+    if (inView) {
+      // (pixels a metre at the cell's nearest point)
+      const dx = Math.max(cx0 - cam[0], 0, cam[0] - cx1), dz = Math.max(cz0 - cam[2], 0, cam[2] - cz1);
+      const ppm = f / Math.max(1, Math.hypot(dx, cam[1], dz));
+      if (ppm * 6 < 1 && !inSim) continue;     // even a van there would be under a pixel
+      n = ppm < 0.7 ? 8 : ppm < 1.2 ? 4 : ppm < 2.5 ? 2 : 1;
+    } else if (!inSim) continue;
+    if (n > 1 && (_mvFrame + i + j) % n) continue;
+    for (let k = 0; k < a.length; k++) if (a[k].st === ST.idle) { _act.push(a[k]); _actN.push(n); }
+  }
+}
+function updateMovers(dt0, ball) {
+  WORLD.simT += dt0;
+  gatherMovers(ball);
+  const bx = ball.x, bz = ball.z;
+  for (let ai = 0; ai < _act.length; ai++) {
+    const it = _act[ai], dt = dt0 * _actN[ai];
     const dx = it.x - bx, dz = it.z - bz;
-    if (Math.abs(dx) > simR || Math.abs(dz) > simR) continue;
     const d = Math.hypot(dx, dz), mv = it.mv, edible = it.s <= ball.eatS;
     // fear: the goo near and big enough
     const scareR = ball.r * 3.2 + (mv.pet ? 1.5 : 5);
@@ -152,6 +181,7 @@ function updateMovers(dt, ball) {
     if (kind === 1 || kind === 2) { it.anim[0] += moved * dt * (kind === 2 ? 26 / Math.max(0.2, it.def.s) : 5.2); it.anim[2] = damp(it.anim[2], Math.min(2, moved / 1.4), 8, dt); it.anim[1] = kind + (panic ? 10 : 0); }
     else if (kind === 3) { it.anim[0] += moved * dt / 0.34; it.anim[2] = 1; }
     Q.yaw(it.q, it.yaw);
+    WORLD.mgrid.move(it);
   }
 }
 function angleTo(a, b, k) { let d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a + d * Math.min(1, k); }
