@@ -9,6 +9,13 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
+## Next (planned 2026-12-19): Poki and CrazyGames copies
+The plan is in `PORTALS.md`: one adapter for both SDKs (Project Gel's, fitted to Goobble), a copy for each portal
+from `build.mjs`, the checks the rules call for (144/165 Hz, small frames at a pixel ratio of 1, ads off), the
+listing art in each portal's sizes, and what needs the owner. Waiting on the owner's decisions D1-D5 there (which
+portal first, phones at launch, a rewarded "x2 coins", a web search for the name, a first-round control hint).
+Nothing built yet.
+
 ## Round 5 (2026-12-19, done): missions ("features")
 
 The owner's answers: missions each round; three that stay until done; bonus coins; kinds "eat N of a thing", "reach a
