@@ -60,12 +60,21 @@ void main() {
   int kind = int(i3.y + 0.5); bool panic = kind >= 10; if (panic) kind -= 10;
   float ph = i3.x, amt = i3.z;
   if (part > 0 && kind > 0) {
-    float ang = 0.0; int ax = 0;
+    float ang = 0.0, kn = 0.0; int ax = 0;
     if (kind == 1) {
-      float sw = sin(ph) * 0.6 * min(amt, 1.6);
-      if (part == 1) ang = sw; else if (part == 2) ang = -sw;
+      // walking: thigh and shin swing together, the knee bending as the leg comes forward
+      float sw = sin(ph) * 0.6 * min(amt, 1.6), kb = 0.8 * min(amt, 1.2);
+      if (part == 1 || part == 5) ang = sw; else if (part == 2 || part == 6) ang = -sw;
       else if (part == 3) ang = panic ? -2.75 + sin(ph * 2.0) * 0.4 : -sw * 0.9;
       else if (part == 4) ang = panic ? -2.75 - sin(ph * 2.0) * 0.4 : sw * 0.9;
+      if (part == 5) kn = max(0.0, -cos(ph)) * kb; else if (part == 6) kn = max(0.0, cos(ph)) * kb;
+    } else if (kind == 6) {
+      // sitting (amt 1 down, 0 stood up): on a seat (ph 0) thighs forward and shins down; on the ground (ph 1)
+      // knees up a little, feet out in front
+      bool gr = ph > 0.5;
+      if (part == 1 || part == 2 || part == 5 || part == 6 || part == 7) ang = (gr ? -1.9 : -1.35) * amt;
+      if (part == 5 || part == 6) kn = (gr ? 0.9 : 1.35) * amt;
+      if (part == 3 || part == 4) ang = (gr ? -0.8 : -0.5) * amt;
     } else if (kind == 2) {
       float sw = sin(ph) * 0.7 * min(amt, 1.5);
       if (part == 1) ang = sw; else if (part == 2) ang = -sw; else if (part == 8) { ang = sin(u_time * 7.0 + ph) * 0.5; ax = 1; }
@@ -78,6 +87,8 @@ void main() {
       if (part != lit) p = u_piv[part].xyz;
     }
     vec3 pv = u_piv[part].xyz;
+    // (a shin bends at its knee first, then swings with its thigh from the hip)
+    if ((kind == 1 || kind == 6) && (part == 5 || part == 6)) { p = rotX(p - pv, kn) + pv; n = rotX(n, kn); pv = u_piv[part - 4].xyz; }
     if (ax == 0) { p = rotX(p - pv, ang) + pv; n = rotX(n, ang); } else { p = rotY(p - pv, ang) + pv; n = rotY(n, ang); }
   }
   vec3 sc = i2.xyz * i0.w;

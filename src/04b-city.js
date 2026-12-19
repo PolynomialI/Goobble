@@ -25,7 +25,7 @@ function genCity(seed = 1) {
   const { P, NX, NZ, X0, Z0 } = CITY;
   CITY.seed = seed;
   worldReset(X0 - 400, Z0 - 400, NX * P + 800, NZ * P + 800);
-  CITY.blocks = []; CITY.noRoad = []; CITY.typeTex = new Uint8Array(NX * NZ);
+  CITY.blocks = []; CITY.noRoad = []; CITY.walks = new Map(); CITY.typeTex = new Uint8Array(NX * NZ);
   const R = RNG(seed * 7919 + 17);
   // landmarks, by block (their own block, or 2x2 merged): placed round downtown, the clock tower and the wheel
   // further out for the middle of a round
@@ -105,8 +105,11 @@ function building(x, z, yaw, parts, w, d, h, opts = {}) {
 function scatter(def, x, z, rng, opts = {}) {
   const d = PROPS[def], sc = opts.sc || 1, yaw = opts.yaw !== undefined ? opts.yaw : rng.r(0, TAU);
   const it = mkItem(d, x, z, yaw, sc, { seed: rng.i(0, 1e6) });
-  if (d.mover && !opts.still) return addMover(it, newMover(d.mover, it, rng, opts));
-  return addStatic(it);
+  // (people standing still wait there, and run once scared; parked cars stay put)
+  if (d.mover && (!opts.still || d.mover === 'walk')) return addMover(it, newMover(d.mover, it, rng, opts));
+  addStatic(it);
+  if (def === 'bench' && !opts.empty) benchSitters(it, rng);
+  return it;
 }
 
 function genHouses(b, rng) {
@@ -363,7 +366,15 @@ function sidewalkLife(b, rng, o) {
       if (rng.chance(0.4)) scatter(pick(['bike', 'scooter']), ax + ux * rng.r(5, len - 5) + ox, az + uz * rng.r(5, len - 5) + oz, rng, { yaw: faceOut + Math.PI / 2 });
     }
   }
-  for (let k = 0; k < o.people; k++) scatter(pick(['person', 'person2', 'person']), 0, 0, rng, { loop: [x0, z0, x1, z1], u: rng.r(0, 1) });
+  // people walking round it (crossing to the next block at a corner now and then: CITY.walks finds its path), some
+  // with a friend beside them, some with a dog
+  const loop = [x0, z0, x1, z1];
+  for (const [cx, cz] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) CITY.walks.set(_ck(cx, cz), loop);
+  for (let k = 0; k < o.people; k++) {
+    const p = scatter(pick(['person', 'person2', 'person']), 0, 0, rng, { loop, u: rng.r(0, 1) });
+    if (rng.chance(0.22)) scatter(rng.pick(['person', 'person2']), p.x, p.z, rng, { follow: p, ox: 0.62, oz: 0 });
+    else if (rng.chance(0.12)) scatter('dog', p.x, p.z, rng, { follow: p, ox: -0.55, oz: -0.7 });
+  }
 }
 
 // ---------- the start park: a fountain plaza and its lawns, busy with people and their things ----------

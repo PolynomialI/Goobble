@@ -6,7 +6,8 @@
 //   e     its worth in growth, as a diameter (the goo's volume grows by K_GROW x e^3)
 //   band  0 tiny (made near the goo only), 1 street size, 2 buildings and up
 //   col   how it blocks the goo while too big: { r, h } a cylinder or { hx, hz, h } a box
-//   anim  the animation kind (1 walk, 2 four legs, 3 wheels, 4 sway) and the pivots of its parts
+//   anim  the animation kind (1 walk, 2 four legs, 3 wheels, 4 sway, 5 traffic light, 6 sitting) and the pivots of
+//         its parts
 //   snd   the sound it makes going in
 const PROPS = {}, PROP_LIST = [];
 function prop(name, def) { def.name = name; def.e = def.e || def.s * 0.6; def.id = PROP_LIST.length; PROPS[name] = def; PROP_LIST.push(def); }
@@ -143,11 +144,14 @@ prop('barrier', { s: 1.3, band: 1, col: { hx: 0.6, hz: 0.25, h: 1.0 }, snd: 'cru
 } });
 
 // ---------- people and street things ----------
-// a person: legs (parts 1 and 2) swing from the hips, arms (3 and 4) from the shoulders
-const PERSON_PIV = { 1: [0, 0.92, 0], 2: [0, 0.92, 0], 3: [0, 1.42, 0], 4: [0, 1.42, 0] };
+// a person: thighs (parts 1 and 2) swing from the hips, shins (5 and 6) bend at the knees, arms (3 and 4) swing from
+// the shoulders. Sitting bends them all (anim kind 6)
+const PERSON_PIV = { 1: [0, 0.92, 0], 2: [0, 0.92, 0], 3: [0, 1.42, 0], 4: [0, 1.42, 0], 5: [0, 0.49, 0], 6: [0, 0.49, 0] };
 function buildPerson(m, opts = {}) {
-  m.part = 1; m.color(WHITE, 2).boxB(-0.1, 0.06, 0, 0.15, 0.88, 0.17); m.color('#2a2d36').boxB(-0.1, 0, 0.03, 0.15, 0.08, 0.24);
-  m.part = 2; m.color(WHITE, 2).boxB(0.1, 0.06, 0, 0.15, 0.88, 0.17); m.color('#2a2d36').boxB(0.1, 0, 0.03, 0.15, 0.08, 0.24);
+  m.part = 1; m.color(WHITE, 2).boxB(-0.1, 0.47, 0, 0.15, 0.47, 0.17);
+  m.part = 5; m.color(WHITE, 2).boxB(-0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(-0.1, 0, 0.03, 0.15, 0.08, 0.24);
+  m.part = 2; m.color(WHITE, 2).boxB(0.1, 0.47, 0, 0.15, 0.47, 0.17);
+  m.part = 6; m.color(WHITE, 2).boxB(0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(0.1, 0, 0.03, 0.15, 0.08, 0.24);
   m.part = 0; m.color(WHITE, 1).taper(0, 0.88, 0, 0.38, 0.22, 0.44, 0.24, 0.58, true, true);
   m.color(WHITE, 3).cyl(0, 1.46, 0, 0.06, 0.06, 0.06, 6, false);
   m.color(WHITE, 3).ball(0, 1.62, 0.01, 0.16, 1, 1.1);

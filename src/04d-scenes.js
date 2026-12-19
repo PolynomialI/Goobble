@@ -22,15 +22,28 @@ function spot(b, k, it, o) { (b.spots || (b.spots = [])).push(Object.assign({ k,
 function mark(x, z, yaw) { return { x, z, yaw, st: ST.idle }; }
 const STILL = { still: true };
 const PEOPLE = ['person', 'person2'];
+// someone sitting: on a seat (a chair's top is at 0.50 m, a bench's at 0.47: hips just above it) or on the ground. They
+// get up and run once scared, and get up when the seat goes
+const SIT_Y = { chair: -0.335, bench: -0.365, ground: -0.8 };
+function sitPerson(x, z, yaw, rng, how, seat) { return place(rng.pick(PEOPLE), x, z, yaw, rng, { sit: { y0: SIT_Y[how], pose: how === 'ground' ? 1 : 0, seat } }); }
+function sitOn(seat, lx, lz, how, rng) { const [x, z] = toWorld(seat.x, seat.z, seat.yaw, lx, lz); return sitPerson(x, z, seat.yaw, rng, how, seat); }
+// a bench now and then has someone on it, at one end; sometimes two
+function benchSitters(bn, rng) {
+  if (!rng.chance(0.3)) return;
+  const s = rng.chance(0.5) ? 1 : -1;
+  sitOn(bn, s * 0.45, -0.05, 'bench', rng);
+  if (rng.chance(0.3)) sitOn(bn, -s * 0.45, -0.05, 'bench', rng);
+}
 
-// ---------- café terrace: a row of tables, a chair either side of each ----------
+// ---------- café terrace: a row of tables, a chair either side of each, people at some, now and then a waiter ----------
 function cafe(b, cx, cz, yaw, rng, n) {
   for (let i = 0; i < n; i++) {
     const lx = (i - (n - 1) / 2) * 1.9;
     spot(b, 'table', placeL('table', cx, cz, yaw, lx, 0, 0, rng));
-    placeL('chair', cx, cz, yaw, lx - 0.62, rng.r(-0.1, 0.1), Math.PI / 2 + rng.r(-0.3, 0.3), rng);
-    if (rng.chance(0.8)) placeL('chair', cx, cz, yaw, lx + 0.62, rng.r(-0.1, 0.1), -Math.PI / 2 + rng.r(-0.3, 0.3), rng);
-    if (rng.chance(0.25)) placeL(rng.pick(PEOPLE), cx, cz, yaw, lx + rng.r(-0.9, 0.9), 0.75, Math.PI + rng.r(-0.5, 0.5), rng, STILL);
+    const c1 = placeL('chair', cx, cz, yaw, lx - 0.62, rng.r(-0.1, 0.1), Math.PI / 2 + rng.r(-0.3, 0.3), rng);
+    if (rng.chance(0.45)) sitOn(c1, 0, -0.06, 'chair', rng);
+    if (rng.chance(0.8)) { const c2 = placeL('chair', cx, cz, yaw, lx + 0.62, rng.r(-0.1, 0.1), -Math.PI / 2 + rng.r(-0.3, 0.3), rng); if (rng.chance(0.45)) sitOn(c2, 0, -0.06, 'chair', rng); }
+    if (rng.chance(0.1)) placeL(rng.pick(PEOPLE), cx, cz, yaw, lx + rng.r(-0.9, 0.9), 0.75, Math.PI + rng.r(-0.5, 0.5), rng, STILL);
   }
 }
 function tableSmalls(t, rng, n) {
@@ -65,8 +78,8 @@ function shopFront(b, cx, cz, yaw, w, rng) {
 function picnic(b, x, z, rng, o = {}) {
   const yaw = o.yaw !== undefined ? o.yaw : rng.r(0, TAU), bl = spot(b, 'blanket', place('blanket', x, z, yaw, rng));
   if (o.people !== false) for (let k = 0, n = rng.i(1, 3); k < n; k++) {
-    const a = rng.r(0, TAU), px = x + Math.cos(a) * 1.35, pz = z + Math.sin(a) * 1.35;
-    place(rng.pick(PEOPLE), px, pz, Math.atan2(x - px, z - pz), rng, STILL);
+    const a = rng.r(0, TAU), px = x + Math.cos(a) * 1.3, pz = z + Math.sin(a) * 1.3;
+    sitPerson(px, pz, Math.atan2(x - px, z - pz), rng, 'ground', bl);
   }
   if (rng.chance(o.umb !== undefined ? o.umb : 0.25)) place('umbrella', x + rng.r(-1, 1), z + rng.r(-1, 1), 0, rng);
   return bl;
@@ -118,8 +131,8 @@ function benchSmalls(it, rng) {
 }
 // a person on a bench feeding the pigeons
 function pigeonFeeder(b, x, z, yaw, rng, n) {
-  const bn = spot(b, 'bench', place('bench', x, z, yaw, rng));
-  placeL(rng.pick(PEOPLE), x, z, yaw, rng.r(-0.4, 0.4), 0.3, 0, rng, STILL);
+  const bn = spot(b, 'bench', place('bench', x, z, yaw, rng, { empty: true }));
+  sitOn(bn, rng.r(-0.4, 0.4), -0.05, 'bench', rng);
   for (let k = 0, m = n || rng.i(6, 11); k < m; k++) { const a = rng.r(-1.2, 1.2), r = rng.r(1.0, 2.8); placeL('pigeon', x, z, yaw, Math.sin(a) * r, Math.cos(a) * r, rng.r(0, TAU), rng, { home: 1.2 }); }
   return bn;
 }
@@ -174,7 +187,7 @@ function houseYard(b, lot, rng) {
   else if (r < 0.65) {
     const [tx, tz] = toWorld(cx, cz, yaw, gx, gz);
     spot(b, 'table', place('table', tx, tz, 0, rng));
-    for (let k = 0, n = rng.i(2, 4); k < n; k++) { const a = k / n * TAU + 0.4; place('chair', tx + Math.sin(a) * 0.68, tz + Math.cos(a) * 0.68, a + Math.PI, rng); }
+    for (let k = 0, n = rng.i(2, 4); k < n; k++) { const a = k / n * TAU + 0.4, ch = place('chair', tx + Math.sin(a) * 0.68, tz + Math.cos(a) * 0.68, a + Math.PI, rng); if (rng.chance(0.3)) sitOn(ch, 0, -0.06, 'chair', rng); }
     if (rng.chance(0.7)) place('umbrella', tx, tz, 0, rng);
   } else if (r < 0.8) spot(b, 'sandbox', placeL('sandbox', cx, cz, yaw, gx, gz, 0, rng));
   if (rng.chance(0.25)) placeL('hoop', cx, cz, yaw, drive, -5.7, 0, rng);
@@ -284,7 +297,7 @@ function genBeach(rng) {
     place('umbrella', x, z, 0, rng);
     for (let k = 0, n = rng.i(1, 3); k < n; k++) {
       const tw = spot(B, 'towel', place('towel', ...toWorld(x, z, yaw, (k - (n - 1) / 2) * 1.15, rng.r(-0.5, 0.3)), yaw + rng.r(-0.15, 0.15), rng));
-      if (rng.chance(0.55)) place(rng.pick(PEOPLE), tw.x + rng.r(-0.3, 0.3), tw.z + rng.r(-0.3, 0.3), yaw, rng, STILL);
+      if (rng.chance(0.55)) sitOn(tw, rng.r(-0.1, 0.1), -0.45, 'ground', rng);
     }
     if (rng.chance(0.2)) picnic(B, ...toWorld(x, z, yaw, rng.r(-2.5, 2.5), rng.r(-3, -2)), rng, { yaw, umb: 0 });
   };
@@ -343,7 +356,7 @@ function parkScenes(b, rng, R) {
   for (let k = 0, n = rng.i(2, 4); k < n; k++) { const p = qp(quarters[1], 3); if (p) picnic(b, cx + p[0], cz + p[1], rng); }
   b.groves = [quarters[2], quarters[3]];
   // dog walkers on the paths, a pigeon feeder by the middle
-  for (let k = 0, n = rng.i(1, 3); k < n; k++) { const qx = rng.r(-R + 8, R - 8), qz = Math.sin(qx * 0.05) * 9; place(rng.pick(PEOPLE), cx + qx, cz + qz, 0, rng, { wander: 10 }); place('dog', cx + qx + 0.8, cz + qz + 0.5, 0, rng, { home: 2 }); }
+  for (let k = 0, n = rng.i(1, 3); k < n; k++) { const qx = rng.r(-R + 8, R - 8), qz = Math.sin(qx * 0.05) * 9; const w = place(rng.pick(PEOPLE), cx + qx, cz + qz, 0, rng, { wander: 10 }); place('dog', cx + qx + 0.8, cz + qz + 0.5, 0, rng, { follow: w, ox: -0.55, oz: -0.7 }); }
   if (rng.chance(0.6)) { const a = (rng.i(0, 5) + 0.5) / 6 * TAU; pigeonFeeder(b, cx + Math.cos(a) * 8.4, cz + Math.sin(a) * 8.4, Math.atan2(Math.cos(a), Math.sin(a)), rng); }
 }
 

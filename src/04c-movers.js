@@ -4,10 +4,15 @@
 // People walk round their block's sidewalk or wander a park; animals scurry about where they were put; cars,
 // buses and bikes drive their road's lane end to end, U-turning at each end. Everything runs from the goo once
 // the goo is big enough to eat it.
+// People: walking round a block ('loop', crossing at the corners now and then), wandering near a spot, sitting
+// (o.sit: on a seat or the ground, getting up and running once scared), standing and waiting (o.still: a queue, a bus
+// stop; running once scared), or walking beside someone (o.follow, a friend or a dog on its lead).
 function newMover(kind, it, rng, o) {
+  if (o.follow) return { k: 'follow', L: o.follow, ox: o.ox, oz: o.oz, sp: kind === 'walk' ? 1.3 : it.def.s * 2.6, flee: 0, pet: kind !== 'walk' };
   if (kind === 'walk') {
-    if (o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: rng.r(1.1, 1.6), flee: 0, wait: 0 }; loopPos(it, mv); return mv; }
-    return { k: 'wander', hx: it.x, hz: it.z, R: o.wander || 15, tx: it.x, tz: it.z, sp: rng.r(1.0, 1.5), flee: 0, wait: rng.r(0, 3) };
+    if (o.sit) { it.y = o.sit.y0; it.anim[0] = o.sit.pose; it.anim[1] = 6; it.anim[2] = 1; return { k: 'sit', seat: o.sit.seat || null, y0: o.sit.y0, sx: it.x, sz: it.z, up: 0, flee: 0 }; }
+    if (o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: rng.r(1.1, 1.6), flee: 0, wait: 0, seg: 0, cross: null }; loopPos(it, mv); return mv; }
+    return { k: 'wander', hx: it.x, hz: it.z, R: o.wander || (o.still ? 10 : 15), tx: it.x, tz: it.z, sp: rng.r(1.0, 1.5), flee: 0, wait: o.still ? 1e9 : rng.r(0, 3) };
   }
   if (kind === 'scurry') return { k: 'wander', hx: it.x, hz: it.z, R: o.home || 3, tx: it.x, tz: it.z, sp: it.def.s * rng.r(2.2, 3.2), flee: 0, wait: rng.r(0, 4), pet: true };
   return { k: 'idle' };
@@ -17,13 +22,72 @@ function loopPos(it, mv) {
   const [x0, z0, x1, z1] = mv.r, w = x1 - x0, h = z1 - z0, per = 2 * (w + h);
   let d = ((mv.u % 1) + 1) % 1 * per;
   let x, z, yaw;
+  let seg = 0;
   if (d < w) { x = x0 + d; z = z0; yaw = Math.PI / 2; }
-  else if ((d -= w) < h) { x = x1; z = z0 + d; yaw = 0; }
-  else if ((d -= h) < w) { x = x1 - d; z = z1; yaw = -Math.PI / 2; }
-  else { d -= w; x = x0; z = z1 - d; yaw = Math.PI; }
-  it.x = x; it.z = z;
+  else if ((d -= w) < h) { x = x1; z = z0 + d; yaw = 0; seg = 1; }
+  else if ((d -= h) < w) { x = x1 - d; z = z1; yaw = -Math.PI / 2; seg = 2; }
+  else { d -= w; x = x0; z = z1 - d; yaw = Math.PI; seg = 3; }
+  it.x = x; it.z = z; mv.seg = seg;
   if (mv.dir < 0) yaw += Math.PI;
   mv.yawT = yaw;
+}
+
+// ---------- crossing the road at a corner ----------
+// The path round a block passes a corner 7.75 m from the junction's middle both ways: right beside the zebra. Now and
+// then a walker carries straight on across the road to the next block's path (CITY.walks keeps each path by its
+// corners), waiting at the curb for the walk light: the first few seconds of red for that road, so they are across
+// before it goes green. While anyone is on a zebra, turning cars wait for it (J.walk, one per arm).
+const _ck = (x, z) => Math.round(x) * 100003 + Math.round(z);
+function juncAt(x, z) { const { X0, Z0, P, ROAD } = CITY; return CITY.jgrid.get(Math.round((x - X0 - ROAD / 2) / P) * 1000 + Math.round((z - Z0 - ROAD / 2) / P)) || null; }
+const WALK_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function cornerCross(it, mv, s0) {
+  const [x0, z0, x1, z1] = mv.r, C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  // (the corner just passed, and the way it was going)
+  const c = mv.dir > 0 ? C[(s0 + 1) % 4] : C[s0], h = mv.dir > 0 ? WALK_DIR[s0] : [-WALK_DIR[s0][0], -WALK_DIR[s0][1]];
+  const W = CITY.ROAD + CITY.SIDE, ex = c[0] + h[0] * W, ez = c[1] + h[1] * W, r2 = CITY.walks.get(_ck(ex, ez));
+  const J = r2 && juncAt(c[0] + h[0] * W / 2, c[1] + h[1] * W / 2);
+  if (!J) return;
+  const ax = h[0] !== 0 ? 1 : 0, side = ax === 1 ? c[1] > J.z : c[0] > J.x;   // (going along x crosses the road along z)
+  if (!J.arm[ax][side ? 1 : 0] || Math.abs(Math.abs(c[0] - J.x) - W / 2) > 1 || Math.abs(Math.abs(c[1] - J.z) - W / 2) > 1) return;
+  // (where it stands to wait: a little back from the curb, spread along it)
+  const j = rand(-0.6, 0.6), wx = c[0] - h[0] * 0.3 + h[1] * j, wz = c[1] - h[1] * 0.3 + h[0] * j;
+  const C2 = [[r2[0], r2[1]], [r2[2], r2[1]], [r2[2], r2[3]], [r2[0], r2[3]]], w2 = r2[2] - r2[0], h2 = r2[3] - r2[1];
+  let k2 = 0; for (let k = 1; k < 4; k++) if (Math.abs(C2[k][0] - ex) + Math.abs(C2[k][1] - ez) < Math.abs(C2[k2][0] - ex) + Math.abs(C2[k2][1] - ez)) k2 = k;
+  mv.cross = { J, ax, idx: ax * 2 + (side ? 1 : 0), wx, wz, ex, ez, yaw: Math.atan2(h[0], h[1]), st: 0, p: 0, r2, u2: [0, w2, w2 + h2, 2 * w2 + h2][k2] / (2 * (w2 + h2)) };
+}
+// to the curb, wait for the walk light, across
+function crossStep(it, mv, dt) {
+  const X = mv.cross, J = X.J;
+  if (X.st === 0) {
+    const ex = X.wx - it.x, ez = X.wz - it.z, el = Math.hypot(ex, ez);
+    if (el < 0.05) X.st = 1;
+    else { const st = Math.min(el, mv.sp * dt); it.x += ex / el * st; it.z += ez / el * st; it.yaw = angleTo(it.yaw, Math.atan2(ex, ez), 8 * dt); return mv.sp; }
+  }
+  if (X.st === 1) {
+    it.yaw = angleTo(it.yaw, X.yaw, 6 * dt);
+    const t = (WORLD.simT + J.off + (X.ax ? SIG.C / 2 : 0)) % SIG.C - SIG.G - SIG.A;   // (time into this road's red)
+    if (t > 0.5 && t < 5.5) { X.st = 2; X.len = Math.hypot(X.ex - X.wx, X.ez - X.wz); }
+    return 0;
+  }
+  const sp = 1.7;
+  X.p = Math.min(1, X.p + sp * dt / X.len);
+  it.x = X.wx + (X.ex - X.wx) * X.p; it.z = X.wz + (X.ez - X.wz) * X.p;
+  it.yaw = angleTo(it.yaw, X.yaw, 8 * dt);
+  J.walk[X.idx] = WORLD.simT;
+  if (X.p >= 1) { mv.r = X.r2; mv.u = X.u2; mv.cross = null; loopPos(it, mv); }
+  return sp;
+}
+// someone on the zebra across this arm (0/1 the road along x, its -x/+x arm; 2/3 the road along z)
+const zebraBusy = (J, i) => WORLD.simT - J.walk[i] < 0.5;
+
+// ---------- panic spreads ----------
+// Someone who starts running sets off the people round them, and they the ones round them (two steps out)
+function spreadPanic(it, g) {
+  WORLD.mgrid.each(it.x - 7, it.z - 7, it.x + 7, it.z + 7, o => {
+    if (o === it || o.st !== ST.idle || !o.mv || o.def.mover !== 'walk' || o.mv.flee > 0) return;
+    if ((o.x - it.x) ** 2 + (o.z - it.z) ** 2 > 49) return;
+    o.mv.flee = 2; if (g < 2) o.mv.fsp = g + 1;
+  });
 }
 
 // ---------- roads, junctions, lanes and lights ----------
@@ -61,10 +125,11 @@ function genTraffic(rng) {
   for (const r0 of CITY.roads) if (r0.ax === 0) for (const r1 of CITY.roads) {
     if (r1.ax !== 1 || r1.c < r0.a - 8 || r1.c > r0.b + 8 || r0.c < r1.a - 8 || r0.c > r1.b + 8) continue;
     const J = { id: CITY.juncs.length, x: r1.c, z: r0.c, r: [r0, r1], off: hash2(Math.round(r1.c), Math.round(r0.c)) * SIG.C,
-      arm: [[r0.a < r1.c - 15, r0.b > r1.c + 15], [r1.a < r0.c - 15, r1.b > r0.c + 15]], walk: [0, 0, 0, 0], occ: [-9, -9] };
+      arm: [[r0.a < r1.c - 15, r0.b > r1.c + 15], [r1.a < r0.c - 15, r1.b > r0.c + 15]], walk: [-9, -9, -9, -9], occ: [-9, -9] };
     CITY.juncs.push(J); r0.js.push({ u: J.x, J }); r1.js.push({ u: J.z, J });
   }
   for (const r of CITY.roads) r.js.sort((p, q) => p.u - q.u);
+  CITY.jgrid = new Map(); for (const J of CITY.juncs) CITY.jgrid.set(Math.round((J.x - X0 - ROAD / 2) / P) * 1000 + Math.round((J.z - Z0 - ROAD / 2) / P), J);
   // the lights: each way in, at the near-right corner, facing the traffic coming
   for (const J of CITY.juncs) for (let ax = 0; ax < 2; ax++) for (const dir of [1, -1]) {
     if (!J.arm[ax][dir > 0 ? 0 : 1]) continue;
@@ -167,6 +232,13 @@ function oncoming(mv, J, uJ) {
   }
   return false;
 }
+// the arm a car leaves a junction by (as J.walk counts them): straight on, or the crossing road's, turning
+function exitArm(mv) {
+  if (mv.plan !== 'l' && mv.plan !== 'r') return mv.ax * 2 + (mv.dir > 0 ? 1 : 0);
+  const right = mv.plan === 'r', hx = mv.ax === 0 ? mv.dir : 0, hz = mv.ax === 0 ? 0 : mv.dir, ax2 = 1 - mv.ax;
+  const d2 = ax2 === 0 ? (right ? -hz : hz) : (right ? hx : -hx);
+  return ax2 * 2 + (d2 > 0 ? 1 : 0);
+}
 // into a junction: a quarter circle from the lane onto the crossing road's lane (the same one, counted from the
 // middle), starting and ending at the square's edges
 function startArc(it, mv, J, e) {
@@ -221,9 +293,10 @@ function driveStep(it, mv, dt, panic, ball) {
       // the light: stop at the line (just before the zebra) on red, and on amber when there's room to; and on green
       // too while anything from the other road is still in the square (one caught turning as the lights changed)
       const sg = sigState(J, mv.ax), line = front - 4.6;
-      if (line > -0.5 && (sg === 2 || (sg === 1 && line > mv.sp * mv.sp / 9) || WORLD.simT - J.occ[1 - mv.ax] < 0.4) && line + 2 < gap) { gap = line + 2; gsp = 0; }
-      // a left turn waits at the square's edge for a gap in the oncoming traffic
-      const wait = mv.plan === 'l' && toEdge > -1 && toEdge < 12 && oncoming(mv, J, uJ);
+      if (line > -0.5 && (sg === 2 || (sg === 1 && line > mv.sp * mv.sp / 9) || WORLD.simT - J.occ[1 - mv.ax] < 0.4 || zebraBusy(J, mv.ax * 2 + (mv.dir > 0 ? 0 : 1))) && line + 2 < gap) { gap = line + 2; gsp = 0; }
+      // a left turn waits at the square's edge for a gap in the oncoming traffic; any car waits there while people
+      // are on the zebra of the way it leaves by
+      const wait = toEdge > -1 && toEdge < 12 && ((mv.plan === 'l' && oncoming(mv, J, uJ)) || zebraBusy(J, exitArm(mv)));
       if (wait && toEdge + 2 < gap) { gap = toEdge + 2; gsp = 0; }
       // (in the square: the other road waits)
       if (Math.abs(it.x - J.x) < JBOX && Math.abs(it.z - J.z) < JBOX) J.occ[mv.ax] = WORLD.simT;
@@ -327,22 +400,57 @@ function updateMovers(dt0, ball) {
     const d = Math.hypot(dx, dz), mv = it.mv, edible = it.s <= ball.eatS;
     // fear: the goo near and big enough
     const scareR = ball.r * 3.2 + (mv.pet ? 1.5 : 5);
-    if (edible && d < scareR && ball.r > it.s * 0.35) mv.flee = 2.2;
+    if (edible && d < scareR && ball.r > it.s * 0.35) { if (mv.flee <= 0 && it.def.mover === 'walk') mv.fsp = 1; mv.flee = 2.2; }
     else if (mv.flee > 0) mv.flee -= dt;
     const panic = mv.flee > 0;
+    if (mv.fsp) { if (panic) spreadPanic(it, mv.fsp); mv.fsp = 0; }
     let moved = 0;
     if (mv.k === 'idle') { /* parked where it fell */ }
     else if (mv.k === 'drive') {
       moved = driveStep(it, mv, dt, panic, ball);
       if (panic && Math.random() < dt * 0.4 && d < 60) SFX.play('honk', it.def.s > 8 ? 0.7 : 1);
     } else if (mv.k === 'loop' && !panic) {
-      if (mv.wait > 0) mv.wait -= dt;
-      else { mv.u += mv.dir * mv.sp * dt / (2 * ((mv.r[2] - mv.r[0]) + (mv.r[3] - mv.r[1]))); loopPos(it, mv); moved = mv.sp; if (Math.random() < dt * 0.04) mv.wait = rand(1, 4); }
-      it.yaw = angleTo(it.yaw, mv.yawT, 8 * dt);
+      if (mv.cross) moved = crossStep(it, mv, dt);
+      else {
+        if (mv.wait > 0) mv.wait -= dt;
+        else {
+          const s0 = mv.seg;
+          mv.u += mv.dir * mv.sp * dt / (2 * ((mv.r[2] - mv.r[0]) + (mv.r[3] - mv.r[1]))); loopPos(it, mv); moved = mv.sp;
+          if (mv.seg !== s0 && Math.random() < 0.4) cornerCross(it, mv, s0);
+          else if (Math.random() < dt * 0.04) mv.wait = rand(1, 4);
+        }
+        it.yaw = angleTo(it.yaw, mv.yawT, 8 * dt);
+      }
+    } else if (mv.k === 'sit') {
+      // sitting: up and off once scared, once the seat goes, or once knocked off it
+      const off = Math.abs(it.x - mv.sx) + Math.abs(it.z - mv.sz) > 0.3;
+      if (mv.up > 0 || panic || off || (mv.seat && mv.seat.st !== ST.idle)) {
+        mv.up = off ? 1 : Math.min(1, mv.up + dt / 0.45);
+        it.anim[2] = 1 - mv.up; it.y = mv.y0 * (1 - mv.up);
+        if (mv.up >= 1) { it.y = 0; it.anim[1] = 1; it.anim[2] = 0; Object.assign(mv, { k: 'wander', hx: it.x, hz: it.z, R: 12, tx: it.x, tz: it.z, sp: rand(1.0, 1.5), wait: rand(0.5, 2) }); }
+      }
+    } else if (mv.k === 'follow' && !panic) {
+      // beside a friend, or a dog on its lead: keeping its place by them, catching up when left behind
+      const L = mv.L;
+      if (L.st !== ST.idle) Object.assign(mv, { k: 'wander', hx: it.x, hz: it.z, R: mv.pet ? 3 : 12, tx: it.x, tz: it.z, wait: 0 });
+      else {
+        const c = Math.cos(L.yaw), sn = Math.sin(L.yaw), tx = L.x + c * mv.ox + sn * mv.oz, tz = L.z - sn * mv.ox + c * mv.oz;
+        const ex = tx - it.x, ez = tz - it.z, el = Math.hypot(ex, ez);
+        if (el > 0.05) {
+          const sp = Math.min(el * 2.5, mv.pet ? 4.5 : 2.8), st = Math.min(el, sp * dt);
+          it.x += ex / el * st; it.z += ez / el * st; moved = sp;
+          it.yaw = angleTo(it.yaw, el > 0.3 ? Math.atan2(ex, ez) : L.yaw, 8 * dt);
+        } else it.yaw = angleTo(it.yaw, L.yaw, 4 * dt);
+      }
     } else {
       // wandering (or running away, from any kind)
       let tx, tz, sp;
-      if (panic) { const k = 1 / (d || 1); tx = it.x + dx * k * 10; tz = it.z + dz * k * 10; sp = (mv.pet ? mv.sp * 1.8 : 3.8); if (mv.k === 'loop') { mv.k = 'wander'; mv.R = 14; mv.sp = 1.3; } mv.hx = it.x; mv.hz = it.z; }
+      if (panic) {
+        const k = 1 / (d || 1); tx = it.x + dx * k * 10; tz = it.z + dz * k * 10; sp = (mv.pet ? mv.sp * 1.8 : 3.8);
+        if (mv.k === 'loop') { mv.k = 'wander'; mv.R = 14; mv.sp = 1.3; mv.cross = null; mv.tx = it.x; mv.tz = it.z; }
+        if (mv.wait > 100) mv.wait = 0;   // (one who was waiting in a queue wanders off afterwards)
+        if (mv.k !== 'follow') { mv.hx = it.x; mv.hz = it.z; }
+      }
       else {
         if (mv.wait > 0) { mv.wait -= dt; tx = it.x; tz = it.z; sp = 0; }
         else {
@@ -363,7 +471,7 @@ function updateMovers(dt0, ball) {
       }
     }
     // the walk cycle: legs swing with speed, arms go up in a panic
-    const kind = (it.def.anim && it.def.anim.kind) || 0;
+    const kind = mv.k === 'sit' ? 0 : (it.def.anim && it.def.anim.kind) || 0;
     if (kind === 1 || kind === 2) { it.anim[0] += moved * dt * (kind === 2 ? 26 / Math.max(0.2, it.def.s) : 5.2); it.anim[2] = damp(it.anim[2], Math.min(2, moved / 1.4), 8, dt); it.anim[1] = kind + (panic ? 10 : 0); }
     else if (kind === 3) { it.anim[0] += moved * dt / 0.34; it.anim[2] = 1; }
     if (it.yaw !== it.qYaw) { Q.yaw(it.q, it.yaw); it.qYaw = it.yaw; }

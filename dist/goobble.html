@@ -676,7 +676,8 @@ function icosphere(detail) {
 //   e     its worth in growth, as a diameter (the goo's volume grows by K_GROW x e^3)
 //   band  0 tiny (made near the goo only), 1 street size, 2 buildings and up
 //   col   how it blocks the goo while too big: { r, h } a cylinder or { hx, hz, h } a box
-//   anim  the animation kind (1 walk, 2 four legs, 3 wheels, 4 sway) and the pivots of its parts
+//   anim  the animation kind (1 walk, 2 four legs, 3 wheels, 4 sway, 5 traffic light, 6 sitting) and the pivots of
+//         its parts
 //   snd   the sound it makes going in
 const PROPS = {}, PROP_LIST = [];
 function prop(name, def) { def.name = name; def.e = def.e || def.s * 0.6; def.id = PROP_LIST.length; PROPS[name] = def; PROP_LIST.push(def); }
@@ -813,11 +814,14 @@ prop('barrier', { s: 1.3, band: 1, col: { hx: 0.6, hz: 0.25, h: 1.0 }, snd: 'cru
 } });
 
 // ---------- people and street things ----------
-// a person: legs (parts 1 and 2) swing from the hips, arms (3 and 4) from the shoulders
-const PERSON_PIV = { 1: [0, 0.92, 0], 2: [0, 0.92, 0], 3: [0, 1.42, 0], 4: [0, 1.42, 0] };
+// a person: thighs (parts 1 and 2) swing from the hips, shins (5 and 6) bend at the knees, arms (3 and 4) swing from
+// the shoulders. Sitting bends them all (anim kind 6)
+const PERSON_PIV = { 1: [0, 0.92, 0], 2: [0, 0.92, 0], 3: [0, 1.42, 0], 4: [0, 1.42, 0], 5: [0, 0.49, 0], 6: [0, 0.49, 0] };
 function buildPerson(m, opts = {}) {
-  m.part = 1; m.color(WHITE, 2).boxB(-0.1, 0.06, 0, 0.15, 0.88, 0.17); m.color('#2a2d36').boxB(-0.1, 0, 0.03, 0.15, 0.08, 0.24);
-  m.part = 2; m.color(WHITE, 2).boxB(0.1, 0.06, 0, 0.15, 0.88, 0.17); m.color('#2a2d36').boxB(0.1, 0, 0.03, 0.15, 0.08, 0.24);
+  m.part = 1; m.color(WHITE, 2).boxB(-0.1, 0.47, 0, 0.15, 0.47, 0.17);
+  m.part = 5; m.color(WHITE, 2).boxB(-0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(-0.1, 0, 0.03, 0.15, 0.08, 0.24);
+  m.part = 2; m.color(WHITE, 2).boxB(0.1, 0.47, 0, 0.15, 0.47, 0.17);
+  m.part = 6; m.color(WHITE, 2).boxB(0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(0.1, 0, 0.03, 0.15, 0.08, 0.24);
   m.part = 0; m.color(WHITE, 1).taper(0, 0.88, 0, 0.38, 0.22, 0.44, 0.24, 0.58, true, true);
   m.color(WHITE, 3).cyl(0, 1.46, 0, 0.06, 0.06, 0.06, 6, false);
   m.color(WHITE, 3).ball(0, 1.62, 0.01, 0.16, 1, 1.1);
@@ -1426,9 +1430,10 @@ prop('boat', { s: 5.0, e: 3.0, band: 1, col: { hx: 1.0, hz: 2.5, h: 1.8 }, snd: 
 // ============================================================
 // Far versions of the commonest props: the same shape and colours in a few boxes, drawn in place of the full mesh
 // when the thing is small on screen (06-render.js, LOD_PX). Same frame and colour slots as the full ones, so a
-// thing's record draws either; no animated parts (a far car's wheels don't turn, a far walker's legs don't swing).
+// thing's record draws either; no animated parts (a far car's wheels don't turn, a far walker's legs don't swing),
+// except a far person's legs, which go forward when they sit.
 // ============================================================
-function far(name, build) { prop(name + '_far', { s: PROPS[name].s, band: -1, build }); PROPS[name].lod = PROPS[name + '_far']; }
+function far(name, build, anim) { prop(name + '_far', { s: PROPS[name].s, band: -1, anim, build }); PROPS[name].lod = PROPS[name + '_far']; }
 
 function buildCarFar(m, o = {}) {
   const L = o.L || 4.3, W = 1.8, slot = o.color ? 0 : 1, cl = o.van ? L * 0.8 : L * 0.55, ch = o.van ? 1.0 : 0.55, cz = o.van ? -0.1 : -0.25, wz = L / 2 - 0.85;
@@ -1454,14 +1459,15 @@ function buildTreeFar(m, h, r, col) {
 far('tree', m => buildTreeFar(m, 5.2, 1.6, '#4cc25a'));
 far('tree2', m => buildTreeFar(m, 4.2, 1.35, '#7fd04a'));
 
+// (the legs are part 7: walking leaves them still, sitting turns them forward from the hips)
 function buildPersonFar(m, cap) {
-  m.color(WHITE, 2).boxB(0, 0, 0, 0.36, 0.94, 0.18);
+  m.part = 7; m.color(WHITE, 2).boxB(0, 0, 0, 0.36, 0.94, 0.18); m.part = 0;
   m.color(WHITE, 1).boxB(0, 0.88, 0, 0.62, 0.58, 0.24);
   m.color(WHITE, 3).boxB(0, 1.46, 0.01, 0.3, 0.3, 0.3);
   m.color(WHITE, cap ? 1 : 4).boxB(0, 1.7, -0.02, 0.33, 0.12, 0.33);
 }
-far('person', m => buildPersonFar(m, false));
-far('person2', m => buildPersonFar(m, true));
+far('person', m => buildPersonFar(m, false), { kind: 1, piv: { 7: [0, 0.92, 0] } });
+far('person2', m => buildPersonFar(m, true), { kind: 1, piv: { 7: [0, 0.92, 0] } });
 
 far('lamp', m => {
   m.color('#3a4252').boxB(0, 0, 0, 0.16, 4.75, 0.16).boxB(0, 4.7, 0.4, 0.08, 0.08, 0.95).boxB(0, 4.5, 0.85, 0.42, 0.22, 0.26);
@@ -1643,7 +1649,7 @@ function genCity(seed = 1) {
   const { P, NX, NZ, X0, Z0 } = CITY;
   CITY.seed = seed;
   worldReset(X0 - 400, Z0 - 400, NX * P + 800, NZ * P + 800);
-  CITY.blocks = []; CITY.noRoad = []; CITY.typeTex = new Uint8Array(NX * NZ);
+  CITY.blocks = []; CITY.noRoad = []; CITY.walks = new Map(); CITY.typeTex = new Uint8Array(NX * NZ);
   const R = RNG(seed * 7919 + 17);
   // landmarks, by block (their own block, or 2x2 merged): placed round downtown, the clock tower and the wheel
   // further out for the middle of a round
@@ -1723,8 +1729,11 @@ function building(x, z, yaw, parts, w, d, h, opts = {}) {
 function scatter(def, x, z, rng, opts = {}) {
   const d = PROPS[def], sc = opts.sc || 1, yaw = opts.yaw !== undefined ? opts.yaw : rng.r(0, TAU);
   const it = mkItem(d, x, z, yaw, sc, { seed: rng.i(0, 1e6) });
-  if (d.mover && !opts.still) return addMover(it, newMover(d.mover, it, rng, opts));
-  return addStatic(it);
+  // (people standing still wait there, and run once scared; parked cars stay put)
+  if (d.mover && (!opts.still || d.mover === 'walk')) return addMover(it, newMover(d.mover, it, rng, opts));
+  addStatic(it);
+  if (def === 'bench' && !opts.empty) benchSitters(it, rng);
+  return it;
 }
 
 function genHouses(b, rng) {
@@ -1981,7 +1990,15 @@ function sidewalkLife(b, rng, o) {
       if (rng.chance(0.4)) scatter(pick(['bike', 'scooter']), ax + ux * rng.r(5, len - 5) + ox, az + uz * rng.r(5, len - 5) + oz, rng, { yaw: faceOut + Math.PI / 2 });
     }
   }
-  for (let k = 0; k < o.people; k++) scatter(pick(['person', 'person2', 'person']), 0, 0, rng, { loop: [x0, z0, x1, z1], u: rng.r(0, 1) });
+  // people walking round it (crossing to the next block at a corner now and then: CITY.walks finds its path), some
+  // with a friend beside them, some with a dog
+  const loop = [x0, z0, x1, z1];
+  for (const [cx, cz] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) CITY.walks.set(_ck(cx, cz), loop);
+  for (let k = 0; k < o.people; k++) {
+    const p = scatter(pick(['person', 'person2', 'person']), 0, 0, rng, { loop, u: rng.r(0, 1) });
+    if (rng.chance(0.22)) scatter(rng.pick(['person', 'person2']), p.x, p.z, rng, { follow: p, ox: 0.62, oz: 0 });
+    else if (rng.chance(0.12)) scatter('dog', p.x, p.z, rng, { follow: p, ox: -0.55, oz: -0.7 });
+  }
 }
 
 // ---------- the start park: a fountain plaza and its lawns, busy with people and their things ----------
@@ -2107,10 +2124,15 @@ function genTiny(b) {
 // People walk round their block's sidewalk or wander a park; animals scurry about where they were put; cars,
 // buses and bikes drive their road's lane end to end, U-turning at each end. Everything runs from the goo once
 // the goo is big enough to eat it.
+// People: walking round a block ('loop', crossing at the corners now and then), wandering near a spot, sitting
+// (o.sit: on a seat or the ground, getting up and running once scared), standing and waiting (o.still: a queue, a bus
+// stop; running once scared), or walking beside someone (o.follow, a friend or a dog on its lead).
 function newMover(kind, it, rng, o) {
+  if (o.follow) return { k: 'follow', L: o.follow, ox: o.ox, oz: o.oz, sp: kind === 'walk' ? 1.3 : it.def.s * 2.6, flee: 0, pet: kind !== 'walk' };
   if (kind === 'walk') {
-    if (o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: rng.r(1.1, 1.6), flee: 0, wait: 0 }; loopPos(it, mv); return mv; }
-    return { k: 'wander', hx: it.x, hz: it.z, R: o.wander || 15, tx: it.x, tz: it.z, sp: rng.r(1.0, 1.5), flee: 0, wait: rng.r(0, 3) };
+    if (o.sit) { it.y = o.sit.y0; it.anim[0] = o.sit.pose; it.anim[1] = 6; it.anim[2] = 1; return { k: 'sit', seat: o.sit.seat || null, y0: o.sit.y0, sx: it.x, sz: it.z, up: 0, flee: 0 }; }
+    if (o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: rng.r(1.1, 1.6), flee: 0, wait: 0, seg: 0, cross: null }; loopPos(it, mv); return mv; }
+    return { k: 'wander', hx: it.x, hz: it.z, R: o.wander || (o.still ? 10 : 15), tx: it.x, tz: it.z, sp: rng.r(1.0, 1.5), flee: 0, wait: o.still ? 1e9 : rng.r(0, 3) };
   }
   if (kind === 'scurry') return { k: 'wander', hx: it.x, hz: it.z, R: o.home || 3, tx: it.x, tz: it.z, sp: it.def.s * rng.r(2.2, 3.2), flee: 0, wait: rng.r(0, 4), pet: true };
   return { k: 'idle' };
@@ -2120,13 +2142,72 @@ function loopPos(it, mv) {
   const [x0, z0, x1, z1] = mv.r, w = x1 - x0, h = z1 - z0, per = 2 * (w + h);
   let d = ((mv.u % 1) + 1) % 1 * per;
   let x, z, yaw;
+  let seg = 0;
   if (d < w) { x = x0 + d; z = z0; yaw = Math.PI / 2; }
-  else if ((d -= w) < h) { x = x1; z = z0 + d; yaw = 0; }
-  else if ((d -= h) < w) { x = x1 - d; z = z1; yaw = -Math.PI / 2; }
-  else { d -= w; x = x0; z = z1 - d; yaw = Math.PI; }
-  it.x = x; it.z = z;
+  else if ((d -= w) < h) { x = x1; z = z0 + d; yaw = 0; seg = 1; }
+  else if ((d -= h) < w) { x = x1 - d; z = z1; yaw = -Math.PI / 2; seg = 2; }
+  else { d -= w; x = x0; z = z1 - d; yaw = Math.PI; seg = 3; }
+  it.x = x; it.z = z; mv.seg = seg;
   if (mv.dir < 0) yaw += Math.PI;
   mv.yawT = yaw;
+}
+
+// ---------- crossing the road at a corner ----------
+// The path round a block passes a corner 7.75 m from the junction's middle both ways: right beside the zebra. Now and
+// then a walker carries straight on across the road to the next block's path (CITY.walks keeps each path by its
+// corners), waiting at the curb for the walk light: the first few seconds of red for that road, so they are across
+// before it goes green. While anyone is on a zebra, turning cars wait for it (J.walk, one per arm).
+const _ck = (x, z) => Math.round(x) * 100003 + Math.round(z);
+function juncAt(x, z) { const { X0, Z0, P, ROAD } = CITY; return CITY.jgrid.get(Math.round((x - X0 - ROAD / 2) / P) * 1000 + Math.round((z - Z0 - ROAD / 2) / P)) || null; }
+const WALK_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function cornerCross(it, mv, s0) {
+  const [x0, z0, x1, z1] = mv.r, C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  // (the corner just passed, and the way it was going)
+  const c = mv.dir > 0 ? C[(s0 + 1) % 4] : C[s0], h = mv.dir > 0 ? WALK_DIR[s0] : [-WALK_DIR[s0][0], -WALK_DIR[s0][1]];
+  const W = CITY.ROAD + CITY.SIDE, ex = c[0] + h[0] * W, ez = c[1] + h[1] * W, r2 = CITY.walks.get(_ck(ex, ez));
+  const J = r2 && juncAt(c[0] + h[0] * W / 2, c[1] + h[1] * W / 2);
+  if (!J) return;
+  const ax = h[0] !== 0 ? 1 : 0, side = ax === 1 ? c[1] > J.z : c[0] > J.x;   // (going along x crosses the road along z)
+  if (!J.arm[ax][side ? 1 : 0] || Math.abs(Math.abs(c[0] - J.x) - W / 2) > 1 || Math.abs(Math.abs(c[1] - J.z) - W / 2) > 1) return;
+  // (where it stands to wait: a little back from the curb, spread along it)
+  const j = rand(-0.6, 0.6), wx = c[0] - h[0] * 0.3 + h[1] * j, wz = c[1] - h[1] * 0.3 + h[0] * j;
+  const C2 = [[r2[0], r2[1]], [r2[2], r2[1]], [r2[2], r2[3]], [r2[0], r2[3]]], w2 = r2[2] - r2[0], h2 = r2[3] - r2[1];
+  let k2 = 0; for (let k = 1; k < 4; k++) if (Math.abs(C2[k][0] - ex) + Math.abs(C2[k][1] - ez) < Math.abs(C2[k2][0] - ex) + Math.abs(C2[k2][1] - ez)) k2 = k;
+  mv.cross = { J, ax, idx: ax * 2 + (side ? 1 : 0), wx, wz, ex, ez, yaw: Math.atan2(h[0], h[1]), st: 0, p: 0, r2, u2: [0, w2, w2 + h2, 2 * w2 + h2][k2] / (2 * (w2 + h2)) };
+}
+// to the curb, wait for the walk light, across
+function crossStep(it, mv, dt) {
+  const X = mv.cross, J = X.J;
+  if (X.st === 0) {
+    const ex = X.wx - it.x, ez = X.wz - it.z, el = Math.hypot(ex, ez);
+    if (el < 0.05) X.st = 1;
+    else { const st = Math.min(el, mv.sp * dt); it.x += ex / el * st; it.z += ez / el * st; it.yaw = angleTo(it.yaw, Math.atan2(ex, ez), 8 * dt); return mv.sp; }
+  }
+  if (X.st === 1) {
+    it.yaw = angleTo(it.yaw, X.yaw, 6 * dt);
+    const t = (WORLD.simT + J.off + (X.ax ? SIG.C / 2 : 0)) % SIG.C - SIG.G - SIG.A;   // (time into this road's red)
+    if (t > 0.5 && t < 5.5) { X.st = 2; X.len = Math.hypot(X.ex - X.wx, X.ez - X.wz); }
+    return 0;
+  }
+  const sp = 1.7;
+  X.p = Math.min(1, X.p + sp * dt / X.len);
+  it.x = X.wx + (X.ex - X.wx) * X.p; it.z = X.wz + (X.ez - X.wz) * X.p;
+  it.yaw = angleTo(it.yaw, X.yaw, 8 * dt);
+  J.walk[X.idx] = WORLD.simT;
+  if (X.p >= 1) { mv.r = X.r2; mv.u = X.u2; mv.cross = null; loopPos(it, mv); }
+  return sp;
+}
+// someone on the zebra across this arm (0/1 the road along x, its -x/+x arm; 2/3 the road along z)
+const zebraBusy = (J, i) => WORLD.simT - J.walk[i] < 0.5;
+
+// ---------- panic spreads ----------
+// Someone who starts running sets off the people round them, and they the ones round them (two steps out)
+function spreadPanic(it, g) {
+  WORLD.mgrid.each(it.x - 7, it.z - 7, it.x + 7, it.z + 7, o => {
+    if (o === it || o.st !== ST.idle || !o.mv || o.def.mover !== 'walk' || o.mv.flee > 0) return;
+    if ((o.x - it.x) ** 2 + (o.z - it.z) ** 2 > 49) return;
+    o.mv.flee = 2; if (g < 2) o.mv.fsp = g + 1;
+  });
 }
 
 // ---------- roads, junctions, lanes and lights ----------
@@ -2164,10 +2245,11 @@ function genTraffic(rng) {
   for (const r0 of CITY.roads) if (r0.ax === 0) for (const r1 of CITY.roads) {
     if (r1.ax !== 1 || r1.c < r0.a - 8 || r1.c > r0.b + 8 || r0.c < r1.a - 8 || r0.c > r1.b + 8) continue;
     const J = { id: CITY.juncs.length, x: r1.c, z: r0.c, r: [r0, r1], off: hash2(Math.round(r1.c), Math.round(r0.c)) * SIG.C,
-      arm: [[r0.a < r1.c - 15, r0.b > r1.c + 15], [r1.a < r0.c - 15, r1.b > r0.c + 15]], walk: [0, 0, 0, 0], occ: [-9, -9] };
+      arm: [[r0.a < r1.c - 15, r0.b > r1.c + 15], [r1.a < r0.c - 15, r1.b > r0.c + 15]], walk: [-9, -9, -9, -9], occ: [-9, -9] };
     CITY.juncs.push(J); r0.js.push({ u: J.x, J }); r1.js.push({ u: J.z, J });
   }
   for (const r of CITY.roads) r.js.sort((p, q) => p.u - q.u);
+  CITY.jgrid = new Map(); for (const J of CITY.juncs) CITY.jgrid.set(Math.round((J.x - X0 - ROAD / 2) / P) * 1000 + Math.round((J.z - Z0 - ROAD / 2) / P), J);
   // the lights: each way in, at the near-right corner, facing the traffic coming
   for (const J of CITY.juncs) for (let ax = 0; ax < 2; ax++) for (const dir of [1, -1]) {
     if (!J.arm[ax][dir > 0 ? 0 : 1]) continue;
@@ -2270,6 +2352,13 @@ function oncoming(mv, J, uJ) {
   }
   return false;
 }
+// the arm a car leaves a junction by (as J.walk counts them): straight on, or the crossing road's, turning
+function exitArm(mv) {
+  if (mv.plan !== 'l' && mv.plan !== 'r') return mv.ax * 2 + (mv.dir > 0 ? 1 : 0);
+  const right = mv.plan === 'r', hx = mv.ax === 0 ? mv.dir : 0, hz = mv.ax === 0 ? 0 : mv.dir, ax2 = 1 - mv.ax;
+  const d2 = ax2 === 0 ? (right ? -hz : hz) : (right ? hx : -hx);
+  return ax2 * 2 + (d2 > 0 ? 1 : 0);
+}
 // into a junction: a quarter circle from the lane onto the crossing road's lane (the same one, counted from the
 // middle), starting and ending at the square's edges
 function startArc(it, mv, J, e) {
@@ -2324,9 +2413,10 @@ function driveStep(it, mv, dt, panic, ball) {
       // the light: stop at the line (just before the zebra) on red, and on amber when there's room to; and on green
       // too while anything from the other road is still in the square (one caught turning as the lights changed)
       const sg = sigState(J, mv.ax), line = front - 4.6;
-      if (line > -0.5 && (sg === 2 || (sg === 1 && line > mv.sp * mv.sp / 9) || WORLD.simT - J.occ[1 - mv.ax] < 0.4) && line + 2 < gap) { gap = line + 2; gsp = 0; }
-      // a left turn waits at the square's edge for a gap in the oncoming traffic
-      const wait = mv.plan === 'l' && toEdge > -1 && toEdge < 12 && oncoming(mv, J, uJ);
+      if (line > -0.5 && (sg === 2 || (sg === 1 && line > mv.sp * mv.sp / 9) || WORLD.simT - J.occ[1 - mv.ax] < 0.4 || zebraBusy(J, mv.ax * 2 + (mv.dir > 0 ? 0 : 1))) && line + 2 < gap) { gap = line + 2; gsp = 0; }
+      // a left turn waits at the square's edge for a gap in the oncoming traffic; any car waits there while people
+      // are on the zebra of the way it leaves by
+      const wait = toEdge > -1 && toEdge < 12 && ((mv.plan === 'l' && oncoming(mv, J, uJ)) || zebraBusy(J, exitArm(mv)));
       if (wait && toEdge + 2 < gap) { gap = toEdge + 2; gsp = 0; }
       // (in the square: the other road waits)
       if (Math.abs(it.x - J.x) < JBOX && Math.abs(it.z - J.z) < JBOX) J.occ[mv.ax] = WORLD.simT;
@@ -2430,22 +2520,57 @@ function updateMovers(dt0, ball) {
     const d = Math.hypot(dx, dz), mv = it.mv, edible = it.s <= ball.eatS;
     // fear: the goo near and big enough
     const scareR = ball.r * 3.2 + (mv.pet ? 1.5 : 5);
-    if (edible && d < scareR && ball.r > it.s * 0.35) mv.flee = 2.2;
+    if (edible && d < scareR && ball.r > it.s * 0.35) { if (mv.flee <= 0 && it.def.mover === 'walk') mv.fsp = 1; mv.flee = 2.2; }
     else if (mv.flee > 0) mv.flee -= dt;
     const panic = mv.flee > 0;
+    if (mv.fsp) { if (panic) spreadPanic(it, mv.fsp); mv.fsp = 0; }
     let moved = 0;
     if (mv.k === 'idle') { /* parked where it fell */ }
     else if (mv.k === 'drive') {
       moved = driveStep(it, mv, dt, panic, ball);
       if (panic && Math.random() < dt * 0.4 && d < 60) SFX.play('honk', it.def.s > 8 ? 0.7 : 1);
     } else if (mv.k === 'loop' && !panic) {
-      if (mv.wait > 0) mv.wait -= dt;
-      else { mv.u += mv.dir * mv.sp * dt / (2 * ((mv.r[2] - mv.r[0]) + (mv.r[3] - mv.r[1]))); loopPos(it, mv); moved = mv.sp; if (Math.random() < dt * 0.04) mv.wait = rand(1, 4); }
-      it.yaw = angleTo(it.yaw, mv.yawT, 8 * dt);
+      if (mv.cross) moved = crossStep(it, mv, dt);
+      else {
+        if (mv.wait > 0) mv.wait -= dt;
+        else {
+          const s0 = mv.seg;
+          mv.u += mv.dir * mv.sp * dt / (2 * ((mv.r[2] - mv.r[0]) + (mv.r[3] - mv.r[1]))); loopPos(it, mv); moved = mv.sp;
+          if (mv.seg !== s0 && Math.random() < 0.4) cornerCross(it, mv, s0);
+          else if (Math.random() < dt * 0.04) mv.wait = rand(1, 4);
+        }
+        it.yaw = angleTo(it.yaw, mv.yawT, 8 * dt);
+      }
+    } else if (mv.k === 'sit') {
+      // sitting: up and off once scared, once the seat goes, or once knocked off it
+      const off = Math.abs(it.x - mv.sx) + Math.abs(it.z - mv.sz) > 0.3;
+      if (mv.up > 0 || panic || off || (mv.seat && mv.seat.st !== ST.idle)) {
+        mv.up = off ? 1 : Math.min(1, mv.up + dt / 0.45);
+        it.anim[2] = 1 - mv.up; it.y = mv.y0 * (1 - mv.up);
+        if (mv.up >= 1) { it.y = 0; it.anim[1] = 1; it.anim[2] = 0; Object.assign(mv, { k: 'wander', hx: it.x, hz: it.z, R: 12, tx: it.x, tz: it.z, sp: rand(1.0, 1.5), wait: rand(0.5, 2) }); }
+      }
+    } else if (mv.k === 'follow' && !panic) {
+      // beside a friend, or a dog on its lead: keeping its place by them, catching up when left behind
+      const L = mv.L;
+      if (L.st !== ST.idle) Object.assign(mv, { k: 'wander', hx: it.x, hz: it.z, R: mv.pet ? 3 : 12, tx: it.x, tz: it.z, wait: 0 });
+      else {
+        const c = Math.cos(L.yaw), sn = Math.sin(L.yaw), tx = L.x + c * mv.ox + sn * mv.oz, tz = L.z - sn * mv.ox + c * mv.oz;
+        const ex = tx - it.x, ez = tz - it.z, el = Math.hypot(ex, ez);
+        if (el > 0.05) {
+          const sp = Math.min(el * 2.5, mv.pet ? 4.5 : 2.8), st = Math.min(el, sp * dt);
+          it.x += ex / el * st; it.z += ez / el * st; moved = sp;
+          it.yaw = angleTo(it.yaw, el > 0.3 ? Math.atan2(ex, ez) : L.yaw, 8 * dt);
+        } else it.yaw = angleTo(it.yaw, L.yaw, 4 * dt);
+      }
     } else {
       // wandering (or running away, from any kind)
       let tx, tz, sp;
-      if (panic) { const k = 1 / (d || 1); tx = it.x + dx * k * 10; tz = it.z + dz * k * 10; sp = (mv.pet ? mv.sp * 1.8 : 3.8); if (mv.k === 'loop') { mv.k = 'wander'; mv.R = 14; mv.sp = 1.3; } mv.hx = it.x; mv.hz = it.z; }
+      if (panic) {
+        const k = 1 / (d || 1); tx = it.x + dx * k * 10; tz = it.z + dz * k * 10; sp = (mv.pet ? mv.sp * 1.8 : 3.8);
+        if (mv.k === 'loop') { mv.k = 'wander'; mv.R = 14; mv.sp = 1.3; mv.cross = null; mv.tx = it.x; mv.tz = it.z; }
+        if (mv.wait > 100) mv.wait = 0;   // (one who was waiting in a queue wanders off afterwards)
+        if (mv.k !== 'follow') { mv.hx = it.x; mv.hz = it.z; }
+      }
       else {
         if (mv.wait > 0) { mv.wait -= dt; tx = it.x; tz = it.z; sp = 0; }
         else {
@@ -2466,7 +2591,7 @@ function updateMovers(dt0, ball) {
       }
     }
     // the walk cycle: legs swing with speed, arms go up in a panic
-    const kind = (it.def.anim && it.def.anim.kind) || 0;
+    const kind = mv.k === 'sit' ? 0 : (it.def.anim && it.def.anim.kind) || 0;
     if (kind === 1 || kind === 2) { it.anim[0] += moved * dt * (kind === 2 ? 26 / Math.max(0.2, it.def.s) : 5.2); it.anim[2] = damp(it.anim[2], Math.min(2, moved / 1.4), 8, dt); it.anim[1] = kind + (panic ? 10 : 0); }
     else if (kind === 3) { it.anim[0] += moved * dt / 0.34; it.anim[2] = 1; }
     if (it.yaw !== it.qYaw) { Q.yaw(it.q, it.yaw); it.qYaw = it.yaw; }
@@ -2516,15 +2641,28 @@ function spot(b, k, it, o) { (b.spots || (b.spots = [])).push(Object.assign({ k,
 function mark(x, z, yaw) { return { x, z, yaw, st: ST.idle }; }
 const STILL = { still: true };
 const PEOPLE = ['person', 'person2'];
+// someone sitting: on a seat (a chair's top is at 0.50 m, a bench's at 0.47: hips just above it) or on the ground. They
+// get up and run once scared, and get up when the seat goes
+const SIT_Y = { chair: -0.335, bench: -0.365, ground: -0.8 };
+function sitPerson(x, z, yaw, rng, how, seat) { return place(rng.pick(PEOPLE), x, z, yaw, rng, { sit: { y0: SIT_Y[how], pose: how === 'ground' ? 1 : 0, seat } }); }
+function sitOn(seat, lx, lz, how, rng) { const [x, z] = toWorld(seat.x, seat.z, seat.yaw, lx, lz); return sitPerson(x, z, seat.yaw, rng, how, seat); }
+// a bench now and then has someone on it, at one end; sometimes two
+function benchSitters(bn, rng) {
+  if (!rng.chance(0.3)) return;
+  const s = rng.chance(0.5) ? 1 : -1;
+  sitOn(bn, s * 0.45, -0.05, 'bench', rng);
+  if (rng.chance(0.3)) sitOn(bn, -s * 0.45, -0.05, 'bench', rng);
+}
 
-// ---------- café terrace: a row of tables, a chair either side of each ----------
+// ---------- café terrace: a row of tables, a chair either side of each, people at some, now and then a waiter ----------
 function cafe(b, cx, cz, yaw, rng, n) {
   for (let i = 0; i < n; i++) {
     const lx = (i - (n - 1) / 2) * 1.9;
     spot(b, 'table', placeL('table', cx, cz, yaw, lx, 0, 0, rng));
-    placeL('chair', cx, cz, yaw, lx - 0.62, rng.r(-0.1, 0.1), Math.PI / 2 + rng.r(-0.3, 0.3), rng);
-    if (rng.chance(0.8)) placeL('chair', cx, cz, yaw, lx + 0.62, rng.r(-0.1, 0.1), -Math.PI / 2 + rng.r(-0.3, 0.3), rng);
-    if (rng.chance(0.25)) placeL(rng.pick(PEOPLE), cx, cz, yaw, lx + rng.r(-0.9, 0.9), 0.75, Math.PI + rng.r(-0.5, 0.5), rng, STILL);
+    const c1 = placeL('chair', cx, cz, yaw, lx - 0.62, rng.r(-0.1, 0.1), Math.PI / 2 + rng.r(-0.3, 0.3), rng);
+    if (rng.chance(0.45)) sitOn(c1, 0, -0.06, 'chair', rng);
+    if (rng.chance(0.8)) { const c2 = placeL('chair', cx, cz, yaw, lx + 0.62, rng.r(-0.1, 0.1), -Math.PI / 2 + rng.r(-0.3, 0.3), rng); if (rng.chance(0.45)) sitOn(c2, 0, -0.06, 'chair', rng); }
+    if (rng.chance(0.1)) placeL(rng.pick(PEOPLE), cx, cz, yaw, lx + rng.r(-0.9, 0.9), 0.75, Math.PI + rng.r(-0.5, 0.5), rng, STILL);
   }
 }
 function tableSmalls(t, rng, n) {
@@ -2559,8 +2697,8 @@ function shopFront(b, cx, cz, yaw, w, rng) {
 function picnic(b, x, z, rng, o = {}) {
   const yaw = o.yaw !== undefined ? o.yaw : rng.r(0, TAU), bl = spot(b, 'blanket', place('blanket', x, z, yaw, rng));
   if (o.people !== false) for (let k = 0, n = rng.i(1, 3); k < n; k++) {
-    const a = rng.r(0, TAU), px = x + Math.cos(a) * 1.35, pz = z + Math.sin(a) * 1.35;
-    place(rng.pick(PEOPLE), px, pz, Math.atan2(x - px, z - pz), rng, STILL);
+    const a = rng.r(0, TAU), px = x + Math.cos(a) * 1.3, pz = z + Math.sin(a) * 1.3;
+    sitPerson(px, pz, Math.atan2(x - px, z - pz), rng, 'ground', bl);
   }
   if (rng.chance(o.umb !== undefined ? o.umb : 0.25)) place('umbrella', x + rng.r(-1, 1), z + rng.r(-1, 1), 0, rng);
   return bl;
@@ -2612,8 +2750,8 @@ function benchSmalls(it, rng) {
 }
 // a person on a bench feeding the pigeons
 function pigeonFeeder(b, x, z, yaw, rng, n) {
-  const bn = spot(b, 'bench', place('bench', x, z, yaw, rng));
-  placeL(rng.pick(PEOPLE), x, z, yaw, rng.r(-0.4, 0.4), 0.3, 0, rng, STILL);
+  const bn = spot(b, 'bench', place('bench', x, z, yaw, rng, { empty: true }));
+  sitOn(bn, rng.r(-0.4, 0.4), -0.05, 'bench', rng);
   for (let k = 0, m = n || rng.i(6, 11); k < m; k++) { const a = rng.r(-1.2, 1.2), r = rng.r(1.0, 2.8); placeL('pigeon', x, z, yaw, Math.sin(a) * r, Math.cos(a) * r, rng.r(0, TAU), rng, { home: 1.2 }); }
   return bn;
 }
@@ -2668,7 +2806,7 @@ function houseYard(b, lot, rng) {
   else if (r < 0.65) {
     const [tx, tz] = toWorld(cx, cz, yaw, gx, gz);
     spot(b, 'table', place('table', tx, tz, 0, rng));
-    for (let k = 0, n = rng.i(2, 4); k < n; k++) { const a = k / n * TAU + 0.4; place('chair', tx + Math.sin(a) * 0.68, tz + Math.cos(a) * 0.68, a + Math.PI, rng); }
+    for (let k = 0, n = rng.i(2, 4); k < n; k++) { const a = k / n * TAU + 0.4, ch = place('chair', tx + Math.sin(a) * 0.68, tz + Math.cos(a) * 0.68, a + Math.PI, rng); if (rng.chance(0.3)) sitOn(ch, 0, -0.06, 'chair', rng); }
     if (rng.chance(0.7)) place('umbrella', tx, tz, 0, rng);
   } else if (r < 0.8) spot(b, 'sandbox', placeL('sandbox', cx, cz, yaw, gx, gz, 0, rng));
   if (rng.chance(0.25)) placeL('hoop', cx, cz, yaw, drive, -5.7, 0, rng);
@@ -2778,7 +2916,7 @@ function genBeach(rng) {
     place('umbrella', x, z, 0, rng);
     for (let k = 0, n = rng.i(1, 3); k < n; k++) {
       const tw = spot(B, 'towel', place('towel', ...toWorld(x, z, yaw, (k - (n - 1) / 2) * 1.15, rng.r(-0.5, 0.3)), yaw + rng.r(-0.15, 0.15), rng));
-      if (rng.chance(0.55)) place(rng.pick(PEOPLE), tw.x + rng.r(-0.3, 0.3), tw.z + rng.r(-0.3, 0.3), yaw, rng, STILL);
+      if (rng.chance(0.55)) sitOn(tw, rng.r(-0.1, 0.1), -0.45, 'ground', rng);
     }
     if (rng.chance(0.2)) picnic(B, ...toWorld(x, z, yaw, rng.r(-2.5, 2.5), rng.r(-3, -2)), rng, { yaw, umb: 0 });
   };
@@ -2837,7 +2975,7 @@ function parkScenes(b, rng, R) {
   for (let k = 0, n = rng.i(2, 4); k < n; k++) { const p = qp(quarters[1], 3); if (p) picnic(b, cx + p[0], cz + p[1], rng); }
   b.groves = [quarters[2], quarters[3]];
   // dog walkers on the paths, a pigeon feeder by the middle
-  for (let k = 0, n = rng.i(1, 3); k < n; k++) { const qx = rng.r(-R + 8, R - 8), qz = Math.sin(qx * 0.05) * 9; place(rng.pick(PEOPLE), cx + qx, cz + qz, 0, rng, { wander: 10 }); place('dog', cx + qx + 0.8, cz + qz + 0.5, 0, rng, { home: 2 }); }
+  for (let k = 0, n = rng.i(1, 3); k < n; k++) { const qx = rng.r(-R + 8, R - 8), qz = Math.sin(qx * 0.05) * 9; const w = place(rng.pick(PEOPLE), cx + qx, cz + qz, 0, rng, { wander: 10 }); place('dog', cx + qx + 0.8, cz + qz + 0.5, 0, rng, { follow: w, ox: -0.55, oz: -0.7 }); }
   if (rng.chance(0.6)) { const a = (rng.i(0, 5) + 0.5) / 6 * TAU; pigeonFeeder(b, cx + Math.cos(a) * 8.4, cz + Math.sin(a) * 8.4, Math.atan2(Math.cos(a), Math.sin(a)), rng); }
 }
 
@@ -3563,12 +3701,21 @@ void main() {
   int kind = int(i3.y + 0.5); bool panic = kind >= 10; if (panic) kind -= 10;
   float ph = i3.x, amt = i3.z;
   if (part > 0 && kind > 0) {
-    float ang = 0.0; int ax = 0;
+    float ang = 0.0, kn = 0.0; int ax = 0;
     if (kind == 1) {
-      float sw = sin(ph) * 0.6 * min(amt, 1.6);
-      if (part == 1) ang = sw; else if (part == 2) ang = -sw;
+      // walking: thigh and shin swing together, the knee bending as the leg comes forward
+      float sw = sin(ph) * 0.6 * min(amt, 1.6), kb = 0.8 * min(amt, 1.2);
+      if (part == 1 || part == 5) ang = sw; else if (part == 2 || part == 6) ang = -sw;
       else if (part == 3) ang = panic ? -2.75 + sin(ph * 2.0) * 0.4 : -sw * 0.9;
       else if (part == 4) ang = panic ? -2.75 - sin(ph * 2.0) * 0.4 : sw * 0.9;
+      if (part == 5) kn = max(0.0, -cos(ph)) * kb; else if (part == 6) kn = max(0.0, cos(ph)) * kb;
+    } else if (kind == 6) {
+      // sitting (amt 1 down, 0 stood up): on a seat (ph 0) thighs forward and shins down; on the ground (ph 1)
+      // knees up a little, feet out in front
+      bool gr = ph > 0.5;
+      if (part == 1 || part == 2 || part == 5 || part == 6 || part == 7) ang = (gr ? -1.9 : -1.35) * amt;
+      if (part == 5 || part == 6) kn = (gr ? 0.9 : 1.35) * amt;
+      if (part == 3 || part == 4) ang = (gr ? -0.8 : -0.5) * amt;
     } else if (kind == 2) {
       float sw = sin(ph) * 0.7 * min(amt, 1.5);
       if (part == 1) ang = sw; else if (part == 2) ang = -sw; else if (part == 8) { ang = sin(u_time * 7.0 + ph) * 0.5; ax = 1; }
@@ -3581,6 +3728,8 @@ void main() {
       if (part != lit) p = u_piv[part].xyz;
     }
     vec3 pv = u_piv[part].xyz;
+    // (a shin bends at its knee first, then swings with its thigh from the hip)
+    if ((kind == 1 || kind == 6) && (part == 5 || part == 6)) { p = rotX(p - pv, kn) + pv; n = rotX(n, kn); pv = u_piv[part - 4].xyz; }
     if (ax == 0) { p = rotX(p - pv, ang) + pv; n = rotX(n, ang); } else { p = rotY(p - pv, ang) + pv; n = rotY(n, ang); }
   }
   vec3 sc = i2.xyz * i0.w;

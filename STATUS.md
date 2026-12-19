@@ -111,6 +111,54 @@ grid of their own, the ones off the screen stepping less often; game logic at 90
 - T-junctions and the city's edges are tested less: the tool watches one four-way junction.
 - People don't use the zebras yet (part 3).
 
+### Part 3: people
+- **Knees, and sitting**: the person mesh has shins now (parts 5 and 6, bending at the knee), so walkers bend their
+  knees as each leg comes forward. Sitting is a new pose (anim kind 6): on a seat, thighs forward and shins down; on
+  the ground, knees up a little and feet out. The far person mesh's legs (part 7) also swing forward when sitting.
+- **Who sits where**:
+  - at café tables, about half the chairs, plus now and then a waiter standing;
+  - at garden tables, a third of the chairs;
+  - about a third of all benches, with one person at an end and sometimes two (the pigeon feeder always);
+  - round picnic blankets, on the ground facing the middle;
+  - on beach towels, facing the sea.
+- **Sitting and waiting people get up and run**: sitters stand up in under half a second, then run, once the goo
+  could eat them and comes close; they also get up when their chair, bench or blanket goes. People standing in
+  queues, at bus stops, behind market stalls and in playgrounds (still statues before) now wait in place, run when
+  scared, and wander off afterwards.
+- **Crossing at the zebras**: a walker going round a block now and then carries straight on at a corner across the
+  road to the next block's pavement. They wait at the curb, spread out along it, for the first few seconds of red for
+  that road, so they are across before it turns green. Cars wait for them: at the line, and before turning into a
+  road whose zebra has someone on it (`J.walk`, one per arm).
+- **Pairs and dogs**: about one walker in five has a friend walking beside them, and one in ten a dog on a lead,
+  which keeps its place behind them and catches up when left behind. The park's dog walkers' dogs now follow them too
+  (before, the dogs stayed near where they started).
+- **Panic spreads**: when someone starts running from the goo, the people within 7 m run too, and then the people
+  round them (two steps out). They run for 2 s and then calm down.
+- **Numbers**: 14,200 movers, against 9,400. Of these: 3,200 sitting, 500 waiting, 900 walking beside a friend,
+  420 dogs on leads, 3,900 walking round blocks.
+- **New test tool** `test/people.mjs` (see TOOLS.md).
+
+#### Verified
+- `people.mjs`:
+  - close-ups show someone sitting at a café table, on a bench and at a picnic, two walking together, and a dog on
+    its lead 0.9 m behind its owner;
+  - in a minute within 150 m of the start, 35 people started across a zebra and 30 got across (the rest were still
+    crossing), up to 10 waited at once, and a moving car came within 1.6 m of someone on a zebra 0 times;
+  - a goo able to eat people, 7 m from the start café: of 84 people within 25 m (31 sitting), 19 got up and 28 ran.
+    The picture shows them running with their arms up and the chairs left empty.
+- `traffic.mjs` with people crossing: 0 red runs and 0 overlapping cars.
+- Cost: `updateMovers` at an 80 m goo is 1.8 ms (1.4-1.9 after part 2); at a small goo 0.3-0.45 ms (0.2). Triangles
+  at 100 m: 1.71M (1.64M). Game logic over 12 pacing rounds: 1.53 ms.
+- Pacing: twelve repeatable rounds gave three stars in 9 (part 2: 9), none stuck under 10 m, median 336 m (361).
+- `phases.mjs` 1100x720 (seed 101, 425 m) and 844x390 (seed 102, 174 m; one chaotic run, 267 m after part 2),
+  smoke: no errors. At 40 s in the 1100x720 run, people run across the plaza with their arms up.
+
+#### Not verified
+- A real GPU or a real player; nothing has been seen moving on a real screen.
+- Whether this many people in a panic is fun or too busy: it is the owner's call.
+- People don't use the zebras when they flee or wander, only when walking round blocks; cyclists don't stop for
+  people crossing (they share the cars' lights).
+
 ## Round 3c (2026-12-19): far meshes for the commonest props
 
 "Done" stated first: the props that cost the most triangles far away get a cheap far mesh, swapped in when the thing

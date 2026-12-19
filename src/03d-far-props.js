@@ -1,9 +1,10 @@
 // ============================================================
 // Far versions of the commonest props: the same shape and colours in a few boxes, drawn in place of the full mesh
 // when the thing is small on screen (06-render.js, LOD_PX). Same frame and colour slots as the full ones, so a
-// thing's record draws either; no animated parts (a far car's wheels don't turn, a far walker's legs don't swing).
+// thing's record draws either; no animated parts (a far car's wheels don't turn, a far walker's legs don't swing),
+// except a far person's legs, which go forward when they sit.
 // ============================================================
-function far(name, build) { prop(name + '_far', { s: PROPS[name].s, band: -1, build }); PROPS[name].lod = PROPS[name + '_far']; }
+function far(name, build, anim) { prop(name + '_far', { s: PROPS[name].s, band: -1, anim, build }); PROPS[name].lod = PROPS[name + '_far']; }
 
 function buildCarFar(m, o = {}) {
   const L = o.L || 4.3, W = 1.8, slot = o.color ? 0 : 1, cl = o.van ? L * 0.8 : L * 0.55, ch = o.van ? 1.0 : 0.55, cz = o.van ? -0.1 : -0.25, wz = L / 2 - 0.85;
@@ -29,14 +30,15 @@ function buildTreeFar(m, h, r, col) {
 far('tree', m => buildTreeFar(m, 5.2, 1.6, '#4cc25a'));
 far('tree2', m => buildTreeFar(m, 4.2, 1.35, '#7fd04a'));
 
+// (the legs are part 7: walking leaves them still, sitting turns them forward from the hips)
 function buildPersonFar(m, cap) {
-  m.color(WHITE, 2).boxB(0, 0, 0, 0.36, 0.94, 0.18);
+  m.part = 7; m.color(WHITE, 2).boxB(0, 0, 0, 0.36, 0.94, 0.18); m.part = 0;
   m.color(WHITE, 1).boxB(0, 0.88, 0, 0.62, 0.58, 0.24);
   m.color(WHITE, 3).boxB(0, 1.46, 0.01, 0.3, 0.3, 0.3);
   m.color(WHITE, cap ? 1 : 4).boxB(0, 1.7, -0.02, 0.33, 0.12, 0.33);
 }
-far('person', m => buildPersonFar(m, false));
-far('person2', m => buildPersonFar(m, true));
+far('person', m => buildPersonFar(m, false), { kind: 1, piv: { 7: [0, 0.92, 0] } });
+far('person2', m => buildPersonFar(m, true), { kind: 1, piv: { 7: [0, 0.92, 0] } });
 
 far('lamp', m => {
   m.color('#3a4252').boxB(0, 0, 0, 0.16, 4.75, 0.16).boxB(0, 4.7, 0.4, 0.08, 0.08, 0.95).boxB(0, 4.5, 0.85, 0.42, 0.22, 0.26);
