@@ -114,6 +114,9 @@ function setCamera(eye, target, fov) {
 // A cell is rebuilt only when something leaves or joins it; a frame builds only a couple of milliseconds' worth (a
 // cell not built yet is sorted thing by thing), and spare time builds ahead, so cells are ready before they're seen.
 const BATCH_MS = 2;
+// a thing smaller than this on screen (its size, in pixels) is drawn with its prop's far mesh, if it has one
+let LOD_PX = 20;
+let _px = 1e9;
 function cellBatch(grid, k) {
   const m = grid.meta[k];
   m.dirty = false;
@@ -188,10 +191,14 @@ function collectCells(grid, rx0, rz0, rx1, rz1, minPx, vis, st) {
     if (!inView) return;
     if (inView === 2) {
       st.drawn++;
+      const lodCut = sCut * LOD_PX / minPx;
       for (const e of m.list) {
-        let lo = 0, hi = e.n;
-        while (lo < hi) { const mid = (lo + hi) >> 1; if (e.sz[mid] >= sCut) lo = mid + 1; else hi = mid; }
-        if (lo) pushBlock(e.d, lo === e.n ? e.buf : e.buf.subarray(0, lo * REC), lo);
+        const n = sizeRun(e, sCut);
+        if (!n) continue;
+        // (the ones small on screen even at the box's nearest point go to the far mesh)
+        const near = e.d.lod ? sizeRun(e, lodCut) : n;
+        if (near) pushBlock(e.d, near === e.n ? e.buf : e.buf.subarray(0, near * REC), near);
+        if (n > near) pushBlock(e.d.lod, e.buf.subarray(near * REC, n * REC), n - near);
       }
       return;
     }
@@ -199,23 +206,30 @@ function collectCells(grid, rx0, rz0, rx1, rz1, minPx, vis, st) {
     for (const it of m.items) { if (it.s < sCut) break; if (vis(it)) pushItem(it); }
   });
 }
+// how many of a batch's records (biggest first) are at least a size
+function sizeRun(e, cut) {
+  let lo = 0, hi = e.n;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (e.sz[mid] >= cut) lo = mid + 1; else hi = mid; }
+  return lo;
+}
 function pushRecs(d, src, off, n) {
   if ((d.n + n) * REC > d.buf.length) { const nb = new Float32Array(Math.max(d.buf.length * 2, (d.n + n) * REC)); nb.set(d.buf); d.buf = nb; }
   for (let i = 0; i < n * REC; i++) d.buf[d.n * REC + i] = src[off + i];
   d.n += n;
 }
+// (_px: its size on screen, left by the visibility test just before)
 function pushItem(it) {
-  if (!it.parts) { pushRecs(it.def, it.rec, 0, 1); return; }
+  if (!it.parts) { pushRecs(it.def.lod && _px < LOD_PX ? it.def.lod : it.def, it.rec, 0, 1); return; }
   for (let i = 0; i < it.parts.length; i++) pushRecs(it.parts[i].d, it.rec, i * REC, 1);
 }
 const _tmp = new Float32Array(REC * 24);
 // an item drawn at a pose other than its baked one (moving, flying, stuck)
-function pushItemPose(it, x, y, z, q, sc, matFlag) {
+function pushItemPose(it, x, y, z, q, sc, matFlag, farD) {
   const n = it.parts ? it.parts.length : 1;
   const buf = n * REC <= _tmp.length ? _tmp : new Float32Array(n * REC);
   writeRecs(buf, 0, it, x, y, z, q, sc);
   if (matFlag) for (let i = 0; i < n; i++) buf[i * REC + 15] += 11;
-  if (!it.parts) pushRecs(it.def, buf, 0, 1);
+  if (!it.parts) pushRecs(farD || it.def, buf, 0, 1);
   else for (let i = 0; i < n; i++) pushRecs(it.parts[i].d, buf, i * REC, 1);
 }
 // the ground area the camera sees, at a height: the four corner rays cut with that plane
@@ -241,14 +255,16 @@ function collectScene(extra) {
   st.cells = 0; st.drawn = 0; st.split = 0; st.built = 0; st.buildEnd = performance.now() + BATCH_MS;
   const vis = minPx => it => {
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
-    return it.s * f / Math.max(dist, 0.01) >= minPx && sphereInFrustum(P, it.x, it.cy, it.z, it.br);
+    _px = it.s * f / Math.max(dist, 0.01);
+    return _px >= minPx && sphereInFrustum(P, it.x, it.cy, it.z, it.br);
   };
   // buildings and landmarks: the ground the camera sees, widened toward the sun for their shadows
   const L = R.sun, sx = L[0] / L[1], sz = L[2] / L[1], sl = Math.hypot(sx, sz);
   const r2 = viewRect(0, far), r2h = viewRect(460, far);
   collectCells(WORLD.grids[2], Math.min(r2[0], r2h[0]) - 80, Math.min(r2[1], r2h[1]) - 80, Math.max(r2[2], r2h[2]) + 80 + 300 * sx, Math.max(r2[3], r2h[3]) + 80 + 300 * sz, 0.5, it => {
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
-    if (it.s * f / dist < 0.5) return false;
+    _px = it.s * f / dist;
+    if (_px < 0.5) return false;
     const hh = it.h / 2;
     return sphereInFrustum(P, it.x - sx * hh * 0.5, it.cy, it.z - sz * hh * 0.5, it.br + hh * sl);
   }, st);
@@ -261,8 +277,9 @@ function collectScene(extra) {
     if (it.st !== ST.idle || it.x < mx0 || it.x > mx1 || it.z < mz0 || it.z > mz1) continue;
     it.cy = it.y + it.h / 2;
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
-    if (it.s * f / Math.max(dist, 0.01) < 1.2 || !sphereInFrustum(P, it.x, it.cy, it.z, it.br)) continue;
-    pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false);
+    const px = it.s * f / Math.max(dist, 0.01);
+    if (px < 1.2 || !sphereInFrustum(P, it.x, it.cy, it.z, it.br)) continue;
+    pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false, px < LOD_PX ? it.def.lod : null);
   }
   if (extra) extra();
   let inst = 0; for (const d of PROP_LIST) inst += d.n;

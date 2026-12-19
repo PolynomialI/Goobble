@@ -9,6 +9,34 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
+## Round 3c (2026-12-19): far meshes for the commonest props
+
+"Done" stated first: the props that cost the most triangles far away get a cheap far mesh, swapped in when the thing
+is small on screen; no swap you can see side by side; far fewer triangles at 30 m and up; no extra culling cost; no
+errors at both sizes.
+
+### What's in
+- **Far meshes** (new `src/03d-far-props.js`) for car, taxi, van, both trees, both people, lamp, fence, blanket,
+  flowers and stall: the same shape and colours in a few boxes (a car is a body, cabin, windows and two wheel bars;
+  a tree a trunk and two rough balls; a person four boxes). `far(name, build)` makes `name_far` and points
+  `PROPS[name].lod` at it, so more can be added with one line each.
+- **The swap** (`src/06-render.js`): a thing is drawn with its far mesh when it would be under `LOD_PX` (20) pixels
+  tall on screen. A cell wholly in view finds its cut with a second binary search on its size-sorted batch, so the
+  swap costs nothing per thing; edge cells and movers test each thing.
+
+### Verified
+- Triangles drawn (`tris.mjs`, before / after): start at 6 m 0.08M / 0.06M, 30 m 1.18M / 0.34M, 100 m
+  6.30M / 1.64M; downtown at 100 m 2.91M / 0.77M; a suburb at 100 m 4.36M / 1.12M (about -73% from 30 m up).
+- Side-by-side screenshots with the far meshes off and on (start at 8 m, a suburb at 24 m, downtown at 60 m): no
+  difference you can pick out.
+- Collecting what to draw (`cull.mjs`, warm): within run-to-run noise of before (start at 100 m: 3.7 ms on, 4.1 ms
+  off in back-to-back runs).
+- `phases.mjs` 1100x720 (seed 101) and 844x390 (seed 102), smoke: no errors.
+
+### Not verified
+- Frame rate on a real GPU (the tests use a software GPU). Fewer triangles should help most on Chromebooks and
+  phones, but that is not measured.
+
 ## Round 3b (2026-12-19): a full city, placed the way it would really be
 
 "Done" stated first: streets with cars parked in marked bays; the start park, gardens, shops, parks, plazas and the
@@ -62,8 +90,7 @@ and after; bot pacing re-checked; no errors at both sizes.
   Drawn instances at 100 m: 38k (26k before), mostly parked cars.
 
 ### Not verified
-- Frame rate on a real GPU with the extra instances (the next step is cheaper distant meshes for the commonest
-  props, which should more than pay for them).
+- Frame rate on a real GPU with the extra instances (round 3c's far meshes cut the triangles to about a quarter).
 
 ## Round 3a (2026-12-19): the magnet and the steering
 

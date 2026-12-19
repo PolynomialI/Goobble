@@ -17,6 +17,7 @@ JavaScript costs `phases.mjs` prints are real CPU numbers for this machine.
 | `node test/gear.mjs [w] [h] [touch]` | The gear screen with 900 coins: buys, a colour, the grey and MAX states, back to home, a round started; prints the saved levels and the round's stats. (The coins pill doesn't count down here: the held frame loop holds its animation too.) |
 | `node test/layout.mjs [w] [h] [touch]` | Home, play (with the touch stick shown when `touch`), pause and results at one window size. |
 | `node test/cull.mjs` | Fixed views (start, downtown, a suburb; goo 0.6 to 300 m), every cell batch built first: `collectScene` time (first call and averaged), instances, cells. Compare before and after a culling or city change. |
+| `node test/tris.mjs [LOD_PX]` | Triangles drawn at fixed views (start at 6, 30 and 100 m, downtown and a suburb at 100 m) and the props that cost the most. `0` turns the far meshes off, for a before and after. |
 | `node test/loadtime.mjs` | Loading costs: `genCity` and the prop meshes on their own, the navigation to the home screen, each boot step (`MAIN.boot`), the first frame; the city's item and mover counts. |
 | `node test/pull.mjs [goo width m]` | The magnet up close: the goo rolls slowly at a row of small things on cleared ground; 16 frames 1/12 s apart at 2x pixels (`shots/pull-strip-*.png`): the lean, slide and hop in the outer ring, the tendril. |
 | `node test/steer.mjs` | Steering: time for a full-speed reversal, the lean's peak and how long it sloshes, at three sizes. |

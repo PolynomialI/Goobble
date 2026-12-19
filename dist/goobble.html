@@ -1414,6 +1414,67 @@ prop('boat', { s: 5.0, e: 3.0, band: 1, col: { hx: 1.0, hz: 2.5, h: 1.8 }, snd: 
   m.color('#c98a4b').boxB(0, 0.72, 1.3, 1.5, 0.04, 1.4);
 } });
 
+// ---- 03d-far-props.js ----
+// ============================================================
+// Far versions of the commonest props: the same shape and colours in a few boxes, drawn in place of the full mesh
+// when the thing is small on screen (06-render.js, LOD_PX). Same frame and colour slots as the full ones, so a
+// thing's record draws either; no animated parts (a far car's wheels don't turn, a far walker's legs don't swing).
+// ============================================================
+function far(name, build) { prop(name + '_far', { s: PROPS[name].s, band: -1, build }); PROPS[name].lod = PROPS[name + '_far']; }
+
+function buildCarFar(m, o = {}) {
+  const L = o.L || 4.3, W = 1.8, slot = o.color ? 0 : 1, cl = o.van ? L * 0.8 : L * 0.55, ch = o.van ? 1.0 : 0.55, cz = o.van ? -0.1 : -0.25, wz = L / 2 - 0.85;
+  m.mat = MAT.shiny; m.color(o.color || WHITE, slot);
+  m.boxB(0, 0.32, 0, W, 0.5, L);
+  m.taper(0, 0.82, cz, W * 0.92, cl, W * 0.78, o.van ? L * 0.76 : L * 0.42, ch, true, false);
+  m.mat = 0; m.color('#24324a').taper(0, 0.86, cz, W * 0.93, cl * 0.98, W * 0.8, cl * 0.98 - L * 0.13, ch * 0.78, false, false);
+  m.color('#1d1f27').boxB(0, 0, wz, W * 1.02, 0.62, 0.66).boxB(0, 0, -wz, W * 1.02, 0.62, 0.66);
+  if (o.taxi) { m.mat = MAT.lit; m.color('#fff0a0').boxB(0, 1.37, -0.25, 0.5, 0.16, 0.22); m.mat = 0; }
+}
+far('car', m => buildCarFar(m));
+far('taxi', m => buildCarFar(m, { color: '#ffc21f', taxi: true }));
+far('van', m => buildCarFar(m, { L: 5.1, van: true }));
+
+function buildTreeFar(m, h, r, col) {
+  m.color('#8a5a36').cyl(0, 0, 0, r * 0.14, r * 0.09, h * 0.55, 5, false);
+  m.mat = MAT.leaves;
+  const c = hexToRgb(col);
+  m.color(c).ball(0, h * 0.64, 0, r * 1.08, 0);
+  m.color(c.map(v => v * 1.06)).ball(0, h * 0.84, 0, r * 0.72, 0);
+  m.mat = 0;
+}
+far('tree', m => buildTreeFar(m, 5.2, 1.6, '#4cc25a'));
+far('tree2', m => buildTreeFar(m, 4.2, 1.35, '#7fd04a'));
+
+function buildPersonFar(m, cap) {
+  m.color(WHITE, 2).boxB(0, 0, 0, 0.36, 0.94, 0.18);
+  m.color(WHITE, 1).boxB(0, 0.88, 0, 0.62, 0.58, 0.24);
+  m.color(WHITE, 3).boxB(0, 1.46, 0.01, 0.3, 0.3, 0.3);
+  m.color(WHITE, cap ? 1 : 4).boxB(0, 1.7, -0.02, 0.33, 0.12, 0.33);
+}
+far('person', m => buildPersonFar(m, false));
+far('person2', m => buildPersonFar(m, true));
+
+far('lamp', m => {
+  m.color('#3a4252').boxB(0, 0, 0, 0.16, 4.75, 0.16).boxB(0, 4.7, 0.4, 0.08, 0.08, 0.95).boxB(0, 4.5, 0.85, 0.42, 0.22, 0.26);
+  m.mat = MAT.lit; m.color('#fff3b0').boxB(0, 4.48, 0.85, 0.36, 0.03, 0.22); m.mat = 0;
+});
+far('fence', m => {
+  m.color('#f4f1ea').boxB(-1.46, 0, 0, 0.08, 0.95, 0.08).boxB(1.46, 0, 0, 0.08, 0.95, 0.08).boxB(0, 0.05, 0, 2.84, 0.82, 0.025);
+});
+far('blanket', m => { m.color(WHITE, 1).boxB(0, 0, 0, 1.8, 0.025, 1.4); });
+far('flowers', m => {
+  m.color('#9a6a3e').boxB(0, 0, 0, 1.6, 0.14, 0.7);
+  m.mat = MAT.leaves; m.color('#3fa850').boxB(0, 0.14, 0, 1.45, 0.18, 0.5); m.mat = 0;
+  m.color('#ff6cc4').boxB(0, 0.32, 0, 1.3, 0.04, 0.36);
+});
+far('stall', m => {
+  m.color('#c98a4b').boxB(0, 0, 0.3, 3.0, 0.85, 1.0);
+  m.color('#ff8f1f').boxB(0, 0.85, 0.3, 3.0, 0.24, 0.85);
+  m.color('#3a4252').boxB(-1.5, 0, -0.35, 0.07, 2.5, 0.07).boxB(1.5, 0, -0.35, 0.07, 2.5, 0.07);
+  m.color(WHITE, 1).push().translate(0, 2.42, 0.2).rotX(0.22).boxB(0, 0, 0, 3.1, 0.06, 1.6).pop();
+});
+
 // ---- 04-world.js ----
 // ============================================================
 // The world's things: items, their spatial grids, their draw records
@@ -2834,6 +2895,9 @@ function setCamera(eye, target, fov) {
 // A cell is rebuilt only when something leaves or joins it; a frame builds only a couple of milliseconds' worth (a
 // cell not built yet is sorted thing by thing), and spare time builds ahead, so cells are ready before they're seen.
 const BATCH_MS = 2;
+// a thing smaller than this on screen (its size, in pixels) is drawn with its prop's far mesh, if it has one
+let LOD_PX = 20;
+let _px = 1e9;
 function cellBatch(grid, k) {
   const m = grid.meta[k];
   m.dirty = false;
@@ -2908,10 +2972,14 @@ function collectCells(grid, rx0, rz0, rx1, rz1, minPx, vis, st) {
     if (!inView) return;
     if (inView === 2) {
       st.drawn++;
+      const lodCut = sCut * LOD_PX / minPx;
       for (const e of m.list) {
-        let lo = 0, hi = e.n;
-        while (lo < hi) { const mid = (lo + hi) >> 1; if (e.sz[mid] >= sCut) lo = mid + 1; else hi = mid; }
-        if (lo) pushBlock(e.d, lo === e.n ? e.buf : e.buf.subarray(0, lo * REC), lo);
+        const n = sizeRun(e, sCut);
+        if (!n) continue;
+        // (the ones small on screen even at the box's nearest point go to the far mesh)
+        const near = e.d.lod ? sizeRun(e, lodCut) : n;
+        if (near) pushBlock(e.d, near === e.n ? e.buf : e.buf.subarray(0, near * REC), near);
+        if (n > near) pushBlock(e.d.lod, e.buf.subarray(near * REC, n * REC), n - near);
       }
       return;
     }
@@ -2919,23 +2987,30 @@ function collectCells(grid, rx0, rz0, rx1, rz1, minPx, vis, st) {
     for (const it of m.items) { if (it.s < sCut) break; if (vis(it)) pushItem(it); }
   });
 }
+// how many of a batch's records (biggest first) are at least a size
+function sizeRun(e, cut) {
+  let lo = 0, hi = e.n;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (e.sz[mid] >= cut) lo = mid + 1; else hi = mid; }
+  return lo;
+}
 function pushRecs(d, src, off, n) {
   if ((d.n + n) * REC > d.buf.length) { const nb = new Float32Array(Math.max(d.buf.length * 2, (d.n + n) * REC)); nb.set(d.buf); d.buf = nb; }
   for (let i = 0; i < n * REC; i++) d.buf[d.n * REC + i] = src[off + i];
   d.n += n;
 }
+// (_px: its size on screen, left by the visibility test just before)
 function pushItem(it) {
-  if (!it.parts) { pushRecs(it.def, it.rec, 0, 1); return; }
+  if (!it.parts) { pushRecs(it.def.lod && _px < LOD_PX ? it.def.lod : it.def, it.rec, 0, 1); return; }
   for (let i = 0; i < it.parts.length; i++) pushRecs(it.parts[i].d, it.rec, i * REC, 1);
 }
 const _tmp = new Float32Array(REC * 24);
 // an item drawn at a pose other than its baked one (moving, flying, stuck)
-function pushItemPose(it, x, y, z, q, sc, matFlag) {
+function pushItemPose(it, x, y, z, q, sc, matFlag, farD) {
   const n = it.parts ? it.parts.length : 1;
   const buf = n * REC <= _tmp.length ? _tmp : new Float32Array(n * REC);
   writeRecs(buf, 0, it, x, y, z, q, sc);
   if (matFlag) for (let i = 0; i < n; i++) buf[i * REC + 15] += 11;
-  if (!it.parts) pushRecs(it.def, buf, 0, 1);
+  if (!it.parts) pushRecs(farD || it.def, buf, 0, 1);
   else for (let i = 0; i < n; i++) pushRecs(it.parts[i].d, buf, i * REC, 1);
 }
 // the ground area the camera sees, at a height: the four corner rays cut with that plane
@@ -2961,14 +3036,16 @@ function collectScene(extra) {
   st.cells = 0; st.drawn = 0; st.split = 0; st.built = 0; st.buildEnd = performance.now() + BATCH_MS;
   const vis = minPx => it => {
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
-    return it.s * f / Math.max(dist, 0.01) >= minPx && sphereInFrustum(P, it.x, it.cy, it.z, it.br);
+    _px = it.s * f / Math.max(dist, 0.01);
+    return _px >= minPx && sphereInFrustum(P, it.x, it.cy, it.z, it.br);
   };
   // buildings and landmarks: the ground the camera sees, widened toward the sun for their shadows
   const L = R.sun, sx = L[0] / L[1], sz = L[2] / L[1], sl = Math.hypot(sx, sz);
   const r2 = viewRect(0, far), r2h = viewRect(460, far);
   collectCells(WORLD.grids[2], Math.min(r2[0], r2h[0]) - 80, Math.min(r2[1], r2h[1]) - 80, Math.max(r2[2], r2h[2]) + 80 + 300 * sx, Math.max(r2[3], r2h[3]) + 80 + 300 * sz, 0.5, it => {
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
-    if (it.s * f / dist < 0.5) return false;
+    _px = it.s * f / dist;
+    if (_px < 0.5) return false;
     const hh = it.h / 2;
     return sphereInFrustum(P, it.x - sx * hh * 0.5, it.cy, it.z - sz * hh * 0.5, it.br + hh * sl);
   }, st);
@@ -2981,8 +3058,9 @@ function collectScene(extra) {
     if (it.st !== ST.idle || it.x < mx0 || it.x > mx1 || it.z < mz0 || it.z > mz1) continue;
     it.cy = it.y + it.h / 2;
     const dist = Math.hypot(it.x - cam[0], it.cy - cam[1], it.z - cam[2]);
-    if (it.s * f / Math.max(dist, 0.01) < 1.2 || !sphereInFrustum(P, it.x, it.cy, it.z, it.br)) continue;
-    pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false);
+    const px = it.s * f / Math.max(dist, 0.01);
+    if (px < 1.2 || !sphereInFrustum(P, it.x, it.cy, it.z, it.br)) continue;
+    pushItemPose(it, it.x, it.y, it.z, it.q, it.sc, false, px < LOD_PX ? it.def.lod : null);
   }
   if (extra) extra();
   let inst = 0; for (const d of PROP_LIST) inst += d.n;
