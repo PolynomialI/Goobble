@@ -63,9 +63,14 @@ feel right to a person (not the bot) is a guess.
 - Phases at 1100x720 (241 m) and 844x390 (337 m), smoke: no errors.
 - Screenshots of home, HUD 40 s in, results and the replaced missions at 1100x720 and 640x360: the card, chips and
   rows fit and read.
-- **Found on the way, not fixed** (from before this round): the big wheel stands twice in every city, in the same
-  spot (`genCity` places every landmark, and `genPark` places the wheel's park landmark again). It's drawn twice and
-  eating it gives double growth. The "N landmarks" mission counts it once.
+- **Fixed at the owner's word** (found on the way, from before this round): the big wheel stood twice in every city,
+  in the same spot (`genCity` places every landmark, and `genPark` placed the wheel's park landmark again): drawn
+  twice, double growth when eaten. `genPark` no longer places it. After: `test/missions.mjs` finds each of the seven
+  landmarks once (a check added) and passes; `test/landmarks.mjs` shows the one wheel in its park; smoke clean.
+  Pacing, 24 rounds each (`pacing.mjs 6 4`) on the build before and after: three stars in 19 and 20, stuck under 10 m
+  in 2 and 0, median 404 m and 398 m. (A first 12-round run after the fix had 2 stuck at about 5 m, long before the
+  wheel matters; see the note on `pacing.mjs` in `test/TOOLS.md`: a round depends on the rounds before it in the same
+  run, and removing an item shifts every later item's id, so the bot's rounds all change.)
 
 ### Not verified
 - A real player: whether the targets, times and coins feel right. They're set from the bot (eats 20-35 people in a

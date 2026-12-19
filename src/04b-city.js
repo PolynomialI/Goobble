@@ -283,10 +283,7 @@ function tower(cx, cz, w, rng, slim) {
 
 function genPark(b, rng) {
   const cx = b.cx, cz = b.cz, R = (b.x1 - b.x0) / 2 - 5;
-  if (b.lm) {
-    const it = addStatic(mkItem(PROPS[b.lm.def], cx, cz, 0, 1));
-    it.landmark = true;
-  }
+  // (a park with a landmark, the big wheel: genCity places the wheel itself, with the other landmarks)
   if (!b.lm) {
     scatter(rng.chance(0.5) ? 'fountain' : 'statue', cx, cz, rng, { yaw: 0, sc: rng.r(0.8, 1.1) });
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; spot(b, 'bench', scatter('bench', cx + Math.cos(a) * 11, cz + Math.sin(a) * 11, rng, { yaw: -a + Math.PI / 2 + Math.PI })); }

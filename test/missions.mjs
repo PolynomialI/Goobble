@@ -77,7 +77,7 @@ const pre = JSON.stringify(res.S);
 await page.reload(); await page.waitForFunction(() => typeof G !== 'undefined' && G.state !== 'loading', null, { timeout: 60000 });
 check(await page.evaluate(() => JSON.stringify(G.save.missions)) === pre, 'missions the same after a reload');
 
-// 5. landmark missions: only the named one counts; "N in a round" counts each landmark once (whatever stands twice)
+// 5. landmark missions: only the named one counts; "N in a round" counts each landmark once
 const lm = await page.evaluate(() => {
   const S = G.save.missions, keep = JSON.stringify(S);
   goHome();
@@ -88,7 +88,7 @@ const lm = await page.evaluate(() => {
   const out = { found: all.map(i => i.def.name) };
   const eat = name => { const it = all.find(i => i.def.name === name && !seen.has(i)); if (it) { seen.add(it); missionEat(it); } return !!it; };
   eat('lm_clock'); out.afterClock = MIS.run.map(r => [r.done, r.have]);
-  eat('lm_wheel'); eat('lm_wheel'); out.afterWheels = MIS.run.map(r => [r.done, r.have]);
+  eat('lm_wheel'); out.afterWheels = MIS.run.map(r => [r.done, r.have]);
   eat('lm_saucer'); out.afterSaucer = MIS.run.map(r => [r.done, r.have]);
   for (let i = 0; i < 60; i++) { G.round.t += 1 / 30; missionsTick(); }
   out.sizeFail = MIS.run[2].fail && !MIS.run[2].done;
@@ -98,7 +98,8 @@ const lm = await page.evaluate(() => {
 });
 console.log('landmarks in the city: ' + lm.found.join(' '));
 check(lm.afterClock[0][0] === false && lm.afterClock[1][1] === 1, 'clock: wheel mission not done, "3 landmarks" at 1');
-check(lm.afterWheels[0][0] === true && lm.afterWheels[1][1] === 2, 'wheel (twice): wheel mission done, "3 landmarks" at 2');
+check(lm.afterWheels[0][0] === true && lm.afterWheels[1][1] === 2, 'wheel: wheel mission done, "3 landmarks" at 2');
+check(lm.found.length === 7 && new Set(lm.found).size === 7, 'each landmark stands once');
 check(lm.afterSaucer[1][0] === true && lm.afterSaucer[1][1] === 3, 'saucer: "3 landmarks" done');
 check(lm.sizeFail, 'size mission past its time: failed, not done');
 
