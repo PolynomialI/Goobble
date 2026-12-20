@@ -76,10 +76,14 @@ function renderInit(canvas) {
   return true;
 }
 // the block-type texture for the ground (one texel a block)
+// and the jungle's painted ground map (a pixel of it elsewhere)
 function renderCity() {
   if (R.typesTex) gl.deleteTexture(R.typesTex);
+  if (R.mapTex) gl.deleteTexture(R.mapTex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   R.typesTex = GLX.tex(CITY.NX, CITY.NZ, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST, CITY.typeTex);
+  const jg = CITY.map === 'jungle';
+  R.mapTex = jg ? GLX.tex(JUNGLE.N, JUNGLE.N, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR, JUNGLE.tex) : GLX.tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST, new Uint8Array(4));
 }
 function renderResize() {
   const dpr = window.devicePixelRatio || 1;
@@ -371,6 +375,8 @@ function renderFrame(opts) {
   gl.uniform3f(pr.u.u_road, CITY.P, CITY.ROAD, CITY.SIDE); gl.uniform2f(pr.u.u_isl, ISLAND.a, ISLAND.b);
   const nr = new Float32Array(32); CITY.noRoad.slice(0, 8).forEach((r, i) => nr.set([r.x0, r.z0, r.x1, r.z1], i * 4));
   gl.uniform4fv(pr.u.u_noRoad, nr); gl.uniform1i(pr.u.u_noRoadN, Math.min(8, CITY.noRoad.length));
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.mapTex); gl.uniform1i(pr.u.u_mapTex, 1); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(pr.u.u_map, CITY.map === 'jungle' ? 1 : 0); gl.uniform4f(pr.u.u_mapRect, JUNGLE.x0, JUNGLE.z0, JUNGLE.size, JUNGLE.size);
   gl.bindVertexArray(R.groundVao); gl.drawArrays(gl.TRIANGLES, 0, 6);
   drawProps(R.progs.prop, false);
   drawParticles(false);

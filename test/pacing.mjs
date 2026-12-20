@@ -1,7 +1,7 @@
 // Pacing over many bot rounds, each repeatable (Math.random seeded for the whole round, not only the city).
 // The bot is chaotic: one changed random draw can turn a 400 m round into one stuck at the start, so judge a change
 // by the spread of many rounds, not by one.
-// usage: node test/pacing.mjs [seeds] [shifts] [secs] [hz]   (seeds 100.., each played with its random stream shifted 0..;
+// usage: [MAP=jungle] node test/pacing.mjs [seeds] [shifts] [secs] [hz]   (MAP: the map played, the city unless given; seeds 100.., each played with its random stream shifted 0..;
 // hz: the game's steps a second, 30 unless given)
 import { open } from './harness.mjs';
 import fs from 'node:fs';
@@ -11,7 +11,8 @@ const { browser, page, errors } = await open({ w: 800, h: 500 });
 await page.addScriptTag({ content: fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'botlib.js'), 'utf8') });
 const rows = [];
 for (let s = 0; s < nSeeds; s++) for (let sh = 0; sh < nShifts; sh++) {
-  rows.push(await page.evaluate(([seed, shift, secs, hz]) => {
+  rows.push(await page.evaluate(([seed, shift, secs, hz, map]) => {
+    if (map) { G.save.stars = 99; G.save.map = map; }
     // (sound off: a sound is skipped if the same one played a moment ago by the audio clock, which is real time, and
     // some draw random numbers, so with sound on a round's random stream depends on how fast this machine runs)
     SFX.on = false;
@@ -22,7 +23,7 @@ for (let s = 0; s < nSeeds; s++) for (let sh = 0; sh < nShifts; sh++) {
     while (G.state === 'play') { readInput(); updateGame(1 / hz); fr++; if (G.round.stars > n) { n = G.round.stars; stars.push(Math.round(G.round.t)); } }
     Math.random = mr;
     return { seed, shift, stars, maxD: G.round.maxD, ms: (performance.now() - t0) / fr };
-  }, [100 + s, sh, secs, hz]));
+  }, [100 + s, sh, secs, hz, process.env.MAP || '']));
   const r = rows[rows.length - 1];
   console.log(`seed ${r.seed} shift ${r.shift}: stars [${r.stars}] max ${r.maxD.toFixed(1)} m, logic ${r.ms.toFixed(2)} ms`);
 }

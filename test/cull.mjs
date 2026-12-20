@@ -1,12 +1,14 @@
 // Fixed views: the goo at set places (start, downtown, a suburb) and sizes, camera snapped, every cell batch built
 // first (as the home screen does). Prints collectScene time (first call, then averaged) and what was drawn.
-// usage: node test/cull.mjs
+// usage: [MAP=jungle] node test/cull.mjs   (in the jungle: the start, the highlands, the deep jungle)
 import { open } from './harness.mjs';
 const { browser, page, errors } = await open({ w: 1100, h: 720 });
-const out = await page.evaluate(() => {
+const out = await page.evaluate(map => {
+  if (map) { G.save.stars = 99; G.save.map = map; }
   goHome(); for (const g of WORLD.grids) for (let k = 0; k < g.cells.length; k++) if (g.meta[k].dirty && g.cells[k].length) cellBatch(g, k); startRound(); for (const g of WORLD.grids) for (let k = 0; k < g.cells.length; k++) if (g.meta[k].dirty && g.cells[k].length) cellBatch(g, k);
   const sp = [GOO.x, GOO.z];
-  const places = { start: sp, downtown: [6, -498], suburb: [606, 826] };   // (the suburb: a fixed spot, the start moves each round)
+  const places = map === 'jungle' ? { start: sp, highland: [JUNGLE.pk[0], JUNGLE.pk[1] + 120], deep: [JUNGLE.pk[0] - 450, JUNGLE.pk[1] + 420] }
+    : { start: sp, downtown: [6, -498], suburb: [606, 826] };   // (the suburb: a fixed spot, the start moves each round)
   const rows = [];
   for (const [name, p] of Object.entries(places)) for (const r of [0.3, 1.5, 6, 30, 100, 150]) {
     GOO.x = p[0]; GOO.z = p[1]; GOO.r = GOO.rv = r; GOO.cy = r; GOO.eatS = r * EAT_RATIO; GOO.vx = GOO.vz = 0;
@@ -20,7 +22,7 @@ const out = await page.evaluate(() => {
     rows.push(`${name.padEnd(8)} r=${String(r).padEnd(4)} cold ${cold.toFixed(2).padStart(6)}ms warm ${warm.toFixed(2).padStart(5)}ms inst ${String(s.inst).padStart(6)}` + (s.cells !== undefined ? ` cells ${s.cells} whole ${s.drawn} edge ${s.split} built ${s.built}` : ''));
   }
   return rows.join('\n');
-});
+}, process.env.MAP || '');
 console.log(out);
 console.log(errors.filter(e => !/GPU stall/.test(e)).slice(0, 5).join('\n') || 'no errors');
 await browser.close();

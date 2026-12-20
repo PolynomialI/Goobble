@@ -75,8 +75,9 @@ function pauseGame() { if (G.state !== 'play') return; G.state = 'pause'; touchR
 function resumeGame() { if (G.state !== 'pause') return; G.state = 'play'; show('hud'); MAIN.last = performance.now(); portalPlay(true); }
 function showResults() {
   if (G.state !== 'end') return;
-  const R0 = G.round, coins = roundCoins(), best = R0.maxD > (G.save.best || 0) + 1e-6;
-  if (best) G.save.best = R0.maxD;
+  const R0 = G.round, coins = roundCoins(), M = MS(), best = R0.maxD > (M.best || 0) + 1e-6;
+  if (best) M.best = R0.maxD;
+  G.save.stars += R0.stars;
   const mis = missionsCommit();
   G.save.coins += coins + mis.coins; G.save.rounds++; R0.coins = coins;
   saveGame();

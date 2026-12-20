@@ -5,6 +5,8 @@
 //    north for 6 s. How far in it got, whether it came out the far end, its narrowest. Shots (`shots/SQ-*.png`).
 // 2. The city: the goo, at widths of 20 to 44 m, set down at junctions in the flats and shops and pushed north along
 //    the street for 6 s: how far it got on average, and how often it reached the next junction (84 m on).
+// 3. The jungle: the goo, at widths of 8 to 36 m (the trees and kapoks still too big to eat), set down at ten spots in
+//    the deep jungle and ruins and pushed north through the forest for 6 s: how far it got on average.
 // usage: node test/squeeze.mjs [seed]
 import { open, step, shot } from './harness.mjs';
 const seed = +process.argv[2] || 103;
@@ -13,7 +15,7 @@ await page.evaluate(seed => {
   SFX.on = false;
   window.__sq = squeezeCheck;
   readInput = function () { G.input = { x: 0, z: -1 }; };   // (the stick held north)
-  window.__setup = () => { Math.random = mulberry32(seed); goHome(); Math.random = mulberry32(seed * 7 + 1); startRound(); G.round.T = 1e4; G.cam.intro = 0; };
+  window.__setup = map => { if (map) { G.save.stars = 99; G.save.map = map; } else G.save.map = 'city'; Math.random = mulberry32(seed); goHome(); Math.random = mulberry32(seed * 7 + 1); startRound(); G.round.T = 1e4; G.cam.intro = 0; };
   window.__squeeze = on => { squeezeCheck = on ? __sq : function () { GOO.sqT = 0; GOO.sq = 0; }; };
   window.__setGoo = (x, z, r) => { gooReset(x, z, r); GOO.rv = r; G.stuck = []; G.fly = []; G.tug = []; G.cam.x = x; G.cam.z = z; G.cam.dist = camDistFor(r); };
 }, seed);
@@ -77,6 +79,34 @@ for (const W of [20, 28, 36, 44]) {
     res[on] = { avg: sum / sites.length, reach };
   }
   console.log(`  ${W} m wide, ${sites.length} streets: squeeze on ${res.true.avg.toFixed(0)} m on average, reached the next junction ${res.true.reach}; off ${res.false.avg.toFixed(0)} m, reached ${res.false.reach}`);
+}
+
+// ---------- 3. the jungle ----------
+console.log('3. jungle (pushed north through the forest from a spot in the deep jungle or ruins, 6 s)');
+const jsites = await page.evaluate(() => {
+  __setup('jungle');
+  const out = [];
+  for (const b of CITY.blocks) if (b && (b.type === JZ.deep || b.type === JZ.ruins)) {
+    const x = b.cx, z = b.cz;
+    if (jAt(x, z, 1) < 0.1 && jAt(x, z, 3) < 0.2 && jAt(x, z, 0) < 0.2 && !JUNGLE.lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + 60)) out.push([x, z]);
+  }
+  return out.filter((_, k) => k % Math.max(1, Math.floor(out.length / 10)) === 0).slice(0, 10);
+});
+for (const W of [8, 14, 22, 36]) {
+  const res = {};
+  for (const on of [true, false]) {
+    let sum = 0;
+    for (const [x, z] of jsites) {
+      await page.evaluate(() => __setup('jungle'));
+      sum += await page.evaluate(([x, z, r, on]) => {
+        __squeeze(on); __setGoo(x, z, r);
+        for (let t = 0; t < 6; t += 1 / 60) { G.input = { x: 0, z: -1 }; updateGame(1 / 60); }
+        return z - GOO.z;
+      }, [x, z, W / 2, on]);
+    }
+    res[on] = sum / jsites.length;
+  }
+  console.log(`  ${W} m wide, ${jsites.length} spots: squeeze on ${res.true.toFixed(0)} m on average; off ${res.false.toFixed(0)} m`);
 }
 console.log(errors.filter(e => !/GPU stall/.test(e)).slice(0, 5).join('\n') || 'no errors');
 await browser.close();

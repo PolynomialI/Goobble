@@ -170,8 +170,28 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .newbest { font-size: 20px; letter-spacing: .12em; color: #fff; background: var(--red); border-radius: 12px; padding: 2px 14px 4px; box-shadow: 0 3px 0 #a8202c; animation: pop .4s cubic-bezier(.3, 1.8, .5, 1) both; }
 .res-eat { display: flex; align-items: center; gap: 8px; font-size: 20px; color: var(--ink-dim); }
 @media (max-height: 500px) { .res-size { font-size: 52px; } .res-stars svg { width: 52px; height: 52px; } .card { padding: 10px 16px 12px; gap: 4px; } .modal-body { gap: 10px; } }
+/* the maps: tiles on home (right of the goo), the one played outlined; a locked one grey with its stars */
+.pstar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
+.pstar svg { width: 27px; height: 27px; fill: var(--gold); stroke: #e08e0b; stroke-width: 1.2; stroke-linejoin: round; }
+.pill.shake, .map-tile.shake { animation: shake .4s ease; }
+.maps { grid-row: 3; grid-column: 1; justify-self: end; align-self: center; display: grid; gap: 12px; }
+.map-tile { position: relative; width: 136px; height: 88px; padding: 0; border: 0; border-radius: 20px; overflow: hidden; cursor: pointer; font: inherit;
+  box-shadow: 0 4px 0 #9cc6f5, 0 8px 16px rgba(0, 40, 110, .22), inset 0 0 0 3px #fff; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); animation: mapIn .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes mapIn { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.map-tile:active { transform: scale(.94); }
+.map-tile .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-tile .nm { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 17px; letter-spacing: .08em; color: #fff; text-shadow: 0 2px 0 rgba(0, 40, 90, .55), 0 0 6px rgba(0, 30, 70, .4); }
+.map-tile.sel { transform: scale(1.06); box-shadow: 0 4px 0 #9cc6f5, 0 8px 16px rgba(0, 40, 110, .22), inset 0 0 0 4px #fff, 0 0 0 4px var(--gold); }
+.map-tile.locked .art { filter: grayscale(.85) brightness(.7); }
+.map-tile .lock { position: absolute; inset: 0 0 22px; display: grid; place-items: center; align-content: center; gap: 2px; }
+.map-tile .lock > svg { width: 30px; height: 30px; filter: drop-shadow(0 2px 0 rgba(0, 30, 70, .5)); }
+.map-tile .lock b { display: flex; align-items: center; gap: 3px; font-size: 20px; color: #fff; text-shadow: 0 2px 0 rgba(0, 40, 90, .55); }
+.map-tile .lock b svg { width: 20px; height: 20px; fill: var(--gold); stroke: #e08e0b; stroke-width: 1.2; }
+.map-tile.new { animation: mapIn .45s cubic-bezier(.3, 1.6, .5, 1) both, newMap 1.4s ease-in-out .5s infinite; }
+@keyframes newMap { 50% { box-shadow: 0 4px 0 #9cc6f5, 0 8px 16px rgba(0, 40, 110, .22), inset 0 0 0 3px #fff, 0 0 0 7px rgba(255, 194, 31, .85); } }
+@media (max-height: 500px) { .maps { zoom: 1.1; } }
 /* missions: three on a card on home (left of the goo), small chips under the HUD meter, what was done on results */
-.mis-card { justify-self: start; align-self: center; width: min(370px, calc(var(--vw) * 38)); padding: 10px; gap: 8px; justify-items: stretch; }
+.mis-card { grid-row: 3; grid-column: 1; justify-self: start; align-self: center; width: min(370px, calc(var(--vw) * 38)); padding: 10px; gap: 8px; justify-items: stretch; }
 .mis-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 16px; background: #f1f7ff; box-shadow: inset 0 -3px 0 #d6e8fd; animation: misIn .45s cubic-bezier(.3, 1.6, .5, 1) both; }
 .mis-row.fresh { background: #fff8dc; box-shadow: inset 0 -3px 0 #ffe38a, 0 0 0 3px var(--gold); }
 @keyframes misIn { from { transform: translateX(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -231,12 +251,14 @@ body.touch-ui #btnPause { width: 60px; height: 60px; }
     <div class="home-top">
       <div class="left">
         <div class="pill"><span class="coin"></span><span id="homeCoins">0</span></div>
+        <div class="pill" id="homeStarsPill"><span class="pstar"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z"/></svg></span><span id="homeStars">0</span></div>
         <div class="pill" id="homeBestPill" hidden><span class="trophy"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 3h10v3h3v2a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.6 13 5 5 0 0 1 4 8V6h3V3zm0 5H6a3 3 0 0 0 1.3 2.4L7 8zm10 0l-.3 2.4A3 3 0 0 0 18 8h-1z" fill="#ffc21f" stroke="#e08e0b" stroke-width="1"/></svg></span><span id="homeBest">0 m</span></div>
       </div>
       <button class="icon-btn" id="btnSound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on-only" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path class="off-only" d="M16 9l5 6m0-6l-5 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </div>
     <div class="logo"><span class="b">G</span><span class="b">O</span><span class="b">O</span><span class="b">B</span><span class="b">B</span><span class="b">L</span><span class="b">E</span></div>
     <div class="card mis-card" id="misHome"></div>
+    <div class="maps" id="mapPick"></div>
     <div class="home-bottom">
       <button class="jelly gold" id="btnGear" aria-label="Gear"><svg viewBox="0 0 24 24"><path fill="#fff" d="M10.3 2h3.4l.5 2.6a8 8 0 0 1 2 1.1l2.5-.9 1.7 2.9-2 1.8a8 8 0 0 1 0 2.3l2 1.7-1.7 3-2.5-.9a8 8 0 0 1-2 1.1l-.5 2.6h-3.4l-.5-2.6a8 8 0 0 1-2-1.1l-2.5.9-1.7-3 2-1.7a8 8 0 0 1 0-2.3l-2-1.8 1.7-2.9 2.5.9a8 8 0 0 1 2-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg></button>
       <button class="jelly goo big" id="btnPlay"><span class="play-tri"></span>PLAY</button>

@@ -15,12 +15,12 @@ const G = {
 function baseSpeed(r) { return 2.5 * Math.pow(r / 0.3, 0.8); }
 function newRound() {
   G.stats = blobStats();
-  genCity(1 + Math.floor(Math.random() * 1000));
+  MAPS[curMap()].gen(1 + Math.floor(Math.random() * 1000));
   renderCity();
   gooReset(CITY.start[0], CITY.start[1], G.stats.startR);
   GOO.color = G.stats.color.slice();
   G.fly = []; G.stuck = []; G.debris = []; G.tug = []; G.tugMv = []; PARTS.list.length = 0;
-  G.round = { t: 0, T: G.stats.time, eaten: 0, stars: 0, maxD: GOO.r * 2, best: (G.save.best || 0), biggest: null, over: false, endT: 0, lastGulp: 0 };
+  G.round = { t: 0, T: G.stats.time, eaten: 0, stars: 0, maxD: GOO.r * 2, best: (MS().best || 0), biggest: null, over: false, endT: 0, lastGulp: 0 };
   G.cam.x = GOO.x; G.cam.z = GOO.z; G.cam.dist = camDistFor(GOO.r);
 }
 function camDistFor(rv) { return rv * 11.5 + 2.2; }
@@ -45,7 +45,8 @@ function updateGame(dt) {
   if ((G.tinyT -= dt) < 0 && GOO.r < 4) {
     G.tinyT = 0.25;
     const rad = 70 + GOO.r * 16;
-    for (const b of CITY.blocks) if (!b.tiny && Math.abs(b.cx - GOO.x) < rad && Math.abs(b.cz - GOO.z) < rad) genTiny(b);
+    const tiny = MAPS[CITY.map].tiny;
+    for (const b of CITY.blocks) if (!b.tiny && Math.abs(b.cx - GOO.x) < rad && Math.abs(b.cz - GOO.z) < rad) tiny(b);
   }
   gooFace(dt, camDirToBall());
   gooShape();
@@ -289,9 +290,9 @@ function updateTug(dt) {
     it.y = T.y0 + it.h * 0.12 * light * (0.4 + p) * Math.abs(Math.sin(T.ph + T.t * w));
     // everything leans in and shivers; a building strains at its roots
     const shiver = 0.05 * Math.sin(T.t * 37 + T.ph) * (0.3 + p);
-    const ang = it.bld || it.def.landmark ? (0.03 + 0.12 * p) + shiver * 0.6 : (0.12 + 0.5 * p) * (0.5 + 0.5 * light) + shiver;
+    const ang = it.bld || it.def.landmark || it.def.heavy ? (0.03 + 0.12 * p) + shiver * 0.6 : (0.12 + 0.5 * p) * (0.5 + 0.5 * light) + shiver;
     leanToward(it.q, T.q0, dx, dz, ang);
-    if ((it.bld || it.def.landmark) && Math.random() < dt * 3 * p) dust(it);
+    if ((it.bld || it.def.landmark || it.def.heavy) && Math.random() < dt * 3 * p) dust(it);
   }
 }
 // people and animals in the ring: dragged toward the goo as they run, leaning back against it
@@ -390,7 +391,7 @@ function attach(it) {
   GOO.face.mouth = Math.min(1, 0.45 + big * 0.7);
   if (GOO.t - G.round.lastGulp > 0.05) { G.round.lastGulp = GOO.t; SFX.play('gulp', clamp(1.45 - Math.log10(it.s + 0.3) * 0.35, 0.4, 1.6), 0.4 + big * 0.6); }
   if (it.def.snd && it.def.snd !== 'eek' && Math.random() < 0.5) SFX.play(it.def.snd, rand(0.9, 1.15), 0.5);
-  if (it.bld || it.def.landmark) { SFX.play('crumble', clamp(1.2 - big * 0.4, 0.5, 1.2), 0.8); G.cam.shake = Math.min(1, G.cam.shake + 0.25 * big); dust(it); }
+  if (it.bld || it.def.landmark || it.def.heavy) { SFX.play('crumble', clamp(1.2 - big * 0.4, 0.5, 1.2), 0.8); G.cam.shake = Math.min(1, G.cam.shake + 0.25 * big); dust(it); }
   // a few drops fly off
   for (let i = 0; i < 2 + big * 5; i++) spawnPart({ x: GOO.x + _w[0] * GOO.rv, y: GOO.cy + _w[1] * GOO.rv, z: GOO.z + _w[2] * GOO.rv, vx: (_w[0] + rand(-0.6, 0.6)) * GOO.rv * 2.5, vy: GOO.rv * rand(1, 3), vz: (_w[2] + rand(-0.6, 0.6)) * GOO.rv * 2.5, s: GOO.rv * rand(0.03, 0.07), col: GOO.color, life: 2, g: 9.8 * Math.sqrt(GOO.rv / 0.3) * 0.6, splat: true });
   uiGulp(it, r0);

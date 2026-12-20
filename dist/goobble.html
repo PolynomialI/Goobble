@@ -170,8 +170,28 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .newbest { font-size: 20px; letter-spacing: .12em; color: #fff; background: var(--red); border-radius: 12px; padding: 2px 14px 4px; box-shadow: 0 3px 0 #a8202c; animation: pop .4s cubic-bezier(.3, 1.8, .5, 1) both; }
 .res-eat { display: flex; align-items: center; gap: 8px; font-size: 20px; color: var(--ink-dim); }
 @media (max-height: 500px) { .res-size { font-size: 52px; } .res-stars svg { width: 52px; height: 52px; } .card { padding: 10px 16px 12px; gap: 4px; } .modal-body { gap: 10px; } }
+/* the maps: tiles on home (right of the goo), the one played outlined; a locked one grey with its stars */
+.pstar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
+.pstar svg { width: 27px; height: 27px; fill: var(--gold); stroke: #e08e0b; stroke-width: 1.2; stroke-linejoin: round; }
+.pill.shake, .map-tile.shake { animation: shake .4s ease; }
+.maps { grid-row: 3; grid-column: 1; justify-self: end; align-self: center; display: grid; gap: 12px; }
+.map-tile { position: relative; width: 136px; height: 88px; padding: 0; border: 0; border-radius: 20px; overflow: hidden; cursor: pointer; font: inherit;
+  box-shadow: 0 4px 0 #9cc6f5, 0 8px 16px rgba(0, 40, 110, .22), inset 0 0 0 3px #fff; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); animation: mapIn .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes mapIn { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.map-tile:active { transform: scale(.94); }
+.map-tile .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-tile .nm { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 17px; letter-spacing: .08em; color: #fff; text-shadow: 0 2px 0 rgba(0, 40, 90, .55), 0 0 6px rgba(0, 30, 70, .4); }
+.map-tile.sel { transform: scale(1.06); box-shadow: 0 4px 0 #9cc6f5, 0 8px 16px rgba(0, 40, 110, .22), inset 0 0 0 4px #fff, 0 0 0 4px var(--gold); }
+.map-tile.locked .art { filter: grayscale(.85) brightness(.7); }
+.map-tile .lock { position: absolute; inset: 0 0 22px; display: grid; place-items: center; align-content: center; gap: 2px; }
+.map-tile .lock > svg { width: 30px; height: 30px; filter: drop-shadow(0 2px 0 rgba(0, 30, 70, .5)); }
+.map-tile .lock b { display: flex; align-items: center; gap: 3px; font-size: 20px; color: #fff; text-shadow: 0 2px 0 rgba(0, 40, 90, .55); }
+.map-tile .lock b svg { width: 20px; height: 20px; fill: var(--gold); stroke: #e08e0b; stroke-width: 1.2; }
+.map-tile.new { animation: mapIn .45s cubic-bezier(.3, 1.6, .5, 1) both, newMap 1.4s ease-in-out .5s infinite; }
+@keyframes newMap { 50% { box-shadow: 0 4px 0 #9cc6f5, 0 8px 16px rgba(0, 40, 110, .22), inset 0 0 0 3px #fff, 0 0 0 7px rgba(255, 194, 31, .85); } }
+@media (max-height: 500px) { .maps { zoom: 1.1; } }
 /* missions: three on a card on home (left of the goo), small chips under the HUD meter, what was done on results */
-.mis-card { justify-self: start; align-self: center; width: min(370px, calc(var(--vw) * 38)); padding: 10px; gap: 8px; justify-items: stretch; }
+.mis-card { grid-row: 3; grid-column: 1; justify-self: start; align-self: center; width: min(370px, calc(var(--vw) * 38)); padding: 10px; gap: 8px; justify-items: stretch; }
 .mis-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 16px; background: #f1f7ff; box-shadow: inset 0 -3px 0 #d6e8fd; animation: misIn .45s cubic-bezier(.3, 1.6, .5, 1) both; }
 .mis-row.fresh { background: #fff8dc; box-shadow: inset 0 -3px 0 #ffe38a, 0 0 0 3px var(--gold); }
 @keyframes misIn { from { transform: translateX(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -231,12 +251,14 @@ body.touch-ui #btnPause { width: 60px; height: 60px; }
     <div class="home-top">
       <div class="left">
         <div class="pill"><span class="coin"></span><span id="homeCoins">0</span></div>
+        <div class="pill" id="homeStarsPill"><span class="pstar"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z"/></svg></span><span id="homeStars">0</span></div>
         <div class="pill" id="homeBestPill" hidden><span class="trophy"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 3h10v3h3v2a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.6 13 5 5 0 0 1 4 8V6h3V3zm0 5H6a3 3 0 0 0 1.3 2.4L7 8zm10 0l-.3 2.4A3 3 0 0 0 18 8h-1z" fill="#ffc21f" stroke="#e08e0b" stroke-width="1"/></svg></span><span id="homeBest">0 m</span></div>
       </div>
       <button class="icon-btn" id="btnSound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on-only" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path class="off-only" d="M16 9l5 6m0-6l-5 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </div>
     <div class="logo"><span class="b">G</span><span class="b">O</span><span class="b">O</span><span class="b">B</span><span class="b">B</span><span class="b">L</span><span class="b">E</span></div>
     <div class="card mis-card" id="misHome"></div>
+    <div class="maps" id="mapPick"></div>
     <div class="home-bottom">
       <button class="jelly gold" id="btnGear" aria-label="Gear"><svg viewBox="0 0 24 24"><path fill="#fff" d="M10.3 2h3.4l.5 2.6a8 8 0 0 1 2 1.1l2.5-.9 1.7 2.9-2 1.8a8 8 0 0 1 0 2.3l2 1.7-1.7 3-2.5-.9a8 8 0 0 1-2 1.1l-.5 2.6h-3.4l-.5-2.6a8 8 0 0 1-2-1.1l-2.5.9-1.7-3 2-1.7a8 8 0 0 1 0-2.3l-2-1.8 1.7-2.9 2.5.9a8 8 0 0 1 2-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg></button>
       <button class="jelly goo big" id="btnPlay"><span class="play-tri"></span>PLAY</button>
@@ -728,6 +750,8 @@ function icosphere(detail) {
 //   anim  the animation kind (1 walk, 2 four legs, 3 wheels, 4 sway, 5 traffic light, 6 sitting) and the pivots of
 //         its parts
 //   snd   the sound it makes going in
+//   heavy a big solid thing that isn't a building (a hill, a temple): it shakes, crumbles and keeps walkers out like one
+//   bird  takes off with its flock when a goo comes (04c-movers.js, flockUp)
 const PROPS = {}, PROP_LIST = [];
 function prop(name, def) { def.name = name; def.e = def.e || def.s * 0.6; def.id = PROP_LIST.length; PROPS[name] = def; PROP_LIST.push(def); }
 const WHITE = [1, 1, 1];
@@ -778,7 +802,7 @@ prop('rat', { s: 0.3, band: 0, mover: 'scurry', col: { r: 0.08, h: 0.12 }, snd: 
 } });
 // a pigeon: on the ground (anim kind 7) its wings lie folded (parts 5, 6); in flight (kind 8) they are spread (3, 4)
 // and flap, the folded ones and the legs (1, 2) tucked away
-prop('pigeon', { s: 0.3, band: 0, mover: 'scurry', col: { r: 0.08, h: 0.25 }, snd: 'coo', anim: { kind: 7, piv: { 1: [0, 0.06, 0], 2: [0, 0.06, 0], 8: [0, 0.12, -0.08], 3: [-0.04, 0.15, 0], 4: [0.04, 0.15, 0], 5: [-0.05, 0.12, 0], 6: [0.05, 0.12, 0] } }, build(m) {
+prop('pigeon', { s: 0.3, band: 0, mover: 'scurry', bird: true, col: { r: 0.08, h: 0.25 }, snd: 'coo', anim: { kind: 7, piv: { 1: [0, 0.06, 0], 2: [0, 0.06, 0], 8: [0, 0.12, -0.08], 3: [-0.04, 0.15, 0], 4: [0.04, 0.15, 0], 5: [-0.05, 0.12, 0], 6: [0.05, 0.12, 0] } }, build(m) {
   m.color('#9aa5b8').ball(0, 0.13, 0, 0.075, 1, 0.85);
   m.color('#7d6e9e').ball(0, 0.2, 0.06, 0.042, 1);
   m.color('#ffb020').push().translate(0, 0.2, 0.1).rotX(Math.PI / 2).cyl(0, 0, 0, 0.012, 0, 0.03, 4, false).pop();
@@ -870,19 +894,22 @@ prop('barrier', { s: 1.3, band: 1, col: { hx: 0.6, hz: 0.25, h: 1.0 }, snd: 'cru
 // a person: thighs (parts 1 and 2) swing from the hips, shins (5 and 6) bend at the knees, arms (3 and 4) swing from
 // the shoulders. Sitting bends them all (anim kind 6)
 const PERSON_PIV = { 1: [0, 0.92, 0], 2: [0, 0.92, 0], 3: [0, 1.42, 0], 4: [0, 1.42, 0], 5: [0, 0.49, 0], 6: [0, 0.49, 0] };
+// (opts: cap; shirt and legs, fixed colours in place of the palette's; helmet, an explorer's sun helmet)
 function buildPerson(m, opts = {}) {
-  m.part = 1; m.color(WHITE, 2).boxB(-0.1, 0.47, 0, 0.15, 0.47, 0.17);
-  m.part = 5; m.color(WHITE, 2).boxB(-0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(-0.1, 0, 0.03, 0.15, 0.08, 0.24);
-  m.part = 2; m.color(WHITE, 2).boxB(0.1, 0.47, 0, 0.15, 0.47, 0.17);
-  m.part = 6; m.color(WHITE, 2).boxB(0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(0.1, 0, 0.03, 0.15, 0.08, 0.24);
-  m.part = 0; m.color(WHITE, 1).taper(0, 0.88, 0, 0.38, 0.22, 0.44, 0.24, 0.58, true, true);
+  const legs = () => opts.legs ? m.color(opts.legs) : m.color(WHITE, 2), shirt = () => opts.shirt ? m.color(opts.shirt) : m.color(WHITE, 1);
+  m.part = 1; legs().boxB(-0.1, 0.47, 0, 0.15, 0.47, 0.17);
+  m.part = 5; legs().boxB(-0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(-0.1, 0, 0.03, 0.15, 0.08, 0.24);
+  m.part = 2; legs().boxB(0.1, 0.47, 0, 0.15, 0.47, 0.17);
+  m.part = 6; legs().boxB(0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(0.1, 0, 0.03, 0.15, 0.08, 0.24);
+  m.part = 0; shirt().taper(0, 0.88, 0, 0.38, 0.22, 0.44, 0.24, 0.58, true, true);
   m.color(WHITE, 3).cyl(0, 1.46, 0, 0.06, 0.06, 0.06, 6, false);
   m.color(WHITE, 3).ball(0, 1.62, 0.01, 0.16, 1, 1.1);
   m.color('#1b1f2e').ball(-0.055, 1.65, 0.15, 0.022, 0).ball(0.055, 1.65, 0.15, 0.022, 0);
   m.color(WHITE, 4).ball(0, 1.7, -0.02, 0.165, 1, 0.75);
   if (opts.cap) m.color(WHITE, 1).cyl(0, 1.74, 0, 0.17, 0.16, 0.08, 8, true).boxB(0, 1.74, 0.16, 0.24, 0.025, 0.14);
-  m.part = 3; m.color(WHITE, 1).boxB(-0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(-0.27, 0.92, 0, 0.065, 0);
-  m.part = 4; m.color(WHITE, 1).boxB(0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(0.27, 0.92, 0, 0.065, 0);
+  if (opts.helmet) m.color('#efe2b8').ball(0, 1.73, 0, 0.19, 1, 0.62).cyl(0, 1.71, 0, 0.29, 0.29, 0.025, 10, true).color('#7a5a3a').cyl(0, 1.75, 0, 0.193, 0.193, 0.03, 10, false);
+  m.part = 3; shirt().boxB(-0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(-0.27, 0.92, 0, 0.065, 0);
+  m.part = 4; shirt().boxB(0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(0.27, 0.92, 0, 0.065, 0);
   m.part = 0;
 }
 prop('person', { s: 1.8, e: 1.05, band: 1, mover: 'walk', col: { r: 0.25, h: 1.8 }, snd: 'eek', anim: { kind: 1, piv: PERSON_PIV }, build: m => buildPerson(m) });
@@ -1543,6 +1570,425 @@ far('stall', m => {
 });
 far('trafficlight', m => { m.color('#3a4252').cyl(0, 0, 0, 0.08, 0.07, 3.0, 4, false); m.color('#2a2d36').boxB(0, 3.0, 0, 0.36, 1.05, 0.3); });
 
+// ---- 03e-jungle-props.js ----
+// ============================================================
+// The jungle's props: everything on the jungle island the goo can eat
+// ============================================================
+// Built like the city's (03-props.js): low-poly, in metres, standing on y = 0 and facing +z. From fruit and frogs on
+// the forest floor, through monkeys, explorers' camps and stilt huts, trees and ruined temples, to hills and the
+// mountains and the volcano at the end of a round.
+
+// ---------- tiny things ----------
+prop('banana', { s: 0.24, band: 0, col: { r: 0.09, h: 0.1 }, snd: 'squish', build(m) {
+  m.color('#ffd84a');
+  for (let i = 0; i < 4; i++) m.push().translate(0, 0.035, -0.07).rotY(-0.45 + i * 0.3).rotX(-0.25).cylZ(0, 0, 0.09, 0.021, 0.17, 6).pop();
+  m.color('#6b8a2a').boxB(0, 0.015, -0.075, 0.05, 0.04, 0.04);
+} });
+prop('coconut', { s: 0.22, band: 0, col: { r: 0.1, h: 0.19 }, snd: 'boop', build(m) {
+  m.color('#6b4424').ball(0, 0.095, 0, 0.1, 1, 0.95);
+  m.color('#3a2412').ball(-0.03, 0.17, 0.05, 0.016, 0).ball(0.03, 0.17, 0.05, 0.016, 0).ball(0, 0.18, 0.015, 0.016, 0);
+} });
+prop('mango', { s: 0.14, band: 0, col: { r: 0.06, h: 0.1 }, snd: 'squish', build(m) {
+  m.color('#ff8a2a').ball(0, 0.05, 0, 0.06, 1, 0.85); m.color('#ffc23a').ball(0.02, 0.07, 0.03, 0.03, 0);
+  m.color('#3fa04a').push().translate(0, 0.1, 0).rotZ(0.6).boxB(0, 0, 0, 0.012, 0.06, 0.03).pop();
+} });
+prop('mushroom', { s: 0.18, band: 0, col: { r: 0.07, h: 0.16 }, snd: 'squish', build(m) {
+  m.color('#f4efe0').cyl(0, 0, 0, 0.025, 0.02, 0.09, 6, false);
+  m.color('#ff4d4a').ball(0, 0.1, 0, 0.075, 1, 0.55);
+  m.color('#ffffff').ball(0.03, 0.135, 0.03, 0.014, 0).ball(-0.035, 0.13, 0.01, 0.012, 0).ball(0.005, 0.14, -0.035, 0.013, 0);
+} });
+prop('hibiscus', { s: 0.28, band: 0, col: { r: 0.08, h: 0.26 }, snd: 'flap', build(m) {
+  m.color('#3fa04a').cyl(0, 0, 0, 0.01, 0.008, 0.2, 5, false).boxB(0.04, 0.08, 0, 0.07, 0.01, 0.035);
+  m.color(WHITE, 1);
+  for (let i = 0; i < 5; i++) m.push().translate(0, 0.21, 0).rotY(i / 5 * TAU).rotX(-0.5).boxB(0, 0, 0.045, 0.05, 0.008, 0.07).pop();
+  m.color('#ffd23a').cyl(0, 0.2, 0, 0.008, 0.006, 0.06, 5, true);
+} });
+prop('snail', { s: 0.14, band: 0, mover: 'scurry', col: { r: 0.05, h: 0.08 }, snd: 'squish', build(m) {
+  m.color('#e8c88a').boxB(0, 0, 0.01, 0.035, 0.022, 0.12); m.ball(0, 0.03, 0.06, 0.018, 0);
+  m.color('#c0703a').ball(0, 0.055, -0.01, 0.042, 1); m.color('#8a4a2a').ball(0.012, 0.06, -0.01, 0.026, 0);
+  m.color('#e8c88a').cyl(-0.008, 0.04, 0.065, 0.004, 0.003, 0.04, 4, false).cyl(0.008, 0.04, 0.065, 0.004, 0.003, 0.04, 4, false);
+} });
+prop('frog', { s: 0.16, band: 0, mover: 'scurry', col: { r: 0.06, h: 0.08 }, snd: 'ribbit', anim: { kind: 2, piv: { 1: [0, 0.03, 0.03], 2: [0, 0.03, -0.03] } }, build(m) {
+  m.color('#4ad04a').ball(0, 0.04, 0, 0.045, 1, 0.7).ball(0, 0.055, 0.03, 0.032, 1, 0.75);
+  m.color('#ffffff').ball(-0.02, 0.075, 0.035, 0.013, 0).ball(0.02, 0.075, 0.035, 0.013, 0);
+  m.color('#1b1f2e').ball(-0.02, 0.078, 0.045, 0.007, 0).ball(0.02, 0.078, 0.045, 0.007, 0);
+  m.color('#ff8a2a').ball(0, 0.03, 0.005, 0.02, 0);
+  m.color('#3ab03a'); m.part = 1; m.boxB(-0.04, 0, 0.03, 0.02, 0.02, 0.03).boxB(0.045, 0, -0.03, 0.03, 0.02, 0.04);
+  m.part = 2; m.boxB(0.04, 0, 0.03, 0.02, 0.02, 0.03).boxB(-0.045, 0, -0.03, 0.03, 0.02, 0.04); m.part = 0;
+} });
+prop('lizard', { s: 0.35, band: 0, mover: 'scurry', col: { r: 0.06, h: 0.06 }, snd: 'squeak', anim: { kind: 2, piv: { 1: [0, 0.02, 0.05], 2: [0, 0.02, -0.05], 8: [0, 0.03, -0.08] } }, build(m) {
+  const c = '#3fd0a0';
+  m.color(c).boxB(0, 0.01, 0, 0.045, 0.035, 0.16).boxB(0, 0.015, 0.1, 0.035, 0.03, 0.06);
+  m.color('#1b1f2e').ball(-0.017, 0.035, 0.11, 0.006, 0).ball(0.017, 0.035, 0.11, 0.006, 0);
+  m.part = 8; m.color(c).push().translate(0, 0.025, -0.08).rotX(-Math.PI / 2 + 0.1).cyl(0, 0, 0, 0.015, 0.003, 0.16, 5, false).pop();
+  m.color('#2fa080'); m.part = 1; m.boxB(-0.035, 0, 0.05, 0.03, 0.015, 0.015).boxB(0.035, 0, -0.05, 0.03, 0.015, 0.015);
+  m.part = 2; m.boxB(0.035, 0, 0.05, 0.03, 0.015, 0.015).boxB(-0.035, 0, -0.05, 0.03, 0.015, 0.015); m.part = 0;
+} });
+prop('lantern', { s: 0.32, band: 0, col: { r: 0.07, h: 0.3 }, snd: 'clank', build(m) {
+  m.color('#3a3f4c').cyl(0, 0, 0, 0.07, 0.07, 0.03, 8, true).cyl(0, 0.2, 0, 0.07, 0.03, 0.05, 8, true);
+  m.mat = MAT.lit; m.color('#ffd870').cyl(0, 0.03, 0, 0.055, 0.055, 0.17, 8, false); m.mat = 0;
+  m.color('#3a3f4c'); for (const a of [0, 1.57, 3.14, 4.71]) m.boxB(Math.cos(a) * 0.06, 0.03, Math.sin(a) * 0.06, 0.01, 0.17, 0.01);
+  m.push().translate(0, 0.25, 0).rotZ(Math.PI / 2).cyl(0, -0.04, 0, 0.006, 0.006, 0.08, 4, false).pop();
+} });
+prop('canteen', { s: 0.25, band: 0, col: { r: 0.08, h: 0.2 }, snd: 'clank', build(m) {
+  m.color('#6a7a4a').push().translate(0, 0.09, 0).scale(1, 1, 0.45).cyl(0, -0.09, 0, 0.08, 0.08, 0.17, 10, 'both').pop();
+  m.color('#c9ced8').cyl(0, 0.17, 0, 0.018, 0.018, 0.03, 6, true);
+  m.color('#5a3a22').boxB(-0.08, 0.02, 0, 0.012, 0.16, 0.02).boxB(0.08, 0.02, 0, 0.012, 0.16, 0.02);
+} });
+prop('claypot', { s: 0.42, band: 0, col: { r: 0.14, h: 0.36 }, snd: 'crunch', build(m) {
+  m.color('#c8643a').cyl(0, 0, 0, 0.09, 0.16, 0.15, 9, false).cyl(0, 0.15, 0, 0.16, 0.1, 0.14, 9, false).cyl(0, 0.29, 0, 0.08, 0.1, 0.06, 9, false);
+  m.color('#f0d8a0').cyl(0, 0.14, 0, 0.161, 0.161, 0.025, 9, false);
+} });
+prop('idol', { s: 0.3, band: 0, col: { r: 0.07, h: 0.28 }, snd: 'tink', build(m) {
+  m.mat = MAT.shiny; m.color('#ffc21f');
+  m.boxB(0, 0, 0, 0.1, 0.03, 0.08).taper(0, 0.03, 0, 0.08, 0.06, 0.06, 0.05, 0.12, true, false).ball(0, 0.2, 0, 0.055, 1);
+  m.color('#e08e0b').boxB(0, 0.24, 0, 0.12, 0.02, 0.02); m.mat = 0;
+  m.color('#ff4d5a').ball(-0.02, 0.21, 0.048, 0.01, 0).ball(0.02, 0.21, 0.048, 0.01, 0);
+} });
+prop('pebble', { s: 0.3, band: 0, col: { r: 0.12, h: 0.14 }, snd: 'clank', build(m) {
+  m.color('#9a948a').ball(0, 0.06, 0, 0.13, 0, 0.5); m.color('#b0aa9e').ball(0.06, 0.08, 0.02, 0.05, 0, 0.6);
+} });
+// birds of the forest: on the ground, then up and away in a flock when the goo comes (like the city's pigeons)
+function buildBird(m, body, wing, beak, big) {
+  const k = big ? 1.35 : 1;
+  m.color(body).ball(0, 0.14 * k, 0, 0.075 * k, 1, 0.9).ball(0, 0.21 * k, 0.05 * k, 0.045 * k, 1);
+  m.color(beak); if (big) m.push().translate(0, 0.21 * k, 0.085 * k).rotX(Math.PI / 2 + 0.15).cyl(0, 0, 0, 0.03, 0.008, 0.11, 5, false).pop();
+  else m.push().translate(0, 0.205, 0.09).rotX(Math.PI / 2 + 0.6).cyl(0, 0, 0, 0.016, 0, 0.035, 4, false).pop();
+  m.color('#ffffff').ball(-0.024 * k, 0.225 * k, 0.07 * k, 0.012, 0).ball(0.024 * k, 0.225 * k, 0.07 * k, 0.012, 0);
+  m.color('#1b1f2e').ball(-0.027 * k, 0.227 * k, 0.078 * k, 0.006, 0).ball(0.027 * k, 0.227 * k, 0.078 * k, 0.006, 0);
+  m.part = 8; m.color(wing).taper(0, 0.1 * k, -0.12 * k, 0.06, 0.06, 0.04, 0.16 * k, 0.02); m.part = 0;
+  m.color(wing); m.part = 5; m.taper(-0.07 * k, 0.1 * k, -0.01, 0.025, 0.13 * k, 0.012, 0.11 * k, 0.08 * k); m.part = 6; m.taper(0.07 * k, 0.1 * k, -0.01, 0.025, 0.13 * k, 0.012, 0.11 * k, 0.08 * k);
+  m.part = 3; m.boxB(-0.15 * k, 0.15 * k, -0.02, 0.22 * k, 0.012, 0.12 * k); m.part = 4; m.boxB(0.15 * k, 0.15 * k, -0.02, 0.22 * k, 0.012, 0.12 * k);
+  m.part = 1; m.color('#3a3f4c').boxB(-0.02, 0, 0, 0.012, 0.07 * k, 0.012); m.part = 2; m.boxB(0.02, 0, 0, 0.012, 0.07 * k, 0.012); m.part = 0;
+}
+const BIRD_PIV = { 1: [0, 0.06, 0], 2: [0, 0.06, 0], 8: [0, 0.12, -0.08], 3: [-0.04, 0.15, 0], 4: [0.04, 0.15, 0], 5: [-0.05, 0.12, 0], 6: [0.05, 0.12, 0] };
+prop('parrot', { s: 0.34, band: 0, mover: 'scurry', bird: true, col: { r: 0.08, h: 0.26 }, snd: 'squawk', anim: { kind: 7, piv: BIRD_PIV }, build: m => buildBird(m, '#ff3a3a', '#2f6bff', '#f4e8c8', false) });
+prop('parrot2', { s: 0.34, band: 0, mover: 'scurry', bird: true, col: { r: 0.08, h: 0.26 }, snd: 'squawk', anim: { kind: 7, piv: BIRD_PIV }, build: m => buildBird(m, '#3fd05a', '#ffd23a', '#f4e8c8', false) });
+prop('toucan', { s: 0.48, band: 0, mover: 'scurry', bird: true, col: { r: 0.1, h: 0.34 }, snd: 'squawk', anim: { kind: 7, piv: { 1: [0, 0.08, 0], 2: [0, 0.08, 0], 8: [0, 0.16, -0.1], 3: [-0.05, 0.2, 0], 4: [0.05, 0.2, 0], 5: [-0.07, 0.16, 0], 6: [0.07, 0.16, 0] } }, build: m => buildBird(m, '#2a2d36', '#2a2d36', '#ff9a2a', true) });
+
+// ---------- plants and the forest floor ----------
+prop('fern', { s: 1.1, e: 0.8, band: 1, col: { r: 0.4, h: 0.8 }, snd: 'crunch', anim: { kind: 4 }, build(m) {
+  m.mat = MAT.leaves;
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + (i % 2) * 0.2; m.color(i % 2 ? '#3fb04a' : '#2f9a44').push().rotY(a).rotX(-0.9 - (i % 3) * 0.15).taper(0, 0, 0.0, 0.05, 0.02, 0.22, 0.02, 0.85, true, false).pop(); }
+  m.mat = 0;
+} });
+prop('jbush', { s: 1.6, e: 1.2, band: 1, col: { r: 0.65, h: 1.2 }, snd: 'crunch', build(m) {
+  m.mat = MAT.leaves; m.color('#2fa050').ball(0, 0.55, 0, 0.72, 1, 0.8).ball(0.5, 0.45, 0.25, 0.45, 1); m.color('#3fc060').ball(-0.45, 0.5, -0.15, 0.5, 1).ball(0.1, 0.9, -0.2, 0.45, 1); m.mat = 0;
+  m.color('#ff8a2a').ball(0.35, 0.95, 0.35, 0.08, 0).ball(-0.3, 0.9, 0.4, 0.08, 0); m.color('#ff4da0').ball(0.05, 1.12, 0.1, 0.08, 0).ball(-0.5, 0.75, -0.3, 0.07, 0);
+} });
+prop('bigleaf', { s: 1.9, e: 1.3, band: 1, col: { r: 0.5, h: 1.6 }, snd: 'crunch', anim: { kind: 4 }, build(m) {
+  m.color('#3f8a3a');
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3, h = 0.9 + (i % 3) * 0.3; m.push().rotY(a).rotX(-0.35).cyl(0, 0, 0, 0.025, 0.018, h, 5, false).pop(); }
+  m.mat = MAT.leaves;
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3, h = 0.9 + (i % 3) * 0.3; m.color(i % 2 ? '#2f9a3a' : '#3fb04a').push().rotY(a).translate(0, h * 0.94, h * 0.34).rotX(0.5).scale(1, 0.12, 1.4).ball(0, 0, 0.2, 0.3, 1).pop(); }
+  m.mat = 0;
+} });
+prop('log', { s: 2.6, e: 1.6, band: 1, col: { hx: 1.3, hz: 0.3, h: 0.55 }, snd: 'crunch', build(m) {
+  m.color('#7a5232').cylX(0, 0.28, 0, 0.28, 2.6, 9);
+  m.color('#c8a070').cylX(1.301, 0.28, 0, 0.22, 0.01, 9).cylX(-1.301, 0.28, 0, 0.22, 0.01, 9);
+  m.color('#5fb04a').ball(0.3, 0.52, 0.05, 0.2, 0, 0.4).ball(-0.6, 0.5, -0.05, 0.16, 0, 0.4);
+  m.color('#f4efe0').ball(-0.2, 0.15, 0.27, 0.05, 0, 0.5).ball(0.8, 0.3, 0.26, 0.04, 0, 0.5);
+} });
+prop('rock', { s: 1.6, e: 1.0, band: 1, col: { r: 0.6, h: 0.9 }, snd: 'clank', build(m) {
+  m.color('#8a847a').ball(0, 0.4, 0, 0.7, 0, 0.65).ball(0.45, 0.3, 0.2, 0.4, 0, 0.7); m.color('#5fa04a').ball(-0.15, 0.78, -0.1, 0.3, 0, 0.3);
+} });
+prop('boulder', { s: 4.5, e: 2.6, band: 1, col: { r: 1.7, h: 2.6 }, snd: 'clank', build(m) {
+  m.color('#7a766e').ball(0, 1.2, 0, 1.9, 1, 0.68).ball(1.2, 0.8, 0.8, 1.0, 0, 0.8); m.color('#8e887e').ball(-1.0, 0.9, -0.6, 1.1, 0, 0.75);
+  m.color('#4fa04a').ball(0, 2.35, 0, 0.9, 0, 0.3).ball(0.8, 1.9, 0.6, 0.5, 0, 0.35);
+} });
+prop('termite', { s: 2.4, e: 1.5, band: 1, col: { r: 0.6, h: 2.2 }, snd: 'crumble', build(m) {
+  m.color('#b07a48').cyl(0, 0, 0, 0.75, 0.45, 1.0, 8, false).cyl(0, 1.0, 0, 0.45, 0.12, 1.2, 8, true).cyl(0.4, 0, 0.2, 0.35, 0.05, 1.5, 6, false);
+  m.color('#9a6a3e').cyl(-0.35, 0, -0.2, 0.3, 0.06, 1.2, 6, false);
+} });
+prop('bananaplant', { s: 3.2, e: 2.0, band: 1, col: { r: 0.25, h: 3.2 }, snd: 'crunch', anim: { kind: 4 }, build(m) {
+  m.color('#6a8a3a').cyl(0, 0, 0, 0.18, 0.12, 2.2, 7, true);
+  m.mat = MAT.leaves;
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; m.color(i % 2 ? '#3fb04a' : '#56c050').push().translate(0, 2.2, 0).rotY(a).rotX(0.55 + (i % 2) * 0.25).boxB(0, 0, 0.05, 0.5, 0.03, 1.5).pop(); }
+  m.mat = 0;
+  m.color('#9ad040'); for (let i = 0; i < 4; i++) m.ball(0.2 + (i % 2) * 0.08, 1.55 - i * 0.12, 0.08 + (i >> 1) * 0.08, 0.1, 0, 1.4);
+} });
+function buildPalm(m, h, lean) {
+  m.color('#9a7a52');
+  const n = 7;
+  for (let i = 0; i < n; i++) { const t = i / n, x = lean * t * t * h, y = t * h; m.cyl(x, y, 0, 0.22 - t * 0.08, 0.2 - t * 0.08, h / n + 0.02, 7, false, i * 0.5); m.color(i % 2 ? '#8a6a46' : '#9a7a52'); }
+  const tx = lean * h;
+  m.mat = MAT.leaves;
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2; m.color(i % 2 ? '#2fa044' : '#3fbf4a').push().translate(tx, h, 0).rotY(a).rotX(1.15 + (i % 3) * 0.15).taper(0, 0, 0, 0.1, 0.05, 0.7, 0.05, 2.6, true, false).pop(); }
+  m.mat = 0;
+  m.color('#6b4424').ball(tx + 0.18, h - 0.2, 0.1, 0.16, 0).ball(tx - 0.12, h - 0.22, 0.15, 0.16, 0).ball(tx, h - 0.25, -0.17, 0.16, 0);
+}
+prop('palm', { s: 7.0, e: 3.6, band: 1, col: { r: 0.3, h: 8 }, snd: 'crunch', anim: { kind: 4 }, build: m => buildPalm(m, 7.5, 0.12) });
+prop('palm2', { s: 6.0, e: 3.2, band: 1, col: { r: 0.3, h: 6.5 }, snd: 'crunch', anim: { kind: 4 }, build: m => buildPalm(m, 6.2, -0.2) });
+prop('bamboo', { s: 5.5, e: 3.0, band: 1, col: { r: 0.7, h: 6 }, snd: 'crunch', anim: { kind: 4 }, build(m) {
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, r = 0.15 + (i % 3) * 0.22, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 4.2 + (i % 4) * 0.6;
+    for (let k = 0; k < 5; k++) { m.color(k % 2 ? '#8ac040' : '#7ab038').cyl(x, k * h / 5, z, 0.07, 0.065, h / 5 - 0.03, 6, false); m.color('#5a8a2a').cyl(x, (k + 1) * h / 5 - 0.03, z, 0.08, 0.08, 0.03, 6, false); }
+    m.mat = MAT.leaves; m.color('#4fb040').push().translate(x, h, z).rotY(a).rotX(0.9).taper(0, 0, 0, 0.05, 0.02, 0.25, 0.02, 0.8, true, false).pop().push().translate(x, h - 0.4, z).rotY(a + 2).rotX(1.0).taper(0, 0, 0, 0.05, 0.02, 0.22, 0.02, 0.7, true, false).pop(); m.mat = 0;
+  }
+} });
+// a broad tree of the forest: a straight trunk, its canopy in flat layers
+function buildJTree(m, h, r, col) {
+  m.color('#7a5a3a').cyl(0, 0, 0, r * 0.12, r * 0.08, h * 0.75, 7, true);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; m.push().translate(0, 0, 0).rotY(a).taper(0, 0, r * 0.12, 0.08, r * 0.3, 0.05, 0.05, h * 0.18, true, false).pop(); }
+  m.mat = MAT.leaves;
+  const c = hexToRgb(col);
+  m.color(c).ball(0, h * 0.78, 0, r, 1, 0.42);
+  m.color(c.map(v => v * 1.12)).ball(r * 0.35, h * 0.9, r * 0.2, r * 0.7, 1, 0.45).ball(-r * 0.45, h * 0.86, -r * 0.2, r * 0.65, 1, 0.45);
+  m.color(c.map(v => v * 0.88)).ball(0, h * 0.97, -r * 0.05, r * 0.55, 1, 0.5);
+  m.mat = 0;
+  m.color('#3f7a2a'); for (let i = 0; i < 3; i++) { const a = i * 2.1; m.cyl(Math.cos(a) * r * 0.6, h * 0.25, Math.sin(a) * r * 0.6, 0.04, 0.04, h * 0.5, 4, false); }
+}
+prop('jtree', { s: 9, e: 5, band: 1, col: { r: 0.5, h: 10 }, snd: 'crunch', build: m => buildJTree(m, 9.5, 3.6, '#3fa84a') });
+prop('jtree2', { s: 12, e: 6.5, band: 2, col: { r: 0.7, h: 13 }, snd: 'crunch', build: m => buildJTree(m, 13, 4.6, '#2f9a50') });
+
+// ---------- animals ----------
+const QUAD_PIV = (h, l) => ({ 1: [0, h, l], 2: [0, h, -l], 8: [0, h * 1.3, -l * 1.6] });
+prop('monkey', { s: 0.9, e: 0.7, band: 1, mover: 'scurry', col: { r: 0.2, h: 0.6 }, snd: 'ook', anim: { kind: 2, piv: QUAD_PIV(0.22, 0.1) }, build(m) {
+  const fur = '#8a5a32', face = '#f0c890';
+  m.color(fur).ball(0, 0.32, 0, 0.17, 1, 0.9).ball(0, 0.5, 0.12, 0.13, 1);
+  m.color(face).ball(0, 0.48, 0.21, 0.085, 1, 0.9).ball(-0.13, 0.52, 0.12, 0.05, 0).ball(0.13, 0.52, 0.12, 0.05, 0);
+  m.color('#1b1f2e').ball(-0.035, 0.52, 0.27, 0.016, 0).ball(0.035, 0.52, 0.27, 0.016, 0);
+  m.part = 8; m.color(fur).push().translate(0, 0.32, -0.15).rotX(-0.4).cyl(0, 0, 0, 0.025, 0.018, 0.45, 5, true).pop();
+  m.part = 1; m.color(fur).boxB(-0.09, 0, 0.1, 0.06, 0.24, 0.06).boxB(0.09, 0, -0.1, 0.06, 0.24, 0.06);
+  m.part = 2; m.boxB(0.09, 0, 0.1, 0.06, 0.24, 0.06).boxB(-0.09, 0, -0.1, 0.06, 0.24, 0.06); m.part = 0;
+} });
+prop('capybara', { s: 1.1, e: 0.8, band: 1, mover: 'scurry', col: { r: 0.25, h: 0.55 }, snd: 'squeak', anim: { kind: 2, piv: QUAD_PIV(0.15, 0.16) }, build(m) {
+  const c = '#a8784a';
+  m.color(c).ball(0, 0.32, 0, 0.24, 1, 0.75).push().translate(0, 0.32, 0).scale(1, 1, 1.5).ball(0, 0, 0, 0.2, 1, 0.9).pop();
+  m.color(c).boxB(0, 0.3, 0.3, 0.18, 0.2, 0.2);
+  m.color('#5a3a22').boxB(0, 0.36, 0.41, 0.12, 0.08, 0.02).ball(-0.08, 0.5, 0.28, 0.035, 0).ball(0.08, 0.5, 0.28, 0.035, 0);
+  m.color('#1b1f2e').ball(-0.08, 0.44, 0.36, 0.016, 0).ball(0.08, 0.44, 0.36, 0.016, 0);
+  m.part = 1; m.color(c).boxB(-0.12, 0, 0.16, 0.07, 0.17, 0.07).boxB(0.12, 0, -0.16, 0.07, 0.17, 0.07);
+  m.part = 2; m.boxB(0.12, 0, 0.16, 0.07, 0.17, 0.07).boxB(-0.12, 0, -0.16, 0.07, 0.17, 0.07); m.part = 0;
+} });
+prop('snake', { s: 1.4, e: 0.9, band: 1, mover: 'scurry', col: { r: 0.3, h: 0.15 }, snd: 'hiss', build(m) {
+  for (let i = 0; i < 12; i++) { const t = i / 11, x = Math.sin(t * 9) * 0.22, z = 0.6 - t * 1.2; m.color(i % 3 === 1 ? '#ffd23a' : '#3fa040').ball(x, 0.05, z, 0.06 - t * 0.025, 0, 0.8); }
+  m.color('#3fa040').ball(0, 0.07, 0.68, 0.075, 1, 0.7);
+  m.color('#ffd23a').ball(-0.04, 0.11, 0.72, 0.016, 0).ball(0.04, 0.11, 0.72, 0.016, 0);
+  m.color('#ff4d5a').boxB(0, 0.05, 0.77, 0.01, 0.01, 0.06);
+} });
+prop('jaguar', { s: 1.9, e: 1.2, band: 1, mover: 'scurry', col: { r: 0.35, h: 0.8 }, snd: 'roar', anim: { kind: 2, piv: QUAD_PIV(0.35, 0.3) }, build(m) {
+  const c = '#f0b040', sp = '#5a3a1a';
+  m.color(c).taper(0, 0.36, 0, 0.36, 0.95, 0.32, 0.85, 0.34, true, true);
+  m.color(c).boxB(0, 0.5, 0.52, 0.3, 0.28, 0.3).boxB(0, 0.5, 0.7, 0.18, 0.14, 0.12);
+  m.color(sp); for (let i = 0; i < 9; i++) m.ball(((i * 37) % 5 - 2) * 0.07, 0.71, ((i * 53) % 9 - 4) * 0.09, 0.035, 0, 0.4);
+  m.color(c).cyl(-0.1, 0.78, 0.5, 0.05, 0.02, 0.07, 4, false).cyl(0.1, 0.78, 0.5, 0.05, 0.02, 0.07, 4, false);
+  m.color('#ffe070').ball(-0.07, 0.6, 0.67, 0.022, 0).ball(0.07, 0.6, 0.67, 0.022, 0); m.color('#1b1f2e').boxB(0, 0.56, 0.765, 0.06, 0.04, 0.02);
+  m.part = 8; m.color(c).push().translate(0, 0.6, -0.45).rotX(-1.2).cyl(0, 0, 0, 0.04, 0.03, 0.65, 5, true).pop();
+  m.part = 1; m.color(c).boxB(-0.12, 0, 0.32, 0.08, 0.38, 0.08).boxB(0.12, 0, -0.32, 0.08, 0.38, 0.08);
+  m.part = 2; m.boxB(0.12, 0, 0.32, 0.08, 0.38, 0.08).boxB(-0.12, 0, -0.32, 0.08, 0.38, 0.08); m.part = 0;
+} });
+prop('croc', { s: 3.0, e: 1.8, band: 1, mover: 'scurry', col: { hx: 0.4, hz: 1.4, h: 0.45 }, snd: 'splash', anim: { kind: 2, piv: { 1: [0, 0.15, 0.5], 2: [0, 0.15, -0.5], 8: [0, 0.2, -0.9] } }, build(m) {
+  const c = '#4a7a3a';
+  m.color(c).taper(0, 0.12, 0.1, 0.55, 1.5, 0.45, 1.3, 0.26, true, true).taper(0, 0.14, 1.15, 0.36, 0.6, 0.22, 0.6, 0.16, true, true);
+  m.color('#3a6a2a'); for (let i = 0; i < 7; i++) m.boxB(0, 0.38, -0.55 + i * 0.18, 0.08, 0.06, 0.06);
+  m.color('#ffe070').ball(-0.12, 0.34, 0.85, 0.035, 0).ball(0.12, 0.34, 0.85, 0.035, 0); m.color('#f4f0e0'); for (let i = 0; i < 5; i++) m.boxB(-0.13, 0.12, 1.0 + i * 0.1, 0.02, 0.04, 0.02).boxB(0.13, 0.12, 1.0 + i * 0.1, 0.02, 0.04, 0.02);
+  m.part = 8; m.color(c).taper(0, 0.12, -1.25, 0.3, 0.9, 0.04, 0.9, 0.2, true, true);
+  m.part = 1; m.color(c).boxB(-0.32, 0, 0.5, 0.14, 0.15, 0.12).boxB(0.32, 0, -0.5, 0.14, 0.15, 0.12);
+  m.part = 2; m.boxB(0.32, 0, 0.5, 0.14, 0.15, 0.12).boxB(-0.32, 0, -0.5, 0.14, 0.15, 0.12); m.part = 0;
+} });
+prop('elephant', { s: 4.4, e: 2.7, band: 1, mover: 'scurry', col: { r: 1.0, h: 3.0 }, snd: 'trumpet', anim: { kind: 2, piv: { 1: [0, 1.2, 0.6], 2: [0, 1.2, -0.6], 8: [0, 2.2, 1.3] } }, build(m) {
+  const c = '#9aa0aa';
+  m.color(c).ball(0, 1.85, 0, 1.05, 1, 0.85).push().translate(0, 1.85, 0).scale(1, 1, 1.35).ball(0, 0, 0, 0.95, 1, 0.9).pop();
+  m.color(c).ball(0, 2.25, 1.15, 0.62, 1);
+  m.color('#b4bac4').push().translate(-0.55, 2.3, 1.0).rotY(-0.5).scale(0.12, 1, 1).ball(0, 0, 0, 0.6, 1).pop().push().translate(0.55, 2.3, 1.0).rotY(0.5).scale(0.12, 1, 1).ball(0, 0, 0, 0.6, 1).pop();
+  m.color('#1b1f2e').ball(-0.25, 2.4, 1.62, 0.06, 0).ball(0.25, 2.4, 1.62, 0.06, 0);
+  m.color('#f4f0e0').push().translate(-0.25, 1.95, 1.55).rotX(1.9).cyl(0, 0, 0, 0.07, 0.02, 0.5, 5, false).pop().push().translate(0.25, 1.95, 1.55).rotX(1.9).cyl(0, 0, 0, 0.07, 0.02, 0.5, 5, false).pop();
+  m.part = 8; m.color(c).push().translate(0, 2.1, 1.65).rotX(2.85).cyl(0, 0, 0, 0.22, 0.1, 1.5, 7, true).pop();
+  m.part = 1; m.color(c).cyl(-0.5, 0, 0.6, 0.28, 0.28, 1.3, 7, false).cyl(0.5, 0, -0.6, 0.28, 0.28, 1.3, 7, false);
+  m.part = 2; m.cyl(0.5, 0, 0.6, 0.28, 0.28, 1.3, 7, false).cyl(-0.5, 0, -0.6, 0.28, 0.28, 1.3, 7, false); m.part = 0;
+} });
+
+// ---------- people and their camps ----------
+prop('explorer', { s: 1.8, e: 1.05, band: 1, mover: 'walk', col: { r: 0.25, h: 1.8 }, snd: 'eek', anim: { kind: 1, piv: PERSON_PIV }, build(m) {
+  buildPerson(m, { shirt: '#d8c48e', legs: '#7a6a48', helmet: true });
+} });
+prop('tent', { s: 3.0, e: 1.9, band: 1, col: { hx: 1.1, hz: 1.4, h: 1.7 }, snd: 'flap', build(m) {
+  m.color(WHITE, 1).push().rotY(Math.PI / 2).gable(0, 0, 0, 2.8, 2.2, 1.65).pop();
+  m.color('#2a2d36').push().translate(0, 0, 1.401).scale(1, 1, 0.01).gable(0, 0, 0, 0.8, 1.0, 1.1).pop();
+  m.color('#8a6a46').cyl(0, 0, 1.45, 0.03, 0.03, 1.75, 4, true).cyl(0, 0, -1.45, 0.03, 0.03, 1.75, 4, true);
+} });
+prop('campfire', { s: 1.0, e: 0.7, band: 1, col: { r: 0.45, h: 0.4 }, snd: 'crunch', build(m) {
+  m.color('#8a847a'); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; m.ball(Math.cos(a) * 0.4, 0.06, Math.sin(a) * 0.4, 0.1, 0, 0.7); }
+  m.color('#6a4a2a'); for (let i = 0; i < 3; i++) m.push().rotY(i * 1.05).translate(0, 0.12, 0).rotZ(0.25).cylX(0, 0, 0, 0.05, 0.7, 6).pop();
+  m.mat = MAT.lit; m.color('#ff8a2a').cyl(0, 0.1, 0, 0.2, 0, 0.45, 6, false); m.color('#ffd23a').cyl(0.03, 0.12, 0.02, 0.11, 0, 0.32, 5, false); m.mat = 0;
+} });
+prop('barrel', { s: 1.1, e: 0.75, band: 1, col: { r: 0.32, h: 0.95 }, snd: 'clank', build(m) {
+  m.color('#9a6a3e').cyl(0, 0, 0, 0.3, 0.34, 0.47, 10, false).cyl(0, 0.47, 0, 0.34, 0.3, 0.47, 10, true);
+  m.color('#3a3f4c').cyl(0, 0.12, 0, 0.32, 0.32, 0.05, 10, false).cyl(0, 0.78, 0, 0.32, 0.32, 0.05, 10, false);
+} });
+prop('jeep', { s: 4.4, e: 2.6, band: 1, col: { hx: 0.95, hz: 2.0, h: 1.9 }, snd: 'honk', anim: { kind: 3, piv: { 6: [0, 0.38, 1.25], 7: [0, 0.38, -1.25] } }, build(m) {
+  const k = '#8a9a5a';
+  m.mat = MAT.shiny; m.color(k).boxB(0, 0.4, 0, 1.8, 0.62, 3.8).boxB(0, 1.02, 1.0, 1.8, 0.1, 1.6); m.mat = 0;
+  m.color('#7a8a4a').boxB(0, 1.02, 0.7, 1.78, 0.35, 0.06);
+  m.color('#bfe0f0').boxB(0, 1.1, 0.72, 1.6, 0.5, 0.04);
+  m.color('#3a3f4c'); for (const x of [-0.82, 0.82]) for (const z of [0.7, -1.5]) m.boxB(x, 1.02, z, 0.06, 0.8, 0.06);
+  m.boxB(0, 1.8, -0.4, 1.8, 0.05, 2.3);
+  m.color('#5a3a22').boxB(-0.45, 1.02, -0.5, 0.5, 0.45, 0.5).boxB(0.45, 1.02, -0.5, 0.5, 0.45, 0.5);
+  m.color('#2a2d36').cylZ(0, 0.95, -2.05, 0.36, 0.22, 10);
+  m.color('#ffe070').boxB(-0.6, 0.75, 1.9, 0.25, 0.2, 0.04).boxB(0.6, 0.75, 1.9, 0.25, 0.2, 0.04);
+  m.color('#2a2d36'); m.part = 6; m.cylX(-0.9, 0.38, 1.25, 0.38, 0.28, 12).cylX(0.9, 0.38, 1.25, 0.38, 0.28, 12);
+  m.part = 7; m.cylX(-0.9, 0.38, -1.25, 0.38, 0.28, 12).cylX(0.9, 0.38, -1.25, 0.38, 0.28, 12); m.part = 0;
+} });
+prop('canoe', { s: 4.0, e: 2.2, band: 1, col: { hx: 0.45, hz: 1.9, h: 0.5 }, snd: 'splash', build(m) {
+  m.color('#c0703a').taper(0, 0, 0, 0.5, 3.4, 0.85, 3.9, 0.42, false, true);
+  m.color('#e0a060').taper(0, 0.42, 0, 0.84, 3.88, 0.84, 3.88, 0.04, false, false);
+  m.color('#8a5a32').boxB(0, 0.2, 0.7, 0.8, 0.05, 0.2).boxB(0, 0.2, -0.7, 0.8, 0.05, 0.2);
+  m.color('#9a7a52').push().translate(0.3, 0.45, 0).rotY(0.3).boxB(0, 0, 0, 0.06, 0.04, 1.6).boxB(0, 0, 0.85, 0.16, 0.03, 0.35).pop();
+} });
+prop('hut', { s: 6.5, e: 3.8, band: 1, col: { hx: 1.9, hz: 1.9, h: 5.2 }, snd: 'crumble', build(m) {
+  m.color('#7a5a3a'); for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) m.cyl(x, 0, z, 0.1, 0.1, 1.5, 5, false);
+  m.color('#a8804a').boxB(0, 1.4, 0, 3.8, 0.15, 3.8);
+  m.color('#c8a46a').boxB(0, 1.55, 0, 3.2, 1.7, 3.2);
+  m.color('#9a7040'); for (let i = 0; i < 8; i++) m.boxB(-1.4 + i * 0.4, 1.55, 1.605, 0.05, 1.7, 0.02);
+  m.color('#3a2a1a').boxB(0, 1.55, 1.61, 0.8, 1.2, 0.02);
+  m.color('#d8b060').cyl(0, 3.2, 0, 2.6, 0, 2.0, 9, false); m.color('#c49a50').cyl(0, 3.15, 0, 2.62, 2.5, 0.12, 9, false);
+  m.color('#7a5a3a'); for (let i = 0; i < 6; i++) m.boxB(0, 0.2 + i * 0.23, 2.2 + i * 0.05, 0.7, 0.05, 0.08);
+  m.boxB(-0.35, 0, 2.3, 0.06, 1.5, 0.06).boxB(0.35, 0, 2.3, 0.06, 1.5, 0.06);
+} });
+prop('totem', { s: 4.5, e: 2.6, band: 1, col: { r: 0.5, h: 4.4 }, snd: 'crunch', build(m) {
+  const cols = ['#c8643a', '#3f8ad0', '#3fb04a', '#ffc21f'];
+  for (let i = 0; i < 4; i++) {
+    const y = i * 1.0;
+    m.color('#9a6a3e').cyl(0, y, 0, 0.45, 0.45, 1.0, 8, false);
+    m.color(cols[i]).boxB(-0.18, y + 0.55, 0.38, 0.18, 0.14, 0.12).boxB(0.18, y + 0.55, 0.38, 0.18, 0.14, 0.12).boxB(0, y + 0.2, 0.4, 0.4, 0.12, 0.1);
+    m.color('#2a2d36').ball(-0.18, y + 0.56, 0.45, 0.05, 0).ball(0.18, y + 0.56, 0.45, 0.05, 0);
+  }
+  m.color('#ff4d5a').boxB(-0.9, 3.2, 0, 0.9, 0.12, 0.35).boxB(0.9, 3.2, 0, 0.9, 0.12, 0.35);
+  m.color('#ffc21f').cyl(0, 4.0, 0, 0.5, 0.1, 0.4, 8, true);
+} });
+function buildStoneHead(m) {
+  m.color('#8e887e').taper(0, 0, 0, 2.2, 1.9, 1.9, 1.7, 0.6, true, false).taper(0, 0.6, 0, 1.6, 1.5, 1.4, 1.3, 3.2, true, false);
+  m.color('#7a766e').boxB(0, 2.3, 0.6, 1.5, 0.35, 0.3).boxB(0, 1.3, 0.62, 0.4, 0.9, 0.35);
+  m.color('#5a564e').boxB(-0.35, 2.0, 0.66, 0.35, 0.2, 0.1).boxB(0.35, 2.0, 0.66, 0.35, 0.2, 0.1).boxB(0, 0.95, 0.67, 0.9, 0.12, 0.1);
+  m.color('#5fa04a').ball(-0.5, 3.85, 0.1, 0.45, 0, 0.35).ball(0.4, 3.82, -0.3, 0.4, 0, 0.35).ball(-0.8, 1.0, 0.5, 0.25, 0, 0.5);
+}
+prop('stonehead', { s: 5.5, e: 3.2, band: 1, col: { r: 1.3, h: 4.6 }, snd: 'crumble', build: buildStoneHead });
+prop('pillar', { s: 6, e: 3.2, band: 1, col: { r: 0.8, h: 5.4 }, snd: 'crumble', build(m) {
+  m.color('#b8ae98').boxB(0, 0, 0, 1.7, 0.45, 1.7).cyl(0, 0.45, 0, 0.6, 0.55, 4.2, 10, true).boxB(0, 4.65, 0, 1.4, 0.4, 1.4);
+  m.color('#a49a84'); for (let i = 0; i < 4; i++) m.cyl(0, 0.9 + i * 0.9, 0, 0.62, 0.62, 0.06, 10, false);
+  m.color('#4fa04a').ball(0.3, 5.1, 0.2, 0.45, 0, 0.35).ball(-0.5, 0.5, 0.5, 0.35, 0, 0.6);
+  m.color('#3f8a3a'); for (let i = 0; i < 3; i++) { const a = i * 2; m.cyl(Math.cos(a) * 0.6, 1.0, Math.sin(a) * 0.6, 0.04, 0.04, 3.6, 4, false); }
+} });
+
+// ---------- big things: giant trees, ruins, rocks and hills ----------
+prop('kapok', { s: 28, e: 16, band: 2, col: { r: 2.2, h: 40 }, snd: 'crunch', build(m) {
+  m.color('#9a8a6a').cyl(0, 0, 0, 2.1, 1.4, 30, 10, true);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; m.color(i % 2 ? '#8a7a5a' : '#9a8a6a').push().rotY(a).taper(0, 0, 2.6, 0.5, 4.0, 0.3, 0.3, 7, true, false).pop(); }
+  m.color('#8a7a5a'); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.8; m.push().translate(0, 24, 0).rotY(a).rotX(0.9).cyl(0, 0, 0, 0.6, 0.3, 9, 6, true).pop(); }
+  m.mat = MAT.leaves;
+  m.color('#3fa04a').ball(0, 32, 0, 13, 1, 0.38); m.color('#4ab454').ball(6, 35, 3, 8, 1, 0.42).ball(-7, 34, -3, 8.5, 1, 0.42); m.color('#2f904a').ball(0, 38, -1, 7, 1, 0.45);
+  m.mat = 0;
+  m.color('#3f7a2a'); for (let i = 0; i < 6; i++) { const a = i * 1.1; m.cyl(Math.cos(a) * 7, 8, Math.sin(a) * 7, 0.12, 0.12, 22, 4, false); }
+} });
+// stepped stone, mossy: a ruined temple (or, bigger, a pyramid) with a stair up its front and a shrine on top
+function buildTemple(m, w, levels, lh, shrine) {
+  const stone = ['#b8ae98', '#a8a08a', '#c0b6a0'];
+  for (let i = 0; i < levels; i++) { const s = w * (1 - i / (levels + 1.2)); m.color(stone[i % 3]).boxB(0, i * lh, 0, s, lh, s); m.color('#5fa04a').boxB(s * 0.3, (i + 1) * lh, s * 0.3, s * 0.25, lh * 0.06, s * 0.2); }
+  const top = w * (1 - levels / (levels + 1.2));
+  m.color('#9a927e').push().translate(0, 0, w / 2).rotX(-Math.atan2(levels * lh, w / 2 - top / 2)).boxB(0, 0, -0.5, w * 0.2, 0.3, Math.hypot(levels * lh, w / 2 - top / 2) + 0.5).pop();
+  if (shrine) {
+    const y = levels * lh;
+    m.color('#a49a84').boxB(0, y, 0, top * 0.7, lh * 1.6, top * 0.7); m.color('#3a2a1a').boxB(0, y, top * 0.351, top * 0.25, lh * 1.1, 0.05);
+    m.color('#8e887e').taper(0, y + lh * 1.6, 0, top * 0.8, top * 0.8, top * 0.3, top * 0.3, lh * 1.2, true, false);
+  }
+  m.color('#3f8a3a'); for (let i = 0; i < 8; i++) { const a = i * 0.8, r = w * 0.45; m.cyl(Math.cos(a) * r, 0, Math.sin(a) * r, w * 0.008, w * 0.008, levels * lh * 0.7, 4, false); }
+}
+prop('temple', { heavy: true, s: 30, e: 15, band: 2, col: { hx: 9, hz: 9, h: 16 }, snd: 'crumble', build: m => buildTemple(m, 18, 5, 2.4, true) });
+prop('pyramid', { heavy: true, s: 55, e: 36, band: 2, col: { hx: 17, hz: 17, h: 36 }, snd: 'crumble', build: m => buildTemple(m, 34, 8, 3.6, true) });
+prop('cliff', { heavy: true, s: 40, e: 28, band: 2, col: { hx: 12, hz: 9, h: 26 }, snd: 'crumble', build(m) {
+  m.color('#8e7a62').taper(0, 0, 0, 24, 18, 18, 13, 14, true, false); m.color('#a08a70').taper(-2, 14, 1, 16, 12, 9, 8, 8, true, false); m.color('#7a6a56').taper(4, 10, -3, 10, 8, 6, 5, 16, true, false);
+  m.color('#9a8268').taper(-7, 0, 6, 9, 7, 6, 5, 9, true, false);
+  m.color('#4fa04a').boxB(-2, 22, 1, 9, 0.6, 8).boxB(4, 26, -3, 6, 0.5, 5).boxB(0, 14, 0, 18.5, 0.5, 13.5);
+  m.mat = MAT.leaves; m.color('#3f9a44').ball(-4, 23.5, 3, 2.6, 0).ball(2, 23, -1, 2.2, 0).ball(5, 27.5, -2, 2, 0); m.mat = 0;
+} });
+// a green hill to eat: a mound, rocks breaking through, trees on its sides
+function buildHill(m, r, h) {
+  m.color('#5ab048').ball(0, 0, 0, r, 2, h / r); m.color('#6ac050').ball(r * 0.35, h * 0.1, r * 0.25, r * 0.55, 1, h / r * 1.1);
+  m.color('#8a847a').ball(-r * 0.3, h * 0.75, r * 0.1, r * 0.14, 0, 0.7).ball(r * 0.2, h * 0.85, -r * 0.2, r * 0.1, 0, 0.8);
+  m.mat = MAT.leaves;
+  for (let i = 0; i < 9; i++) { const a = i * 2.39, d = r * (0.45 + (i % 3) * 0.15), y = h * Math.sqrt(Math.max(0, 1 - (d / r) * (d / r))) - r * 0.02; m.color(i % 2 ? '#2f9a44' : '#3fae4a').ball(Math.cos(a) * d, y + r * 0.08, Math.sin(a) * d, r * 0.08, 0, 1.3); }
+  m.mat = 0;
+}
+prop('hill', { heavy: true, s: 70, e: 45, band: 2, col: { r: 26, h: 22 }, snd: 'crumble', build: m => buildHill(m, 34, 24) });
+prop('hill2', { heavy: true, s: 105, e: 64, band: 2, col: { r: 40, h: 34 }, snd: 'crumble', build: m => buildHill(m, 52, 36) });
+
+// ---------- the landmarks: the mountains, the falls, the great temple and tree, the volcano ----------
+// a mountain: rock in stacked, tilted layers, green slopes low down, trees round its foot, snow or a crater on top
+function buildMountain(m, r, h, opts = {}) {
+  const lay = 6, rock = ['#8a8274', '#7a7468', '#958c7c', '#6e685e'];
+  for (let i = 0; i < lay; i++) {
+    const t0 = i / lay, t1 = (i + 1) / lay, r0 = r * (1 - t0 * 0.86), r1 = r * (1 - t1 * 0.86);
+    m.color(i < 2 ? (i ? '#5aa048' : '#4f9a44') : rock[i % 4]).cyl((i % 2 ? 1 : -1) * r * 0.03, t0 * h, (i % 3 - 1) * r * 0.03, r0, r1, h / lay + 0.5, 9, i === lay - 1, i * 0.7);
+  }
+  if (opts.snow) { m.color('#f4f6fa').cyl(0, h * 0.82, 0, r * 0.25, 0, h * 0.2, 9, false, 0.3); }
+  if (opts.crater) {
+    m.color('#3a3432').cyl(0, h, 0, r * 0.15, r * 0.11, h * 0.02, 9, false);
+    m.mat = MAT.lit; m.color('#ff6a1a').cyl(0, h + h * 0.012, 0, r * 0.11, r * 0.11, 0.6, 9, true); m.color('#ffc23a').cyl(0, h + h * 0.016, 0, r * 0.06, r * 0.06, 0.6, 7, true);
+    for (let i = 0; i < 3; i++) { const a = i * 2.2 + 0.5; m.push().rotY(a).translate(0, h * 0.62, r * 0.33).rotX(0.62).boxB(0, 0, 0, r * 0.03, h * 0.38, 0.4).pop(); }
+    m.mat = 0;
+  }
+  m.mat = MAT.leaves;
+  for (let i = 0; i < 22; i++) { const a = i * 2.39 + 0.3, d = r * (0.8 + (i % 4) * 0.06); m.color(i % 2 ? '#2f9a44' : '#3fae4a').ball(Math.cos(a) * d, r * 0.05, Math.sin(a) * d, r * 0.07, 0, 1.4); }
+  m.mat = 0;
+}
+prop('lm_mount', { s: 150, e: 88, band: 2, landmark: true, col: { r: 55, h: 170 }, snd: 'crumble', build: m => buildMountain(m, 80, 175, { snow: true }) });
+prop('lm_mount2', { s: 210, e: 125, band: 2, landmark: true, col: { r: 75, h: 230 }, snd: 'crumble', build(m) {
+  buildMountain(m, 95, 240, { snow: true });
+  m.push().translate(70, 0, -30); buildMountain(m, 60, 160, { snow: true }); m.pop();
+} });
+prop('lm_volcano', { s: 300, e: 170, band: 2, landmark: true, col: { r: 100, h: 300 }, snd: 'crumble', build: m => buildMountain(m, 150, 300, { crater: true }) });
+prop('lm_falls', { s: 170, e: 100, band: 2, landmark: true, col: { hx: 55, hz: 40, h: 160 }, snd: 'crumble', build(m) {
+  const rock = ['#8a8274', '#7a7468', '#958c7c'];
+  for (let i = 0; i < 5; i++) m.color(rock[i % 3]).taper((i % 2 ? 4 : -4), i * 32, 0, 120 - i * 16, 90 - i * 12, 110 - i * 16, 80 - i * 12, 33, i === 4, false);
+  m.color('#4fa04a').boxB(0, 160, 0, 40, 2, 30);
+  m.mat = MAT.leaves; for (let i = 0; i < 10; i++) m.color(i % 2 ? '#2f9a44' : '#3fae4a').ball(-15 + (i % 5) * 8, 165, -8 + (i >> 1) % 3 * 8, 5, 0, 1.2); m.mat = 0;
+  // the falls: a sheet of water down the front into a pool, foam at the foot
+  m.mat = MAT.lit; m.color('#bfe8ff').boxB(0, 0, 46.5, 18, 160, 1.2); m.color('#e8f8ff').boxB(-5, 0, 47.2, 3, 160, 0.4).boxB(6, 0, 47.2, 2.5, 160, 0.4); m.mat = 0;
+  m.color('#4fb4e8').cyl(0, 0, 58, 22, 22, 0.4, 12, true); m.color('#f4fbff').ball(0, 1, 49, 9, 1, 0.35);
+} });
+prop('lm_temple', { s: 120, e: 70, band: 2, landmark: true, col: { hx: 36, hz: 36, h: 90 }, snd: 'crumble', build(m) {
+  buildTemple(m, 72, 9, 8.5, true);
+  m.mat = MAT.shiny; m.color('#ffc21f').cyl(0, 9 * 8.5 + 8.5 * 2.8, 0, 3, 0, 9, 8, false); m.mat = 0;
+} });
+prop('lm_bigtree', { s: 95, e: 55, band: 2, landmark: true, col: { r: 9, h: 125 }, snd: 'crunch', build(m) {
+  m.color('#8a7a5a').cyl(0, 0, 0, 9, 6, 90, 12, true);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; m.color(i % 2 ? '#7a6a4a' : '#8a7a5a').push().rotY(a).taper(0, 0, 10, 2, 16, 1, 1, 24, true, false).pop(); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.4; m.color('#7a6a4a').push().translate(0, 70, 0).rotY(a).rotX(1.0).cyl(0, 0, 0, 2.4, 1.0, 34, 7, true).pop(); }
+  m.mat = MAT.leaves;
+  m.color('#3fa04a').ball(0, 100, 0, 50, 1, 0.4); m.color('#4ab454').ball(25, 110, 12, 30, 1, 0.45).ball(-28, 108, -10, 32, 1, 0.45); m.color('#2f904a').ball(0, 120, -4, 26, 1, 0.5);
+  m.mat = 0;
+  m.color('#3f7a2a'); for (let i = 0; i < 10; i++) { const a = i * 0.63; m.cyl(Math.cos(a) * 28, 20, Math.sin(a) * 28, 0.5, 0.5, 70, 4, false); }
+} });
+prop('lm_head', { s: 78, e: 45, band: 2, landmark: true, col: { r: 17, h: 62 }, snd: 'crumble', build(m) {
+  m.push().scale(13.5, 13.5, 13.5); buildStoneHead(m); m.pop();
+  // the jungle has grown up round it: a ring of ferns and vines at its foot
+  m.mat = MAT.leaves; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; m.color(i % 2 ? '#2f9a44' : '#3fae4a').ball(Math.cos(a) * 15, 1.5, Math.sin(a) * 13, 3.2, 0, 0.9); } m.mat = 0;
+} });
+
+// ---------- far versions of the commonest (06-render.js draws these when one is small on screen) ----------
+function buildJTreeFar(m, h, r, col) {
+  m.color('#7a5a3a').cyl(0, 0, 0, r * 0.12, r * 0.08, h * 0.75, 5, false);
+  m.mat = MAT.leaves; const c = hexToRgb(col);
+  m.color(c).ball(0, h * 0.8, 0, r * 1.05, 0, 0.5); m.color(c.map(v => v * 0.9)).ball(0, h * 0.97, 0, r * 0.6, 0, 0.55);
+  m.mat = 0;
+}
+far('jtree', m => buildJTreeFar(m, 9.5, 3.6, '#3fa84a'));
+far('jtree2', m => buildJTreeFar(m, 13, 4.6, '#2f9a50'));
+function buildPalmFar(m, h, lean) {
+  m.color('#9a7a52').cyl(0, 0, 0, 0.2, 0.13, h, 5, false);
+  m.mat = MAT.leaves; m.color('#36a848');
+  for (let i = 0; i < 5; i++) m.push().translate(lean * h, h, 0).rotY(i / 5 * TAU).rotX(1.25).taper(0, 0, 0, 0.12, 0.05, 0.8, 0.05, 2.5, true, false).pop();
+  m.mat = 0;
+}
+far('palm', m => buildPalmFar(m, 7.5, 0.12));
+far('palm2', m => buildPalmFar(m, 6.2, -0.2));
+far('bamboo', m => { for (let i = 0; i < 4; i++) { const a = i * 2.4, r = 0.2 + (i % 2) * 0.3; m.color('#7ab038').cyl(Math.cos(a) * r, 0, Math.sin(a) * r, 0.08, 0.07, 4.6 + i * 0.4, 4, false); } m.mat = MAT.leaves; m.color('#4fb040').ball(0, 4.9, 0, 0.9, 0, 0.8); m.mat = 0; });
+far('bananaplant', m => { m.color('#6a8a3a').cyl(0, 0, 0, 0.16, 0.12, 2.2, 5, false); m.mat = MAT.leaves; m.color('#46b84c').ball(0, 2.5, 0, 1.3, 0, 0.5); m.mat = 0; });
+far('fern', m => { m.mat = MAT.leaves; m.color('#36a548').ball(0, 0.3, 0, 0.7, 0, 0.55); m.mat = 0; });
+far('jbush', m => { m.mat = MAT.leaves; m.color('#2fa050').ball(0, 0.55, 0, 0.8, 0, 0.8); m.mat = 0; });
+far('bigleaf', m => { m.mat = MAT.leaves; m.color('#36a040').ball(0, 0.9, 0, 0.8, 0, 0.7); m.mat = 0; });
+
 // ---- 04-world.js ----
 // ============================================================
 // The world's things: items, their spatial grids, their draw records
@@ -1616,7 +2062,7 @@ const WORLD = { items: [], grids: [], movers: [], mgrid: null, nextId: 1, maxHal
 function worldReset(x0, z0, w, h) {
   WORLD.items = []; WORLD.movers = []; WORLD.nextId = 1;
   WORLD.grids = [new Grid(10, x0, z0, w, h), new Grid(36, x0, z0, w, h), new Grid(140, x0, z0, w, h)];
-  WORLD.mgrid = new MGrid(32, x0, z0, w, h); WORLD.simT = 0;
+  WORLD.mgrid = new MGrid(32, x0, z0, w, h); WORLD.simT = 0; WORLD.maxHalf = [1.5, 6, 80];
 }
 // a new item from a prop def: position on the ground, facing yaw, at a uniform scale
 function mkItem(def, x, z, yaw = 0, sc = 1, opts = {}) {
@@ -1641,7 +2087,9 @@ function mkItem(def, x, z, yaw = 0, sc = 1, opts = {}) {
   return it;
 }
 function bandOf(it) { return it.mv ? -1 : it.def.band; }
-function addStatic(it) { WORLD.grids[it.def.band].add(it); bakeRec(it); return it; }
+// (a band's biggest half-size keeps the searches round a point wide enough to find it: the jungle's mountains are
+// wider than any building)
+function addStatic(it) { const b = it.def.band; WORLD.grids[b].add(it); if (Math.max(it.hx, it.hz) > WORLD.maxHalf[b]) WORLD.maxHalf[b] = Math.max(it.hx, it.hz); bakeRec(it); return it; }
 function addMover(it, mv) { it.mv = mv; WORLD.movers.push(it); WORLD.mgrid.add(it); return it; }
 
 // the draw records of an idle item (parts turned with the item)
@@ -1701,7 +2149,7 @@ function mergedRect(i0, j0, i1, j1) { const a = blockRect(i0, j0), b = blockRect
 
 function genCity(seed = 1) {
   const { P, NX, NZ, X0, Z0 } = CITY;
-  CITY.seed = seed;
+  CITY.seed = seed; CITY.map = 'city';
   worldReset(X0 - 400, Z0 - 400, NX * P + 800, NZ * P + 800);
   CITY.blocks = []; CITY.noRoad = []; CITY.walks = new Map(); CITY.typeTex = new Uint8Array(NX * NZ);
   const R = RNG(seed * 7919 + 17);
@@ -2205,7 +2653,7 @@ function newMover(kind, it, rng, o) {
     if (o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: rng.r(1.1, 1.6), flee: 0, wait: 0, seg: 0, cross: null }; loopPos(it, mv); return mv; }
     return { k: 'wander', hx: it.x, hz: it.z, R: o.wander || (o.still ? 10 : 15), tx: it.x, tz: it.z, sp: rng.r(1.0, 1.5), flee: 0, wait: o.still ? 1e9 : rng.r(0, 3) };
   }
-  if (kind === 'scurry') return { k: 'wander', hx: it.x, hz: it.z, R: o.home || 3, tx: it.x, tz: it.z, sp: it.def.s * rng.r(2.2, 3.2), flee: 0, wait: rng.r(0, 4), pet: true };
+  if (kind === 'scurry') return { k: 'wander', hx: it.x, hz: it.z, R: o.home || 3, tx: it.x, tz: it.z, sp: o.sp || it.def.s * rng.r(2.2, 3.2), flee: 0, wait: rng.r(0, 4), pet: true };
   return { k: 'idle' };
 }
 // a point on a rectangle's outline, u from 0 to 1 round it
@@ -2294,7 +2742,7 @@ function flockUp(it, ball) {
     if (islandD(lx, lz) > 0.98) continue;
     let inside = false;
     WORLD.grids[2].each(Math.min(it.x, lx) - 80, Math.min(it.z, lz) - 80, Math.max(it.x, lx) + 80, Math.max(it.z, lz) + 80, b => {
-      if (!b.bld || b.st !== ST.idle) return;
+      if (!(b.bld || b.def.heavy) || b.st !== ST.idle) return;
       for (let q = 0; q <= 6; q++) { const x = it.x + (lx - it.x) * q / 6, z = it.z + (lz - it.z) * q / 6; if (Math.abs(x - b.x) < b.hx + 1 && Math.abs(z - b.z) < b.hz + 1) { top = Math.max(top, b.h); if (q === 6) inside = true; } }
     });
     if (!inside) break;
@@ -2641,7 +3089,7 @@ function updateMovers(dt0, ball) {
     else if (mv.flee > 0) mv.flee -= dt;
     const panic = mv.flee > 0;
     if (mv.fsp) { if (panic) spreadPanic(it, mv.fsp); mv.fsp = 0; }
-    if (mv.pet && !mv.fl && it.def.name === 'pigeon' && ball.r >= 1.2 && d < ball.r * 2.5 + 2.5) flockUp(it, ball);
+    if (mv.pet && !mv.fl && it.def.bird && ball.r >= 1.2 && d < ball.r * 2.5 + 2.5) flockUp(it, ball);
     let moved = 0;
     if (mv.k === 'idle') { /* parked where it fell */ }
     else if (mv.fl) moved = flyStep(it, mv, dt);
@@ -2726,7 +3174,7 @@ function pushOutOfBuildings(it) {
   const mv = it.mv;
   if (!mv.bl || Math.abs(it.x - mv.blx) > 20 || Math.abs(it.z - mv.blz) > 20) {
     mv.bl = []; mv.blx = it.x; mv.blz = it.z;
-    WORLD.grids[2].each(it.x - 110, it.z - 110, it.x + 110, it.z + 110, b => { if (b.bld && Math.abs(b.x - it.x) < b.hx + 21 && Math.abs(b.z - it.z) < b.hz + 21) mv.bl.push(b); });
+    WORLD.grids[2].each(it.x - 110, it.z - 110, it.x + 110, it.z + 110, b => { if ((b.bld || b.def.heavy) && Math.abs(b.x - it.x) < b.hx + 21 && Math.abs(b.z - it.z) < b.hz + 21) mv.bl.push(b); });
   }
   for (const b of mv.bl) {
     if (b.st !== ST.idle) continue;
@@ -3132,6 +3580,493 @@ function kerbLitter(b, rng, n) {
   }
 }
 
+// ---- 04e-jungle.js ----
+// ============================================================
+// The jungle: an island of forest, trails and a river, from an explorers' camp up to the volcano
+// ============================================================
+// The same island and grid as the city: CITY keeps the grid, and its cells make the small things near the goo as the
+// city's blocks do (genJungleTiny). The ground is painted from a map drawn here (JUNGLE.tex, read by the ground
+// shader): trails (red), the river (green), rock (blue), clearings (alpha).
+// The biggest things are north: hills, cliffs and the mountains round the volcano by the north coast. Round them,
+// ruins among giant trees; then deep jungle; then lowland jungle, villages and the beach. The start is an explorers'
+// camp somewhere new each round in the lowland ring; the trails lead from it to the villages, the ruins and the
+// landmarks.
+const JUNGLE = { pk: [0, -540], N: 512, x0: -1100, z0: -1100, size: 2200, tex: null, occ: null, gap: null, gapStamp: 0, river: [], lms: [], sites: [] };
+const JZ = { lowland: 1, deep: 2, ruins: 3, high: 4 };
+
+// ---------- the ground map ----------
+function jTexel(x, z) {
+  const N = JUNGLE.N, i = Math.floor((x - JUNGLE.x0) / JUNGLE.size * N), j = Math.floor((z - JUNGLE.z0) / JUNGLE.size * N);
+  return i < 0 || j < 0 || i >= N || j >= N ? -1 : (i + j * N) * 4;
+}
+// 0 to 1: ch 0 trail, 1 river, 2 rock, 3 clearing
+function jAt(x, z, ch) { const k = jTexel(x, z); return k < 0 ? 0 : JUNGLE.tex[k + ch] / 255; }
+// paint a channel along a polyline: full within w of it, fading out over the next fade metres (a disc: one point)
+function jLine(pts, ch, w, fade, val = 1) {
+  const T = JUNGLE.tex, N = JUNGLE.N, k = JUNGLE.size / N, X0 = JUNGLE.x0, Z0 = JUNGLE.z0, R = w + fade;
+  for (let s = 0; s < Math.max(1, pts.length - 1); s++) {
+    const [ax, az] = pts[s], [bx, bz] = pts[Math.min(s + 1, pts.length - 1)];
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - R - X0) / k)), i1 = Math.min(N - 1, Math.ceil((Math.max(ax, bx) + R - X0) / k));
+    const j0 = Math.max(0, Math.floor((Math.min(az, bz) - R - Z0) / k)), j1 = Math.min(N - 1, Math.ceil((Math.max(az, bz) + R - Z0) / k));
+    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = X0 + (i + 0.5) * k, z = Z0 + (j + 0.5) * k, t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1);
+      const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (d > R) continue;
+      const v = 255 * val * (1 - smoothstep(w, R, d)), o = (i + j * N) * 4 + ch;
+      if (v > T[o]) T[o] = v;
+    }
+  }
+}
+function jDisc(x, z, r, fade, ch, val = 1) { jLine([[x, z]], ch, r, fade, val); }
+// a winding line between two points (a trail), its ends exact
+function jPath(ax, az, bx, bz, rng, wig = 0.14) {
+  const L = Math.hypot(bx - ax, bz - az) || 1, n = Math.max(2, Math.round(L / 10)), nx = -(bz - az) / L, nz = (bx - ax) / L;
+  const p1 = rng.r(0, TAU), p2 = rng.r(0, TAU), a1 = L * wig * rng.r(0.4, 1), a2 = L * wig * 0.3 * rng.r(0.4, 1), pts = [];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n, off = Math.sin(Math.PI * t) * (a1 * Math.sin(TAU * t + p1) + a2 * Math.sin(3 * TAU * t + p2));
+    pts.push([ax + (bx - ax) * t + nx * off, az + (bz - az) * t + nz * off]);
+  }
+  return pts;
+}
+
+// ---------- where things may go ----------
+// (a coarse map of the ground taken, 2 m a square, so things don't stand in each other)
+const OCC_M = 2, OCC_N = 1100;
+function occRange(x, z, r, fn) {
+  const i0 = Math.max(0, Math.floor((x - r - JUNGLE.x0) / OCC_M)), i1 = Math.min(OCC_N - 1, Math.floor((x + r - JUNGLE.x0) / OCC_M));
+  const j0 = Math.max(0, Math.floor((z - r - JUNGLE.z0) / OCC_M)), j1 = Math.min(OCC_N - 1, Math.floor((z + r - JUNGLE.z0) / OCC_M));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const cx = JUNGLE.x0 + (i + 0.5) * OCC_M - x, cz = JUNGLE.z0 + (j + 0.5) * OCC_M - z;
+    if (cx * cx + cz * cz <= (r + 1) * (r + 1) && fn(i + j * OCC_N)) return true;
+  }
+  return false;
+}
+function occFree(x, z, r) { const O = JUNGLE.occ; return !occRange(x, z, r, k => O[k] !== 0); }
+function occMark(x, z, r) { const O = JUNGLE.occ; occRange(x, z, Math.max(0.5, r - 1), k => { O[k] = 1; return false; }); }
+// free ground: on the island, off the river, the trails and the clearings (unless o says so), clear of the
+// landmarks and of what is already down
+function jFree(x, z, r, o = {}) {
+  if (islandD(x, z) > (o.coast || 0.95)) return false;
+  if (!o.water && jAt(x, z, 1) > 0.1) return false;
+  if (!o.trail && jAt(x, z, 0) > 0.15) return false;
+  if (!o.clear && jAt(x, z, 3) > 0.3) return false;
+  for (const L of JUNGLE.lms) if ((x - L.x) ** 2 + (z - L.z) ** 2 < (L.r + r) ** 2) return false;
+  return occFree(x, z, r);
+}
+function jRad(def, sc) { const c = PROPS[def].col; return (c.r !== undefined ? c.r : Math.max(c.hx, c.hz)) * sc; }
+// (room for the goo between things it can't eat yet, as the city's streets give it: two things that block leave a gap
+// between them of GAP_K times the smaller one's size. Too small to eat that one, the goo is under 1.6 times its size
+// wide, and squeezed to half (SQ_MAX) it fits. A hash of 16 m squares: each blocker is in every square its reach
+// touches, its reach its own outline plus GAP_K times its size.)
+const GAP_K = 0.9, GAP_S = 2, GAP_M = 16, GAP_N = Math.ceil(2200 / GAP_M);
+function gapRad(def, sc) { const c = PROPS[def].col; return (c.r !== undefined ? c.r : Math.hypot(c.hx, c.hz)) * sc; }
+function gapCells(x, z, R, fn) {
+  const i0 = Math.max(0, Math.floor((x - R - JUNGLE.x0) / GAP_M)), i1 = Math.min(GAP_N - 1, Math.floor((x + R - JUNGLE.x0) / GAP_M));
+  const j0 = Math.max(0, Math.floor((z - R - JUNGLE.z0) / GAP_M)), j1 = Math.min(GAP_N - 1, Math.floor((z + R - JUNGLE.z0) / GAP_M));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (fn(i + j * GAP_N)) return true;
+  return false;
+}
+function gapFree(x, z, r, s) {
+  const H = JUNGLE.gap, st = ++JUNGLE.gapStamp;
+  return !gapCells(x, z, r + GAP_K * s, k => {
+    const c = H[k];
+    if (c) for (const b of c) {
+      if (b.st === st) continue;
+      b.st = st;
+      const need = r + b.r + GAP_K * Math.min(s, b.s);
+      if ((b.x - x) ** 2 + (b.z - z) ** 2 < need * need) return true;
+    }
+    return false;
+  });
+}
+function gapMark(x, z, r, s) { const b = { x, z, r, s, st: 0 }, H = JUNGLE.gap; gapCells(x, z, r + GAP_K * s, k => { (H[k] || (H[k] = [])).push(b); return false; }); }
+// put a thing down if its ground is free (o: sc, yaw, pad, gap (keep the goo's gap to what blocks), and jFree's and
+// scatter's options)
+function jPut(def, x, z, rng, o = {}) {
+  const sc = o.sc || 1, r = jRad(def, sc) + (o.pad || 0), D = PROPS[def], s = D.s * sc, blocks = s >= GAP_S && !D.mover;
+  if (!o.force && !jFree(x, z, r, o)) return null;
+  if (blocks && o.gap && !o.force && !gapFree(x, z, gapRad(def, sc), s)) return null;
+  occMark(x, z, r);
+  if (blocks) gapMark(x, z, gapRad(def, sc), s);
+  return scatter(def, x, z, rng, o);
+}
+// a cell's small things to make later (genJungleTiny): fruit under a tree, mushrooms by a log ...
+function jSpot(k, x, z) {
+  const { P, NX, NZ, X0, Z0 } = CITY, i = clamp(Math.floor((x - X0) / P), 0, NX - 1), j = clamp(Math.floor((z - Z0) / P), 0, NZ - 1);
+  CITY.blocks[i + j * NX].spots.push({ k, x, z });
+}
+function jZone(x, z) {
+  const d = Math.hypot(x - JUNGLE.pk[0], (z - JUNGLE.pk[1]) * 0.95) + vnoise3(x * 0.006, z * 0.006, 3.7) * 70;
+  return d < 260 ? JZ.high : d < 520 ? JZ.ruins : d < 760 ? JZ.deep : JZ.lowland;
+}
+// a weighted pick: [[name, weight, sc0, sc1], ...] (name null: nothing there)
+function jPick(T, rng) {
+  let sum = 0; for (const e of T) sum += e[1];
+  let u = rng.r(0, sum);
+  for (const e of T) { if ((u -= e[1]) <= 0) return e; }
+  return T[T.length - 1];
+}
+
+function genJungle(seed = 1) {
+  const { P, NX, NZ, X0, Z0 } = CITY, pk = JUNGLE.pk;
+  CITY.seed = seed; CITY.map = 'jungle';
+  worldReset(X0 - 400, Z0 - 400, NX * P + 800, NZ * P + 800);
+  CITY.blocks = []; CITY.noRoad = []; CITY.walks = new Map(); CITY.typeTex = new Uint8Array(NX * NZ); CITY.roads = []; CITY.juncs = []; CITY.lanes = [];
+  const R = RNG(seed * 7919 + 23), N = JUNGLE.N;
+  JUNGLE.tex = new Uint8Array(N * N * 4); JUNGLE.occ = new Uint8Array(OCC_N * OCC_N); JUNGLE.gap = new Array(GAP_N * GAP_N); JUNGLE.gapStamp = 0; JUNGLE.lms = []; JUNGLE.sites = [];
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const x0 = X0 + i * P, z0 = Z0 + j * P, cx = x0 + P / 2, cz = z0 + P / 2;
+    CITY.blocks.push({ i, j, x0, z0, x1: x0 + P, z1: z0 + P, cx, cz, type: islandD(cx, cz) < 1.03 ? jZone(cx, cz) : -1, tiny: false, spots: [] });
+  }
+
+  // the landmarks: the volcano by the north coast, the mountains and the falls round it, the great temple among the
+  // ruins, the giant tree and the stone head out in the jungle for the middle of a round (mirrored east-west half
+  // the time, each a little off its place)
+  const mx = R.chance(0.5) ? 1 : -1, jit = () => R.r(-30, 30);
+  const LMS = [
+    { def: 'lm_volcano', x: 0, z: -880, r: 150 }, { def: 'lm_mount2', x: -360 * mx, z: -700, r: 125 }, { def: 'lm_falls', x: 390 * mx, z: -650, r: 70 },
+    { def: 'lm_mount', x: -110 * mx, z: -410, r: 85 }, { def: 'lm_temple', x: 290 * mx, z: -300, r: 52 },
+    { def: 'lm_bigtree', x: -510 * mx, z: -110, r: 42 }, { def: 'lm_head', x: 470 * mx, z: 130, r: 22 },
+  ];
+  for (const L of LMS) if (L.def !== 'lm_volcano') { L.x += jit(); L.z += jit(); }
+  JUNGLE.lms = LMS;
+  const LM = n => LMS.find(L => L.def === n);
+
+  // rock: the highlands, and round the mountains' feet
+  const T = JUNGLE.tex, k = JUNGLE.size / N;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = JUNGLE.x0 + (i + 0.5) * k, z = JUNGLE.z0 + (j + 0.5) * k;
+    const d = Math.hypot(x - pk[0], (z - pk[1]) * 0.95) + vnoise3(x * 0.012, z * 0.012, 1.3) * 60;
+    T[(i + j * N) * 4 + 2] = 255 * (1 - smoothstep(170, 300, d));
+  }
+  for (const L of LMS) if (/mount|volcano|falls/.test(L.def)) jDisc(L.x, L.z, L.r * 1.05, 40, 2);
+
+  // the river: from the pool under the falls, winding out to the sea
+  const F = LM('lm_falls');
+  let rx = F.x, rz = F.z + 60, ra = 0;
+  const riv = [[rx, rz]];
+  for (let s = 0; s < 260 && islandD(rx, rz) < 1.04; s++) {
+    const away = Math.atan2(rx - pk[0], rz - pk[1]), da = ((away - ra + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    ra += da * 0.07 + R.r(-0.24, 0.24);
+    rx += Math.sin(ra) * 12; rz += Math.cos(ra) * 12; riv.push([rx, rz]);
+  }
+  JUNGLE.river = riv;
+  jLine(riv, 1, 9, 8);
+  const riverD = (x, z) => { let m = 1e9; for (const p of riv) m = Math.min(m, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(m); };
+
+  // the places: the camp (the start), villages, ruins, glades
+  const dpk = (x, z) => Math.hypot(x - pk[0], z - pk[1]);
+  const lmClear = (x, z, pad) => LMS.every(L => Math.hypot(x - L.x, z - L.z) > L.r + pad);
+  const site = (d0, d1, sep, list, rivMin, coast = 0.84) => {
+    for (let t = 0; t < 400; t++) {
+      const x = R.r(-950, 950), z = R.r(-1050, 1050), d = dpk(x, z);
+      if (d < d0 || d > d1 || islandD(x, z) > coast || !lmClear(x, z, 90) || riverD(x, z) < rivMin) continue;
+      if (list.some(s => Math.hypot(s.x - x, s.z - z) < sep)) continue;
+      return { x, z };
+    }
+    return null;
+  };
+  const camp = site(720, 1080, 0, [], 110) || { x: 0, z: 560 };
+  const villages = [], ruins = [], glades = [];
+  for (let n = 0; n < 5; n++) { const s = site(560, 1200, 240, [camp, ...villages], 40); if (s) villages.push(s); }
+  for (let n = 0; n < 6; n++) { const s = site(280, 780, 190, [camp, ...villages, ...ruins], 35); if (s) ruins.push(s); }
+  for (let n = 0; n < 14; n++) { const s = site(480, 1400, 120, [camp, ...villages, ...ruins, ...glades], 30, 0.9); if (s) glades.push(Object.assign(s, { r: R.r(12, 24) })); }
+  JUNGLE.sites = { camp, villages, ruins, glades };
+
+  // the trails: the places joined up (each to its nearest already joined, then a few more), and on to the ruins'
+  // landmarks
+  const nodes = [camp, ...villages, ...ruins, ...['lm_head', 'lm_bigtree', 'lm_temple', 'lm_mount'].map(LM)];
+  const inT = [nodes[0]], out = nodes.slice(1), links = [];
+  while (out.length) {
+    let best = null, bd = 1e9;
+    for (const a of inT) for (const b of out) { const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < bd) { bd = d; best = [a, b]; } }
+    links.push(best); inT.push(best[1]); out.splice(out.indexOf(best[1]), 1);
+  }
+  for (let n = 0; n < 4; n++) { const a = R.pick(nodes), b = R.pick(nodes); if (a !== b && Math.hypot(a.x - b.x, a.z - b.z) < 480 && !links.some(l => (l[0] === a && l[1] === b) || (l[0] === b && l[1] === a))) links.push([a, b]); }
+  for (const [a, b] of links) jLine(jPath(a.x, a.z, b.x, b.z, R), 0, 2.2, 1.6);
+
+  // clearings
+  jDisc(camp.x, camp.z, 44, 14, 3);
+  for (const v of villages) jDisc(v.x, v.z, 30, 10, 3);
+  for (const r of ruins) { jDisc(r.x, r.z, 30, 10, 3); jDisc(r.x, r.z, 13, 6, 2, 0.8); }
+  for (const g of glades) jDisc(g.x, g.z, g.r, 8, 3);
+  for (const n of ['lm_head', 'lm_bigtree', 'lm_temple']) { const L = LM(n); jDisc(L.x, L.z, L.r + 16, 12, 3); }
+
+  // ---------- the things ----------
+  for (const L of LMS) { const it = addStatic(mkItem(PROPS[L.def], L.x, L.z, L.def === 'lm_falls' ? 0 : R.r(-0.4, 0.4), 1)); it.landmark = true; gapMark(L.x, L.z, gapRad(L.def, 1), PROPS[L.def].s); }
+  jCamp(camp, R);
+  for (const v of villages) jVillage(v, R, riverD(v.x, v.z) < 70);
+  for (const r of ruins) jRuin(r, R);
+  for (const g of glades) for (let n = 0; n < 5; n++) { const a = R.r(0, TAU), d = R.r(0, g.r * 0.8); jSpot('glade', g.x + Math.cos(a) * d, g.z + Math.sin(a) * d); }
+  jLandmarkPlazas(LM, R);
+  jWild(R);
+  jShore(R);
+  jRiverLife(riv, R);
+  jAnimals(R);
+}
+
+// ---------- the explorers' camp: where the goo starts ----------
+// Tents in an arc round a campfire, explorers sitting by it on logs, the jeep and its crates, fruit, parrots on the
+// ground, monkeys at the edge of the trees. The goo starts at one of six spots in it.
+function jCamp(c, rng) {
+  const cx = c.x, cz = c.z, keep = [];
+  const st = rng.pick([[0, 9], [-12, 5], [12, -5], [4, 20], [-17, -13], [16, 15]]), sx = cx + st[0], sz = cz + st[1];
+  // (the goo's spot is kept clear)
+  occMark(sx, sz, 2.5);
+  const put = (def, x, z, o = {}) => jPut(def, x, z, rng, Object.assign({ clear: true, trail: true }, o));
+  // the fire: logs round it to sit on, explorers on them
+  scatter('campfire', cx, cz, rng, { yaw: 0 }); occMark(cx, cz, 1);
+  for (let n = 0; n < 3; n++) {
+    // (a log along the circle round the fire: its length is its own x; its z points in at the fire)
+    const a = n / 3 * TAU + 0.5, lx = cx + Math.cos(a) * 3.1, lz = cz + Math.sin(a) * 3.1, yaw = -a - Math.PI / 2;
+    put('log', lx, lz, { yaw, force: true });
+    for (const off of [-0.6, 0.6]) if (rng.chance(0.7)) { const [px, pz] = toWorld(lx, lz, yaw, off, 0.12); place('explorer', px, pz, Math.atan2(cx - px, cz - pz), rng, { sit: { y0: -0.28, pose: 0, seat: null } }); }
+  }
+  // tents in an arc on the far side, each with its lantern and pack
+  const t0 = rng.r(0, TAU);
+  for (let n = 0; n < 5; n++) {
+    const a = t0 + (n - 2) * 0.5, x = cx + Math.cos(a) * 16, z = cz + Math.sin(a) * 16, yaw = Math.atan2(cx - x, cz - z);
+    if (!put('tent', x, z, { yaw, pad: 0.5 })) continue;
+    jSpot('camp', x + Math.sin(yaw) * 2.4, z + Math.cos(yaw) * 2.4);
+    put('barrel', ...toWorld(x, z, yaw, 1.8, 1.2), { yaw: rng.r(0, TAU) });
+  }
+  // the jeep across the clearing from the tents, crates and barrels by it
+  { const a = t0 + Math.PI + rng.r(-0.4, 0.4), x = cx + Math.cos(a) * 22, z = cz + Math.sin(a) * 22, yaw = a + Math.PI / 2;
+    put('jeep', x, z, { yaw, pad: 0.5 });
+    for (let n = 0; n < 4; n++) { const cr = put('crate', ...toWorld(x, z, yaw, -2.2 + (n % 2) * 0.8, -2.6 - (n >> 1) * 0.8), { yaw }); if (cr && n < 2) onTop(cr, 'crate', 0, 0, 0.7, rng); }
+    for (let n = 0; n < 3; n++) put('barrel', ...toWorld(x, z, yaw, 2.2 + n * 0.75, -2.4), {});
+    jSpot('camp', x, z - 3); }
+  // the map table and the cook's table, chairs round them, things on them; supplies on pallets
+  for (const [lx, lz, things] of [[8, 6, ['book', 'lantern', 'cup']], [-9, -6, ['canteen', 'cup', 'claypot']]]) {
+    const tb = put('table', cx + lx, cz + lz, { yaw: rng.r(0, TAU) });
+    if (!tb) continue;
+    things.forEach((t, i) => onTop(tb, t, -0.22 + i * 0.22, rng.r(-0.15, 0.15), 0.75, rng));
+    for (let n = 0; n < 3; n++) { const a = n / 3 * TAU + rng.r(-0.3, 0.3); put('chair', ...toWorld(tb.x, tb.z, 0, Math.cos(a) * 0.85, Math.sin(a) * 0.85), { yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) }); }
+    jSpot('camp', tb.x, tb.z);
+  }
+  { const a = t0 + Math.PI * 0.5, x = cx + Math.cos(a) * 12, z = cz + Math.sin(a) * 12;
+    for (let n = 0; n < 2; n++) { const pl = put('pallet', x + n * 1.5, z, { yaw: 0 }); if (pl) { onTop(pl, 'crate', -0.2, 0, 0.15, rng); onTop(pl, 'basket', 0.35, 0.1, 0.15, rng); } }
+    jSpot('camp', x, z + 1.5); }
+  // explorers about the camp, parrots and toucans on the ground, monkeys at the edge
+  for (let n = 0; n < 7; n++) { const a = rng.r(0, TAU), d = rng.r(6, 26); place('explorer', cx + Math.cos(a) * d, cz + Math.sin(a) * d, rng.r(0, TAU), rng, { wander: 14 }); }
+  for (let n = 0; n < 10; n++) place(rng.pick(['parrot', 'parrot', 'parrot2']), cx + rng.r(-6, 6) + 9, cz + rng.r(-5, 5) - 6, rng.r(0, TAU), rng, { home: 2 });
+  for (let n = 0; n < 2; n++) place('toucan', cx - 10 + n, cz + 12, rng.r(0, TAU), rng, { home: 2 });
+  for (let n = 0; n < 5; n++) { const a = rng.r(0, TAU), d = rng.r(30, 40); place('monkey', cx + Math.cos(a) * d, cz + Math.sin(a) * d, rng.r(0, TAU), rng, { home: 6 }); }
+  // fruit in heaps, and the camp's small things round the fire and the tents
+  for (let h = 0; h < 4; h++) {
+    const a = rng.r(0, TAU), d = rng.r(6, 12), hx = cx + Math.cos(a) * d, hz = cz + Math.sin(a) * d, f = rng.pick(['banana', 'mango', 'coconut']);
+    for (let n = 0; n < 6; n++) jTiny(f, hx + rng.r(-0.6, 0.6), hz + rng.r(-0.6, 0.6), rng);
+  }
+  for (let n = 0; n < 18; n++) { const a = rng.r(0, TAU), d = rng.r(4.2, 9); jTiny(rng.pick(['lantern', 'canteen', 'claypot', 'book', 'cup', 'can', 'mango', 'banana']), cx + Math.cos(a) * d, cz + Math.sin(a) * d, rng); }
+  // the edge of the clearing: banana plants, palms, ferns
+  for (let n = 0; n < 40; n++) {
+    const a = rng.r(0, TAU), d = rng.r(34, 50), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    const e = jPick([['bananaplant', 4, 0.9, 1.2], ['palm', 2, 0.8, 1.1], ['fern', 6, 0.8, 1.3], ['jbush', 3, 0.7, 1.1], ['bigleaf', 3, 0.8, 1.2]], rng);
+    const it = jPut(e[0], x, z, rng, { sc: rng.r(e[2], e[3]), clear: true });
+    if (it && e[0] === 'bananaplant') jSpot('banana', x, z);
+  }
+  // more small things right round the start, so every start has as much to eat in its first moments
+  let have = 0;
+  WORLD.grids[0].each(sx - 10, sz - 10, sx + 10, sz + 10, it => { if (it.s < 0.6 && Math.hypot(it.x - sx, it.z - sz) < 10) have++; });
+  for (let n = 0; n < Math.min(70, 80 - have); n++) { const a = rng.r(0, TAU), d = rng.r(1.6, 10); jTiny(rng.pick(['banana', 'mango', 'coconut', 'mushroom', 'hibiscus', 'pebble', 'canteen', 'cup', 'can', 'book', 'lantern', 'claypot', 'basket', 'banana', 'mango']), sx + Math.cos(a) * d, sz + Math.sin(a) * d, rng); }
+  CITY.parkC = [cx, cz];
+  CITY.start = [sx, sz];
+  CITY.startSpots = [];
+  void keep;
+}
+function jTiny(def, x, z, rng) {
+  if (jAt(x, z, 1) > 0.45 || islandD(x, z) > 0.985) return null;   // (not in the river or the sea)
+  return scatter(def, x, z, rng, { home: 3 });
+}
+
+// ---------- a village: stilt huts round a fire, a totem, canoes if the river's near ----------
+function jVillage(v, rng, nearRiver) {
+  const put = (def, x, z, o = {}) => jPut(def, x, z, rng, Object.assign({ clear: true, trail: true }, o));
+  scatter('campfire', v.x, v.z, rng, { yaw: 0 }); occMark(v.x, v.z, 1);
+  put('totem', v.x + 6, v.z - 4, { yaw: rng.r(0, TAU), sc: rng.r(0.9, 1.3) });
+  const n = rng.i(4, 7), a0 = rng.r(0, TAU);
+  for (let h = 0; h < n; h++) {
+    const a = a0 + h / n * TAU + rng.r(-0.15, 0.15), d = rng.r(17, 22), x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d, yaw = Math.atan2(v.x - x, v.z - z);
+    if (put('hut', x, z, { yaw, sc: rng.r(0.9, 1.35), pad: 1 })) { jSpot('village', x + Math.sin(yaw) * 4, z + Math.cos(yaw) * 4); if (rng.chance(0.5)) put('barrel', ...toWorld(x, z, yaw, 2.6, 2.6)); }
+  }
+  for (let k = 0; k < 4; k++) { const a = rng.r(0, TAU), d = rng.r(4, 12); place('explorer', v.x + Math.cos(a) * d, v.z + Math.sin(a) * d, rng.r(0, TAU), rng, { wander: 12 }); }
+  for (let k = 0; k < 6; k++) { const a = rng.r(0, TAU), d = rng.r(24, 34); const it = put('bananaplant', v.x + Math.cos(a) * d, v.z + Math.sin(a) * d, { sc: rng.r(0.9, 1.2) }); if (it) jSpot('banana', it.x, it.z); }
+  if (nearRiver) {
+    const riv = JUNGLE.river; let bp = riv[0], bd = 1e9;
+    for (const p of riv) { const d = Math.hypot(p[0] - v.x, p[1] - v.z); if (d < bd) { bd = d; bp = p; } }
+    for (let k = 0; k < 3; k++) { const x = bp[0] + rng.r(-14, 14), z = bp[1] + rng.r(-14, 14); if (jAt(x, z, 1) > 0.2 && jAt(x, z, 1) < 0.6) jPut('canoe', x, z, rng, { water: true, clear: true, trail: true, yaw: rng.r(0, TAU) }); }
+  }
+}
+
+// ---------- ruins: a small temple or a ring of pillars, stone heads, explorers with lanterns ----------
+function jRuin(r, rng) {
+  const put = (def, x, z, o = {}) => jPut(def, x, z, rng, Object.assign({ clear: true, trail: true }, o));
+  if (rng.chance(0.55)) { const it = put('temple', r.x, r.z, { yaw: rng.pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), sc: rng.r(0.55, 0.85) }); if (it) jSpot('ruin', r.x, r.z + 9); }
+  else {
+    const n = rng.i(6, 10);
+    for (let k = 0; k < n; k++) { const a = k / n * TAU, x = r.x + Math.cos(a) * 10, z = r.z + Math.sin(a) * 10; if (put('pillar', x, z, { yaw: rng.r(0, TAU), sc: rng.r(0.7, 1.05) }) && rng.chance(0.4)) jSpot('ruin', x, z); }
+    put('totem', r.x, r.z, { yaw: rng.r(0, TAU) });
+  }
+  for (let k = 0; k < rng.i(1, 3); k++) { const a = rng.r(0, TAU), d = rng.r(17, 24), x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d; if (put('stonehead', x, z, { yaw: Math.atan2(r.x - x, r.z - z) + rng.r(-0.3, 0.3), sc: rng.r(0.8, 1.5) })) jSpot('ruin', x, z); }
+  for (let k = 0; k < rng.i(2, 4); k++) { const a = rng.r(0, TAU), d = rng.r(10, 22); place('explorer', r.x + Math.cos(a) * d, r.z + Math.sin(a) * d, rng.r(0, TAU), rng, { wander: 10 }); }
+}
+// round the stone head, the giant tree and the great temple: pillars and heads, explorers come to look
+function jLandmarkPlazas(LM, rng) {
+  for (const n of ['lm_head', 'lm_bigtree', 'lm_temple']) {
+    const L = LM(n), R0 = L.r + 8;
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + 0.2, x = L.x + Math.cos(a) * R0, z = L.z + Math.sin(a) * R0; if (n !== 'lm_bigtree' && k % 2 === 0) jPut('pillar', x, z, rng, { clear: true, trail: true, sc: rng.r(0.8, 1.1), yaw: rng.r(0, TAU) }); }
+    for (let k = 0; k < 6; k++) { const a = rng.r(0, TAU), d = R0 + rng.r(2, 10); place('explorer', L.x + Math.cos(a) * d, L.z + Math.sin(a) * d, rng.r(0, TAU), rng, { wander: 8 }); }
+    for (let k = 0; k < 6; k++) { const a = rng.r(0, TAU); jSpot(n === 'lm_bigtree' ? 'fruit' : 'ruin', L.x + Math.cos(a) * (R0 + 4), L.z + Math.sin(a) * (R0 + 4)); }
+  }
+}
+
+// ---------- the wild: big things, then trees, then the undergrowth, by zone ----------
+// [name, weight, smallest scale, biggest]; null for bare ground
+const JW_BIG = {
+  [JZ.high]: [['hill', 4, 1.0, 1.7], ['hill2', 2, 0.9, 1.5], ['cliff', 4, 1.3, 2.3], ['kapok', 9, 1.2, 1.9], ['pyramid', 1.5, 1.1, 1.5], ['temple', 1.5, 1.0, 1.4], [null, 2]],
+  [JZ.ruins]: [['kapok', 10, 1.0, 1.6], ['temple', 3, 0.8, 1.5], ['pyramid', 1.5, 0.7, 1.2], ['cliff', 3, 0.7, 1.3], ['hill', 2.5, 0.6, 1.0], ['boulder', 4, 1.6, 3.0], [null, 8]],
+  [JZ.deep]: [['kapok', 4, 0.7, 1.2], ['temple', 0.6, 0.5, 0.8], ['boulder', 3, 1.0, 2.0], [null, 30]],
+  [JZ.lowland]: [['kapok', 0.6, 0.6, 0.9], ['boulder', 1.5, 0.8, 1.4], [null, 40]],
+};
+const JW_TREE = {
+  [JZ.high]: [['jtree2', 4, 1.0, 1.6], ['boulder', 3, 1.0, 2.2], ['rock', 4, 1.0, 2.0], ['jtree', 4, 1.0, 1.4], ['bamboo', 2, 0.9, 1.3], [null, 5]],
+  [JZ.ruins]: [['jtree2', 14, 1.1, 1.8], ['jtree', 8, 1.0, 1.4], ['bamboo', 3, 1.0, 1.4], ['pillar', 1, 0.8, 1.2], ['stonehead', 1, 1.0, 2.2], ['boulder', 2, 1.0, 2.0], [null, 9]],
+  [JZ.deep]: [['jtree2', 12, 0.9, 1.5], ['jtree', 14, 0.9, 1.3], ['bamboo', 5, 0.9, 1.3], ['palm', 3, 0.9, 1.2], ['pillar', 0.7, 0.7, 1.1], ['stonehead', 0.6, 0.8, 1.6], ['totem', 0.5, 0.8, 1.2], ['termite', 1.5, 0.9, 1.4], [null, 12]],
+  [JZ.lowland]: [['jtree', 20, 0.7, 1.3], ['palm', 9, 0.8, 1.3], ['palm2', 5, 0.8, 1.2], ['bamboo', 6, 0.8, 1.2], ['bananaplant', 8, 0.8, 1.3], ['jtree2', 3, 0.8, 1.1], ['termite', 2, 0.8, 1.3], ['hut', 0.4, 0.9, 1.2], ['tent', 0.3, 1, 1], [null, 16]],
+};
+const JW_LOW = {
+  [JZ.high]: [['rock', 4, 0.8, 1.6], ['fern', 6, 0.8, 1.3], ['jbush', 4, 0.8, 1.3], ['bigleaf', 2, 0.8, 1.2], [null, 5]],
+  [JZ.ruins]: [['fern', 6, 0.9, 1.5], ['jbush', 5, 0.9, 1.5], ['bigleaf', 4, 1.0, 1.5], ['rock', 2, 0.8, 1.6], ['log', 1.5, 0.9, 1.4], [null, 10]],
+  [JZ.deep]: [['fern', 8, 0.8, 1.4], ['jbush', 5, 0.8, 1.4], ['bigleaf', 6, 0.9, 1.4], ['rock', 2, 0.7, 1.4], ['log', 2, 0.8, 1.3], [null, 9]],
+  [JZ.lowland]: [['fern', 8, 0.8, 1.4], ['jbush', 6, 0.8, 1.4], ['bigleaf', 6, 0.8, 1.4], ['rock', 2, 0.6, 1.3], ['log', 2, 0.8, 1.2], [null, 10]],
+};
+const J_SPOT = { jtree: 'fruit', jtree2: 'fruit', palm: 'coco', palm2: 'coco', bananaplant: 'banana', log: 'shroom', rock: 'pebble', boulder: 'pebble', pillar: 'ruin', stonehead: 'ruin', temple: 'ruin', hut: 'village', tent: 'camp' };
+function jWild(rng) {
+  const { P, NX, NZ, X0, Z0 } = CITY, x0 = X0 - 60, z0 = Z0 - 60, W = NX * P + 120, D = NZ * P + 120;
+  const pass = (step, tables, pad) => {
+    for (let z = z0; z < z0 + D; z += step) for (let x = x0; x < x0 + W; x += step) {
+      const px = x + rng.r(0, step), pz = z + rng.r(0, step);
+      if (islandD(px, pz) > 0.93) continue;
+      const zn = jZone(px, pz), e = jPick(tables[zn], rng);
+      if (!e[0]) continue;
+      const sc = rng.r(e[2], e[3]), yaw = rng.r(0, TAU);
+      const it = jPut(e[0], px, pz, rng, { sc, yaw, pad, gap: true });
+      if (it && J_SPOT[e[0]] && rng.chance(0.6)) jSpot(J_SPOT[e[0]], px, pz);
+    }
+  };
+  // (the biggest first, tried anywhere in the highlands and ruins, so they fill it before smaller things take the room)
+  for (const [n, zones, T] of [[500, [JZ.high], [['hill2', 5, 1.0, 1.6], ['cliff', 3, 1.6, 2.4], ['hill', 3, 1.3, 1.8]]], [600, [JZ.high, JZ.ruins], [['hill', 4, 0.9, 1.4], ['pyramid', 2, 1.0, 1.4], ['cliff', 3, 1.0, 1.6], ['hill2', 1, 0.8, 1.1]]]]) {
+    for (let t = 0; t < n; t++) {
+      const px = x0 + rng.r(0, W), pz = z0 + rng.r(0, D);
+      if (islandD(px, pz) > 0.9 || !zones.includes(jZone(px, pz))) continue;
+      const e = jPick(T, rng); jPut(e[0], px, pz, rng, { sc: rng.r(e[2], e[3]), yaw: rng.r(0, TAU), pad: 2, gap: true });
+    }
+  }
+  // (twice: a second go at the gaps the first left, the goo's gaps kept)
+  pass(30, JW_BIG, 3); pass(30, JW_BIG, 3);
+  pass(9, JW_TREE, 1.6);
+  pass(5, JW_LOW, 0.6);
+}
+// the coast: palms leaning out to sea, rocks, a canoe pulled up on the sand, driftwood
+function jShore(rng) {
+  for (let n = 0; n < 1400; n++) {
+    const th = rng.r(0, TAU), d = rng.r(0.9, 0.975), [x, z] = coastPt(th, d);
+    const e = d > 0.955 ? jPick([['canoe', 1, 1, 1], ['log', 2, 0.8, 1.2], ['rock', 3, 0.8, 1.6], ['boulder', 0.6, 0.8, 1.5], [null, 6]], rng) : jPick([['palm', 6, 0.9, 1.4], ['palm2', 5, 0.9, 1.3], ['jbush', 2, 0.8, 1.2], ['fern', 2, 0.8, 1.2], [null, 2]], rng);
+    if (!e[0]) continue;
+    // (a palm's lean is along its own x: palm leans to +x, palm2 to -x; seaYaw points its z out to sea)
+    const yaw = e[0] === 'palm' ? seaYaw(x, z) - Math.PI / 2 : e[0] === 'palm2' ? seaYaw(x, z) + Math.PI / 2 : rng.r(0, TAU);
+    const it = jPut(e[0], x, z, rng, { sc: rng.r(e[2], e[3]), yaw, coast: 0.985, clear: true, pad: 0.8, gap: true });
+    if (it && e[0].startsWith('palm')) jSpot('coco', x, z);
+  }
+}
+// along the river: crocodiles on the banks, capybaras, a canoe or two, frogs (made later, by the cells)
+function jRiverLife(riv, rng) {
+  for (let s = 2; s < riv.length - 2; s += 3) {
+    const [x, z] = riv[s], [x2, z2] = riv[s + 1], a = Math.atan2(x2 - x, z2 - z), side = rng.chance(0.5) ? 1 : -1;
+    const bx = x + Math.cos(a) * 13 * side, bz = z - Math.sin(a) * 13 * side;
+    if (rng.chance(0.25)) jPut('croc', bx, bz, rng, { water: true, yaw: a + rng.r(-0.5, 0.5), home: 8, sp: 1.1 });
+    else if (rng.chance(0.2)) for (let k = 0; k < rng.i(2, 4); k++) jPut('capybara', bx + rng.r(-3, 3), bz + rng.r(-3, 3), rng, { water: true, home: 6, sp: 1.3 });
+    else if (rng.chance(0.08)) jPut('canoe', x + rng.r(-3, 3), z + rng.r(-3, 3), rng, { water: true, yaw: a, clear: true, trail: true });
+    if (rng.chance(0.6)) jSpot('river', bx, bz);
+  }
+}
+// the animals of the forest: monkey troops, parrot flocks, toucans, snakes, jaguars, elephant herds, explorers on
+// the trails
+function jAnimals(rng) {
+  const { P, NX, NZ, X0, Z0 } = CITY, here = () => [X0 + rng.r(0, NX * P), Z0 + rng.r(0, NZ * P)];
+  const group = (def, n, spread, o, zones) => {
+    for (let t = 0; t < 30; t++) {
+      const [x, z] = here();
+      if (islandD(x, z) > 0.9 || (zones && !zones.includes(jZone(x, z)))) continue;
+      // (animals may stand in the undergrowth: only the sea, the river and the landmarks keep them off)
+      for (let k = 0; k < n; k++) {
+        const a = rng.r(0, TAU), d = rng.r(0, spread), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+        if (islandD(px, pz) > 0.93 || jAt(px, pz, 1) > 0.3 || !JUNGLE.lms.every(L => (px - L.x) ** 2 + (pz - L.z) ** 2 > L.r * L.r)) continue;
+        scatter(def, px, pz, rng, Object.assign({ yaw: rng.r(0, TAU) }, o));
+      }
+      return;
+    }
+  };
+  for (let n = 0; n < 190; n++) group('monkey', rng.i(3, 6), 8, { home: 10 }, [JZ.lowland, JZ.deep, JZ.ruins]);
+  for (let n = 0; n < 120; n++) group(rng.pick(['parrot', 'parrot', 'parrot2']), rng.i(5, 10), 3, { home: 3 }, [JZ.lowland, JZ.deep]);
+  for (let n = 0; n < 70; n++) group('toucan', 2, 2, { home: 3 }, [JZ.lowland, JZ.deep, JZ.ruins]);
+  for (let n = 0; n < 90; n++) group('snake', 1, 0, { home: 5, sp: 1.0 }, [JZ.lowland, JZ.deep]);
+  for (let n = 0; n < 30; n++) group('jaguar', 1, 0, { home: 18, sp: 2.6 }, [JZ.deep, JZ.ruins]);
+  for (let n = 0; n < 26; n++) group('elephant', rng.i(3, 5), 12, { home: 26, sp: 1.3 }, [JZ.deep, JZ.ruins]);
+  for (let n = 0; n < 45; n++) group('capybara', rng.i(2, 4), 4, { home: 6, sp: 1.3 }, [JZ.lowland]);
+  // explorers along the trails
+  for (let n = 0; n < 160; n++) for (let t = 0; t < 20; t++) {
+    const [x, z] = here();
+    if (jAt(x, z, 0) < 0.5 || islandD(x, z) > 0.9) continue;
+    place('explorer', x, z, rng.r(0, TAU), rng, { wander: 20 });
+    if (rng.chance(0.4)) place('explorer', x + 1, z + 0.6, rng.r(0, TAU), rng, { wander: 20 });
+    break;
+  }
+}
+
+// ---------- the small things of a cell, made when the goo first comes near it ----------
+function genJungleTiny(b) {
+  if (b.tiny || b.type < 0) return;
+  b.tiny = true;
+  const rng = RNG(CITY.seed * 17 + b.i * 313 + b.j * 7), ring = (x, z, r0, r1) => { const a = rng.r(0, TAU), d = rng.r(r0, r1); return [x + Math.cos(a) * d, z + Math.sin(a) * d]; };
+  for (const s of b.spots) {
+    const t = (def, r0, r1) => jTiny(def, ...ring(s.x, s.z, r0, r1), rng);
+    switch (s.k) {
+      case 'fruit': for (let n = rng.i(1, 3); n > 0; n--) t('mango', 1, 3.5); if (rng.chance(0.3)) t('mushroom', 0.8, 2.5); if (rng.chance(0.15)) t('parrot', 1, 3); break;
+      case 'coco': for (let n = rng.i(1, 3); n > 0; n--) t('coconut', 0.6, 2.4); break;
+      case 'banana': for (let n = rng.i(2, 4); n > 0; n--) t('banana', 0.4, 1.8); break;
+      case 'shroom': for (let n = rng.i(2, 5); n > 0; n--) t('mushroom', 0.3, 1.5); if (rng.chance(0.3)) t('snail', 0.3, 1.5); break;
+      case 'pebble': for (let n = rng.i(1, 3); n > 0; n--) t('pebble', 1, 2.5); if (rng.chance(0.25)) t('lizard', 1, 2); break;
+      case 'camp': for (let n = rng.i(3, 6); n > 0; n--) t(rng.pick(['lantern', 'canteen', 'claypot', 'book', 'cup', 'can', 'basket']), 0.5, 2.5); break;
+      case 'village': for (let n = rng.i(3, 6); n > 0; n--) t(rng.pick(['claypot', 'claypot', 'basket', 'banana', 'mango', 'coconut', 'lantern']), 0.5, 3); break;
+      case 'ruin': for (let n = rng.i(2, 4); n > 0; n--) t(rng.pick(['pebble', 'pebble', 'claypot', 'lantern']), 0.5, 3); if (rng.chance(0.3)) t('idol', 0.5, 2); break;
+      case 'river': for (let n = rng.i(1, 3); n > 0; n--) t('frog', 0, 3); if (rng.chance(0.4)) t('snail', 0, 3); break;
+      case 'glade': for (let n = rng.i(2, 4); n > 0; n--) t('hibiscus', 0, 3); if (rng.chance(0.3)) t('frog', 0, 3); break;
+    }
+  }
+  // and a scattering on the forest floor
+  const n = { [JZ.lowland]: 16, [JZ.deep]: 12, [JZ.ruins]: 8, [JZ.high]: 4 }[b.type] || 0;
+  for (let k = 0; k < n; k++) jTiny(rng.pick(['mushroom', 'hibiscus', 'pebble', 'snail', 'frog', 'lizard', 'mango', 'coconut']), rng.r(b.x0, b.x1), rng.r(b.z0, b.z1), rng);
+}
+
+// ---- 04f-maps.js ----
+// ============================================================
+// The maps: the city, then the jungle, opened by stars
+// ============================================================
+// Stars add up over every round played (save.stars) and never go down; a map opens once they reach its number.
+// Each map keeps its own best size and its own missions: the city's in the save itself (where they were before
+// there were maps), every other map's in save.maps[id].
+const MAPS = {
+  city: { stars: 0, gen: seed => genCity(seed), tiny: b => genTiny(b) },
+  jungle: { stars: 3, gen: seed => genJungle(seed), tiny: b => genJungleTiny(b) },
+};
+const MAP_ORDER = ['city', 'jungle'];
+function mapOpen(id) { return !!MAPS[id] && (G.save.stars || 0) >= MAPS[id].stars; }
+function curMap() { return mapOpen(G.save.map) ? G.save.map : 'city'; }
+// the current map's record: { best, missions }
+function MS(id = curMap()) { return id === 'city' ? G.save : G.save.maps[id]; }
+
 // ---- 05-goo.js ----
 // ============================================================
 // The goo ball: a soft, lumpy, sloshing jelly that rolls
@@ -3383,10 +4318,14 @@ function renderInit(canvas) {
   return true;
 }
 // the block-type texture for the ground (one texel a block)
+// and the jungle's painted ground map (a pixel of it elsewhere)
 function renderCity() {
   if (R.typesTex) gl.deleteTexture(R.typesTex);
+  if (R.mapTex) gl.deleteTexture(R.mapTex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   R.typesTex = GLX.tex(CITY.NX, CITY.NZ, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST, CITY.typeTex);
+  const jg = CITY.map === 'jungle';
+  R.mapTex = jg ? GLX.tex(JUNGLE.N, JUNGLE.N, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR, JUNGLE.tex) : GLX.tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST, new Uint8Array(4));
 }
 function renderResize() {
   const dpr = window.devicePixelRatio || 1;
@@ -3678,6 +4617,8 @@ function renderFrame(opts) {
   gl.uniform3f(pr.u.u_road, CITY.P, CITY.ROAD, CITY.SIDE); gl.uniform2f(pr.u.u_isl, ISLAND.a, ISLAND.b);
   const nr = new Float32Array(32); CITY.noRoad.slice(0, 8).forEach((r, i) => nr.set([r.x0, r.z0, r.x1, r.z1], i * 4));
   gl.uniform4fv(pr.u.u_noRoad, nr); gl.uniform1i(pr.u.u_noRoadN, Math.min(8, CITY.noRoad.length));
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.mapTex); gl.uniform1i(pr.u.u_mapTex, 1); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(pr.u.u_map, CITY.map === 'jungle' ? 1 : 0); gl.uniform4f(pr.u.u_mapRect, JUNGLE.x0, JUNGLE.z0, JUNGLE.size, JUNGLE.size);
   gl.bindVertexArray(R.groundVao); gl.drawArrays(gl.TRIANGLES, 0, 6);
   drawProps(R.progs.prop, false);
   drawParticles(false);
@@ -3973,6 +4914,7 @@ precision highp float;
 in vec3 v_wp; out vec4 o;
 uniform sampler2D u_types; uniform vec4 u_grid; uniform vec2 u_gridN; uniform vec3 u_road; uniform vec2 u_isl;
 uniform vec4 u_noRoad[8]; uniform int u_noRoadN; uniform vec4 u_park; uniform vec4 u_contact[1];
+uniform int u_map; uniform sampler2D u_mapTex; uniform vec4 u_mapRect;
 ${GLSL_COMMON}
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
 float islandD(vec2 p) { float a = atan(p.y, p.x); return pow(pow(abs(p.x) / u_isl.x, 4.0) + pow(abs(p.y) / u_isl.y, 4.0), 0.25) + 0.012 * sin(a * 7.0 + 1.0) + 0.008 * sin(a * 13.0 + 2.0); }
@@ -3983,89 +4925,121 @@ void main() {
   float P = u_road.x, RD = u_road.y, SW = u_road.z;
   float px = max(fwidth(p.x), fwidth(p.y));
   float isl = islandD(p);
-  vec3 col; float spec = 0.0, gloss = 30.0;
-  // grass everywhere first, with a two-scale mottle
-  float gn = vnoise(p * 0.35) * 0.6 + vnoise(p * 2.3) * 0.4;
-  vec3 grass = mix(vec3(0.36, 0.72, 0.3), vec3(0.5, 0.82, 0.34), gn);
-  grass *= 0.94 + 0.12 * vnoise(p * 9.0) * (1.0 - smoothstep(0.05, 0.3, px));
-  col = grass;
-  vec2 g = (p - u_grid.xy) / P;
-  vec2 cell = floor(g), l = (g - cell) * P;
-  bool inGrid = cell.x >= 0.0 && cell.y >= 0.0 && cell.x < u_gridN.x && cell.y < u_gridN.y;
-  float type = 0.0;
-  if (inGrid) type = texelFetch(u_types, ivec2(cell), 0).r * 255.0;
-  // merged blocks (the start park, the big landmarks): no road through them
-  bool merged = false; vec4 mr = vec4(0.0);
-  for (int i = 0; i < 8; i++) { if (i >= u_noRoadN) break; vec4 r = u_noRoad[i]; if (p.x > r.x && p.x < r.z && p.y > r.y && p.y < r.w) { merged = true; mr = r; } }
-  bool road = !merged && (l.x < RD || l.y < RD) && isl < 0.965;
-  // the block: its kind of ground, a sidewalk round it
-  if (!road && isl < 0.975) {
-    vec2 bl = l - RD, bs = vec2(P - RD);
-    if (merged) { bl = p - mr.xy; bs = mr.zw - mr.xy; }
-    float edge = min(min(bl.x, bs.x - bl.x), min(bl.y, bs.y - bl.y));
-    int t = int(type + 0.5);
-    if (t == 2 || t == 3) { // shops, offices: paving
-      float tile = step(0.06, fract(p.x / 2.0)) * step(0.06, fract(p.y / 2.0));
-      col = mix(vec3(0.7, 0.68, 0.66), vec3(0.8, 0.78, 0.75), mix(tile, 0.85, smoothstep(0.02, 0.1, px)));
-      if (t == 3) col *= vec3(0.96, 0.98, 1.0);
-    } else if (t == 4 || t == 6) { // towers, landmark plazas: big stone tiles in two tones
-      vec2 tc = floor(p / 4.0); float ch = mod(tc.x + tc.y, 2.0);
-      col = mix(vec3(0.78, 0.76, 0.72), vec3(0.66, 0.66, 0.68), mix(ch, 0.5, smoothstep(0.08, 0.4, px)));
-      float rim = smoothstep(0.05, 0.0, min(fract(p.x / 4.0), fract(p.y / 4.0)) - px);
-      col *= 1.0 - 0.08 * rim;
-    } else if (t == 5 || t == 7) { // parks: grass with winding paths (and the start park's round plaza)
-      vec2 c = (t == 7 && merged) ? (mr.xy + mr.zw) * 0.5 : (p - bl + bs * 0.5);
-      vec2 q = p - c;
-      float pathA = abs(q.y - sin(q.x * 0.05) * 9.0), pathB = abs(q.x + sin(q.y * 0.06 + 1.0) * 8.0);
-      float ring = abs(length(q) - (t == 7 ? 26.0 : 12.0));
-      float path = min(min(pathA, pathB), ring);
-      float pw = t == 7 ? 3.2 : 2.0;
-      vec3 gravel = mix(vec3(0.86, 0.78, 0.62), vec3(0.8, 0.72, 0.56), vnoise(p * 3.0));
-      col = mix(col, gravel, smoothstep(pw + px, pw - px, path));
-      if (t == 7) {
-        // warm stone in rings, each stone a little different, a terracotta ring every fourth
-        float pl = length(q + vec2(0.0, 2.0)), ri = floor(pl / 1.6);
-        float an = atan(q.y + 2.0, q.x) * (3.0 + ri * 1.3);
-        float tiles = step(0.07, fract(pl / 1.6)) * step(0.05, fract(an));
-        vec3 stone = mix(vec3(0.84, 0.74, 0.6), vec3(0.74, 0.64, 0.52), hash12(vec2(ri, floor(an))));
-        if (mod(ri, 4.0) == 3.0) stone = mix(vec3(0.74, 0.46, 0.36), vec3(0.66, 0.4, 0.32), hash12(vec2(floor(an), ri)));
-        stone *= mix(0.72, 1.0, mix(tiles, 0.9, smoothstep(0.03, 0.12, px)));
-        col = mix(col, stone, smoothstep(19.0 + px, 19.0 - px, pl));
+  vec3 col; float spec = 0.0, gloss = 30.0, wet = 0.0;
+  if (u_map == 1) {
+    // the jungle, from its painted map (04e-jungle.js): r trails, g the river, b rock, a clearings
+    vec4 jm = texture(u_mapTex, (p - u_mapRect.xy) / u_mapRect.zw);
+    float n1 = vnoise(p * 0.07), n2 = vnoise(p * 0.55), n3 = vnoise(p * 3.1), fine = 1.0 - smoothstep(0.05, 0.3, px);
+    // the forest floor: deep green moss, patches of fallen leaves
+    vec3 moss = mix(vec3(0.17, 0.38, 0.14), vec3(0.27, 0.49, 0.18), n1);
+    vec3 litter = mix(vec3(0.42, 0.32, 0.17), vec3(0.53, 0.41, 0.21), n3);
+    col = mix(moss, litter, smoothstep(0.5, 0.78, n2 * 0.7 + n1 * 0.3) * 0.75);
+    col *= 0.9 + 0.16 * n3 * fine;
+    // clearings: sunny grass
+    vec3 cg = mix(vec3(0.33, 0.58, 0.21), vec3(0.46, 0.67, 0.25), n2) * (0.93 + 0.14 * n3 * fine);
+    cg = mix(cg, litter, smoothstep(0.62, 0.85, n3 * 0.6 + n1 * 0.4) * 0.45);
+    col = mix(col, cg, smoothstep(0.25, 0.7, jm.a + (n1 - 0.5) * 0.35));
+    // rock: the highlands and the ruins' paving, grass in its hollows
+    vec3 rock = mix(vec3(0.5, 0.47, 0.42), vec3(0.63, 0.59, 0.52), n2) * (0.88 + 0.2 * n3 * fine);
+    float rk = smoothstep(0.42, 0.62, jm.b + (n1 - 0.5) * 0.35);
+    col = mix(col, rock, rk);
+    // the trails: packed earth with a lighter middle
+    float tr = smoothstep(0.3, 0.6, jm.r);
+    vec3 dirt = mix(vec3(0.58, 0.44, 0.27), vec3(0.7, 0.56, 0.36), n3 * 0.6 + jm.r * 0.4);
+    col = mix(col, dirt, tr * (1.0 - rk * 0.6));
+    // the river: muddy banks, then water, moving downstream
+    float bank = smoothstep(0.1, 0.32, jm.g), wat = smoothstep(0.42, 0.56, jm.g);
+    col = mix(col, vec3(0.44, 0.37, 0.25) * (0.88 + 0.22 * n3), bank * (1.0 - wat));
+    if (wat > 0.0) {
+      float w = vnoise(p * 0.12 + u_time * 0.25) * 0.5 + vnoise(p * 0.45 - u_time * 0.4) * 0.5;
+      vec3 water = mix(vec3(0.13, 0.46, 0.48), vec3(0.22, 0.6, 0.58), w);
+      water = mix(water, vec3(0.86, 0.95, 0.9), smoothstep(0.035, 0.0, abs(jm.g - 0.5)) * 0.5);
+      col = mix(col, water, wat); spec = wat * 0.7; gloss = 50.0 + w * 50.0; wet = wat;
+    }
+  } else {
+    // grass everywhere first, with a two-scale mottle
+    float gn = vnoise(p * 0.35) * 0.6 + vnoise(p * 2.3) * 0.4;
+    vec3 grass = mix(vec3(0.36, 0.72, 0.3), vec3(0.5, 0.82, 0.34), gn);
+    grass *= 0.94 + 0.12 * vnoise(p * 9.0) * (1.0 - smoothstep(0.05, 0.3, px));
+    col = grass;
+    vec2 g = (p - u_grid.xy) / P;
+    vec2 cell = floor(g), l = (g - cell) * P;
+    bool inGrid = cell.x >= 0.0 && cell.y >= 0.0 && cell.x < u_gridN.x && cell.y < u_gridN.y;
+    float type = 0.0;
+    if (inGrid) type = texelFetch(u_types, ivec2(cell), 0).r * 255.0;
+    // merged blocks (the start park, the big landmarks): no road through them
+    bool merged = false; vec4 mr = vec4(0.0);
+    for (int i = 0; i < 8; i++) { if (i >= u_noRoadN) break; vec4 r = u_noRoad[i]; if (p.x > r.x && p.x < r.z && p.y > r.y && p.y < r.w) { merged = true; mr = r; } }
+    bool road = !merged && (l.x < RD || l.y < RD) && isl < 0.965;
+    // the block: its kind of ground, a sidewalk round it
+    if (!road && isl < 0.975) {
+      vec2 bl = l - RD, bs = vec2(P - RD);
+      if (merged) { bl = p - mr.xy; bs = mr.zw - mr.xy; }
+      float edge = min(min(bl.x, bs.x - bl.x), min(bl.y, bs.y - bl.y));
+      int t = int(type + 0.5);
+      if (t == 2 || t == 3) { // shops, offices: paving
+        float tile = step(0.06, fract(p.x / 2.0)) * step(0.06, fract(p.y / 2.0));
+        col = mix(vec3(0.7, 0.68, 0.66), vec3(0.8, 0.78, 0.75), mix(tile, 0.85, smoothstep(0.02, 0.1, px)));
+        if (t == 3) col *= vec3(0.96, 0.98, 1.0);
+      } else if (t == 4 || t == 6) { // towers, landmark plazas: big stone tiles in two tones
+        vec2 tc = floor(p / 4.0); float ch = mod(tc.x + tc.y, 2.0);
+        col = mix(vec3(0.78, 0.76, 0.72), vec3(0.66, 0.66, 0.68), mix(ch, 0.5, smoothstep(0.08, 0.4, px)));
+        float rim = smoothstep(0.05, 0.0, min(fract(p.x / 4.0), fract(p.y / 4.0)) - px);
+        col *= 1.0 - 0.08 * rim;
+      } else if (t == 5 || t == 7) { // parks: grass with winding paths (and the start park's round plaza)
+        vec2 c = (t == 7 && merged) ? (mr.xy + mr.zw) * 0.5 : (p - bl + bs * 0.5);
+        vec2 q = p - c;
+        float pathA = abs(q.y - sin(q.x * 0.05) * 9.0), pathB = abs(q.x + sin(q.y * 0.06 + 1.0) * 8.0);
+        float ring = abs(length(q) - (t == 7 ? 26.0 : 12.0));
+        float path = min(min(pathA, pathB), ring);
+        float pw = t == 7 ? 3.2 : 2.0;
+        vec3 gravel = mix(vec3(0.86, 0.78, 0.62), vec3(0.8, 0.72, 0.56), vnoise(p * 3.0));
+        col = mix(col, gravel, smoothstep(pw + px, pw - px, path));
+        if (t == 7) {
+          // warm stone in rings, each stone a little different, a terracotta ring every fourth
+          float pl = length(q + vec2(0.0, 2.0)), ri = floor(pl / 1.6);
+          float an = atan(q.y + 2.0, q.x) * (3.0 + ri * 1.3);
+          float tiles = step(0.07, fract(pl / 1.6)) * step(0.05, fract(an));
+          vec3 stone = mix(vec3(0.84, 0.74, 0.6), vec3(0.74, 0.64, 0.52), hash12(vec2(ri, floor(an))));
+          if (mod(ri, 4.0) == 3.0) stone = mix(vec3(0.74, 0.46, 0.36), vec3(0.66, 0.4, 0.32), hash12(vec2(floor(an), ri)));
+          stone *= mix(0.72, 1.0, mix(tiles, 0.9, smoothstep(0.03, 0.12, px)));
+          col = mix(col, stone, smoothstep(19.0 + px, 19.0 - px, pl));
+        }
+      } else if (t == 1) { // houses: lawns, a little greener
+        col = grass * vec3(0.95, 1.04, 0.95);
       }
-    } else if (t == 1) { // houses: lawns, a little greener
-      col = grass * vec3(0.95, 1.04, 0.95);
+      // the sidewalk and its curb
+      if (t != 0 && !(t == 7 && false)) {
+        float sw = smoothstep(SW + px, SW - px, edge);
+        float slab = step(0.05, fract((abs(bl.x - bs.x * 0.5) + abs(bl.y - bs.y * 0.5)) / 2.2));
+        vec3 walk = mix(vec3(0.74, 0.74, 0.76), vec3(0.82, 0.82, 0.84), mix(slab, 0.9, smoothstep(0.03, 0.12, px)));
+        col = mix(col, walk, sw);
+        float curb = smoothstep(0.25 + px, 0.25 - px, edge);
+        col = mix(col, vec3(0.9, 0.9, 0.9), curb);
+      }
     }
-    // the sidewalk and its curb
-    if (t != 0 && !(t == 7 && false)) {
-      float sw = smoothstep(SW + px, SW - px, edge);
-      float slab = step(0.05, fract((abs(bl.x - bs.x * 0.5) + abs(bl.y - bs.y * 0.5)) / 2.2));
-      vec3 walk = mix(vec3(0.74, 0.74, 0.76), vec3(0.82, 0.82, 0.84), mix(slab, 0.9, smoothstep(0.03, 0.12, px)));
-      col = mix(col, walk, sw);
-      float curb = smoothstep(0.25 + px, 0.25 - px, edge);
-      col = mix(col, vec3(0.9, 0.9, 0.9), curb);
-    }
-  }
-  if (road) {
-    // asphalt with a fine grain, the centre line, lane lines and the crossings
-    float an = vnoise(p * 6.0) * (1.0 - smoothstep(0.05, 0.2, px));
-    col = vec3(0.27, 0.28, 0.31) + an * 0.04;
-    bool hor = l.y < RD, ver = l.x < RD;
-    if (hor && ver) {
-      // the crossing: zebra stripes on each side
-      col *= 0.97;
-    } else {
-      float a = hor ? l.y : l.x, along = hor ? p.x : p.y, nearX = hor ? l.x : l.y;
-      float c = abs(a - RD * 0.5);
-      col = mix(col, vec3(1.0, 0.8, 0.2), band(c, 0.12, 0.32, px));
-      float dash = step(0.5, fract(along / 6.0)), fine = 1.0 - smoothstep(0.2, 0.5, px);
-      col = mix(col, vec3(0.95), band(c, 2.01, 2.19, px) * dash * fine);
-      // the parking lane at the curb: its edge line and a tick between each bay (6.2 m)
-      col = mix(col, vec3(0.92), band(c, 4.04, 4.16, px) * fine);
-      float tick = smoothstep(0.08 + px, 0.04, abs(fract(along / 6.2 + 0.5) - 0.5) * 6.2);
-      col = mix(col, vec3(0.92), step(4.1, c) * tick * fine * 0.85);
-      // zebra crossings at the ends of each stretch
-      float zz = min(nearX - RD, P - nearX);
-      if (zz < 4.0 && zz > 0.5) { float st = step(0.5, fract(a / 1.2)); col = mix(col, vec3(0.95), st * (1.0 - smoothstep(0.3, 0.6, px))); }
+    if (road) {
+      // asphalt with a fine grain, the centre line, lane lines and the crossings
+      float an = vnoise(p * 6.0) * (1.0 - smoothstep(0.05, 0.2, px));
+      col = vec3(0.27, 0.28, 0.31) + an * 0.04;
+      bool hor = l.y < RD, ver = l.x < RD;
+      if (hor && ver) {
+        // the crossing: zebra stripes on each side
+        col *= 0.97;
+      } else {
+        float a = hor ? l.y : l.x, along = hor ? p.x : p.y, nearX = hor ? l.x : l.y;
+        float c = abs(a - RD * 0.5);
+        col = mix(col, vec3(1.0, 0.8, 0.2), band(c, 0.12, 0.32, px));
+        float dash = step(0.5, fract(along / 6.0)), fine = 1.0 - smoothstep(0.2, 0.5, px);
+        col = mix(col, vec3(0.95), band(c, 2.01, 2.19, px) * dash * fine);
+        // the parking lane at the curb: its edge line and a tick between each bay (6.2 m)
+        col = mix(col, vec3(0.92), band(c, 4.04, 4.16, px) * fine);
+        float tick = smoothstep(0.08 + px, 0.04, abs(fract(along / 6.2 + 0.5) - 0.5) * 6.2);
+        col = mix(col, vec3(0.92), step(4.1, c) * tick * fine * 0.85);
+        // zebra crossings at the ends of each stretch
+        float zz = min(nearX - RD, P - nearX);
+        if (zz < 4.0 && zz > 0.5) { float st = step(0.5, fract(a / 1.2)); col = mix(col, vec3(0.95), st * (1.0 - smoothstep(0.3, 0.6, px))); }
+      }
     }
   }
   // the beach and the sea
@@ -4081,13 +5055,13 @@ void main() {
     col = mix(col, water, sea); spec = sea * 0.8; gloss = 60.0 + w * 60.0;
   }
   vec3 n = vec3(0.0, 1.0, 0.0);
-  if (sea > 0.0) { float e = 0.6; n = normalize(vec3((vnoise(p * 0.3 + u_time * 0.2) - 0.5) * 0.15, 1.0, (vnoise(p * 0.3 + 7.0 - u_time * 0.17) - 0.5) * 0.15)); }
+  if (max(sea, wet) > 0.0) { float e = 0.6; n = normalize(vec3((vnoise(p * 0.3 + u_time * 0.2) - 0.5) * 0.15, 1.0, (vnoise(p * 0.3 + 7.0 - u_time * 0.17) - 0.5) * 0.15)); }
   float sh = shadowAt(v_wp, vec3(0, 1, 0));
   // the goo's soft contact shadow
   vec2 bd = p - u_ball.xz; float br = length(bd) / max(u_ball.w, 0.01);
   float ao = 1.0 - 0.55 * smoothstep(1.35, 0.6, br);
   vec3 c2 = lit(col, n, sh, ao) * mix(1.0, ao, 0.6);
-  if (spec > 0.0) { vec3 V = normalize(u_cam - v_wp); vec3 H = normalize(u_sun + V); c2 += u_sunCol * pow(max(dot(n, H), 0.0), gloss) * spec * sh; c2 = mix(c2, skyAt(reflect(-V, n)), sea * 0.25); }
+  if (spec > 0.0) { vec3 V = normalize(u_cam - v_wp); vec3 H = normalize(u_sun + V); c2 += u_sunCol * pow(max(dot(n, H), 0.0), gloss) * spec * sh; c2 = mix(c2, skyAt(reflect(-V, n)), max(sea, wet) * 0.25); }
   o = vec4(fogged(c2, v_wp), 1.0);
 }`;
 
@@ -4254,12 +5228,12 @@ const G = {
 function baseSpeed(r) { return 2.5 * Math.pow(r / 0.3, 0.8); }
 function newRound() {
   G.stats = blobStats();
-  genCity(1 + Math.floor(Math.random() * 1000));
+  MAPS[curMap()].gen(1 + Math.floor(Math.random() * 1000));
   renderCity();
   gooReset(CITY.start[0], CITY.start[1], G.stats.startR);
   GOO.color = G.stats.color.slice();
   G.fly = []; G.stuck = []; G.debris = []; G.tug = []; G.tugMv = []; PARTS.list.length = 0;
-  G.round = { t: 0, T: G.stats.time, eaten: 0, stars: 0, maxD: GOO.r * 2, best: (G.save.best || 0), biggest: null, over: false, endT: 0, lastGulp: 0 };
+  G.round = { t: 0, T: G.stats.time, eaten: 0, stars: 0, maxD: GOO.r * 2, best: (MS().best || 0), biggest: null, over: false, endT: 0, lastGulp: 0 };
   G.cam.x = GOO.x; G.cam.z = GOO.z; G.cam.dist = camDistFor(GOO.r);
 }
 function camDistFor(rv) { return rv * 11.5 + 2.2; }
@@ -4284,7 +5258,8 @@ function updateGame(dt) {
   if ((G.tinyT -= dt) < 0 && GOO.r < 4) {
     G.tinyT = 0.25;
     const rad = 70 + GOO.r * 16;
-    for (const b of CITY.blocks) if (!b.tiny && Math.abs(b.cx - GOO.x) < rad && Math.abs(b.cz - GOO.z) < rad) genTiny(b);
+    const tiny = MAPS[CITY.map].tiny;
+    for (const b of CITY.blocks) if (!b.tiny && Math.abs(b.cx - GOO.x) < rad && Math.abs(b.cz - GOO.z) < rad) tiny(b);
   }
   gooFace(dt, camDirToBall());
   gooShape();
@@ -4528,9 +5503,9 @@ function updateTug(dt) {
     it.y = T.y0 + it.h * 0.12 * light * (0.4 + p) * Math.abs(Math.sin(T.ph + T.t * w));
     // everything leans in and shivers; a building strains at its roots
     const shiver = 0.05 * Math.sin(T.t * 37 + T.ph) * (0.3 + p);
-    const ang = it.bld || it.def.landmark ? (0.03 + 0.12 * p) + shiver * 0.6 : (0.12 + 0.5 * p) * (0.5 + 0.5 * light) + shiver;
+    const ang = it.bld || it.def.landmark || it.def.heavy ? (0.03 + 0.12 * p) + shiver * 0.6 : (0.12 + 0.5 * p) * (0.5 + 0.5 * light) + shiver;
     leanToward(it.q, T.q0, dx, dz, ang);
-    if ((it.bld || it.def.landmark) && Math.random() < dt * 3 * p) dust(it);
+    if ((it.bld || it.def.landmark || it.def.heavy) && Math.random() < dt * 3 * p) dust(it);
   }
 }
 // people and animals in the ring: dragged toward the goo as they run, leaning back against it
@@ -4629,7 +5604,7 @@ function attach(it) {
   GOO.face.mouth = Math.min(1, 0.45 + big * 0.7);
   if (GOO.t - G.round.lastGulp > 0.05) { G.round.lastGulp = GOO.t; SFX.play('gulp', clamp(1.45 - Math.log10(it.s + 0.3) * 0.35, 0.4, 1.6), 0.4 + big * 0.6); }
   if (it.def.snd && it.def.snd !== 'eek' && Math.random() < 0.5) SFX.play(it.def.snd, rand(0.9, 1.15), 0.5);
-  if (it.bld || it.def.landmark) { SFX.play('crumble', clamp(1.2 - big * 0.4, 0.5, 1.2), 0.8); G.cam.shake = Math.min(1, G.cam.shake + 0.25 * big); dust(it); }
+  if (it.bld || it.def.landmark || it.def.heavy) { SFX.play('crumble', clamp(1.2 - big * 0.4, 0.5, 1.2), 0.8); G.cam.shake = Math.min(1, G.cam.shake + 0.25 * big); dust(it); }
   // a few drops fly off
   for (let i = 0; i < 2 + big * 5; i++) spawnPart({ x: GOO.x + _w[0] * GOO.rv, y: GOO.cy + _w[1] * GOO.rv, z: GOO.z + _w[2] * GOO.rv, vx: (_w[0] + rand(-0.6, 0.6)) * GOO.rv * 2.5, vy: GOO.rv * rand(1, 3), vz: (_w[2] + rand(-0.6, 0.6)) * GOO.rv * 2.5, s: GOO.rv * rand(0.03, 0.07), col: GOO.color, life: 2, g: 9.8 * Math.sqrt(GOO.rv / 0.3) * 0.6, splat: true });
   uiGulp(it, r0);
@@ -4818,7 +5793,7 @@ const SFX = {
   play(name, p = 1, v = 1) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
-    const gap = { gulp: 0.04, slurp: 0.05, pop: 0.04, eek: 0.12, honk: 0.3, tink: 0.05, clank: 0.06, crunch: 0.05, squeak: 0.1, boop: 0.05, crumble: 0.15, boing: 0.1, coo: 0.2, meow: 0.25, woof: 0.25, flap: 0.06, squish: 0.06, splash: 0.2, tick: 0.2 }[name] || 0.02;
+    const gap = { gulp: 0.04, slurp: 0.05, pop: 0.04, eek: 0.12, honk: 0.3, tink: 0.05, clank: 0.06, crunch: 0.05, squeak: 0.1, boop: 0.05, crumble: 0.15, boing: 0.1, coo: 0.2, meow: 0.25, woof: 0.25, flap: 0.06, squish: 0.06, splash: 0.2, tick: 0.2, ribbit: 0.15, ook: 0.2, squawk: 0.15, hiss: 0.3, roar: 0.5, trumpet: 0.6 }[name] || 0.02;
     if (this.last[name] && now - this.last[name] < gap) return;
     if (this.voices > 30 && !['star', 'end', 'click', 'win', 'tick', 'mission'].includes(name)) return;
     this.last[name] = now;
@@ -4840,6 +5815,13 @@ const SFX = {
       case 'meow': this._osc('sawtooth', 560 * p, 820 * p, 0.12, 0.025 * v, t, 0.02); this._osc('sawtooth', 820 * p, 480 * p, 0.2, 0.025 * v, t + 0.12); break;
       case 'woof': this._osc('square', 230 * p, 150 * p, 0.12, 0.05 * v, t); this._noise(0.1, 0.06 * v, t, 'bandpass', 600, 300, 2); break;
       case 'flap': this._noise(0.08, 0.06 * v, t, 'highpass', 2500, 1500, 1); break;
+      // the jungle's animals
+      case 'ribbit': this._osc('square', 180 * p, 140 * p, 0.06, 0.04 * v, t); this._osc('square', 200 * p, 150 * p, 0.07, 0.04 * v, t + 0.09); break;
+      case 'ook': this._osc('sawtooth', 380 * p, 620 * p, 0.1, 0.03 * v, t, 0.02); this._osc('sawtooth', 420 * p, 700 * p, 0.12, 0.03 * v, t + 0.14, 0.02); this._osc('sine', 760 * p, 980 * p, 0.12, 0.03 * v, t + 0.28); break;
+      case 'squawk': { const f = rand(900, 1200) * p; this._osc('sawtooth', f, f * 0.7, 0.14, 0.03 * v, t, 0.01); this._noise(0.1, 0.04 * v, t, 'bandpass', 2400, 1600, 3); break; }
+      case 'hiss': this._noise(0.4, 0.07 * v, t, 'highpass', 4000, 3000, 1, 0.05); break;
+      case 'roar': this._osc('sawtooth', 120 * p, 70 * p, 0.5, 0.06 * v, t, 0.06); this._noise(0.5, 0.08 * v, t, 'lowpass', 900, 200, 1, 0.06); break;
+      case 'trumpet': this._osc('sawtooth', 300 * p, 520 * p, 0.25, 0.05 * v, t, 0.03); this._osc('sawtooth', 520 * p, 470 * p, 0.35, 0.05 * v, t + 0.24); this._osc('square', 600 * p, 560 * p, 0.4, 0.015 * v, t + 0.05); break;
       case 'boop': this._osc('sine', 480 * p, 720 * p, 0.09, 0.08 * v, t); break;
       case 'splash': this._noise(0.5, 0.18 * v, t, 'bandpass', 1500, 320, 1); this._osc('sine', 290, 85, 0.3, 0.1 * v, t); break;
       case 'star': [784, 988, 1175, 1568].forEach((f, i) => this._osc('triangle', f * p, f * p, 0.25, 0.12, t + i * 0.07)); this._osc('sine', 2093 * p, 2093 * p, 0.6, 0.06, t + 0.28); break;
@@ -4889,12 +5871,50 @@ function uiInit() {
 function uiSound() { for (const id of ['btnSound', 'btnPauseSound']) $(id).classList.toggle('off', !G.save.settings.sound); }
 function uiHome() {
   $('homeCoins').textContent = fmtNum(G.save.coins);
-  $('homeBestPill').hidden = !G.save.best;
-  $('homeBest').textContent = fmtSize(G.save.best);
+  $('homeStars').textContent = fmtNum(G.save.stars);
+  const best = MS().best;
+  $('homeBestPill').hidden = !best;
+  $('homeBest').textContent = fmtSize(best);
+  uiMaps();
   uiSound();
   $('btnGear').classList.toggle('ready', canAffordAny());
   uiMissionsHome();
   show('home');
+}
+// ---------- the maps on home ----------
+// (each tile a little picture of its map; ids in the pictures are unique to each)
+const MAP_ART = {
+  city: '<svg class="art" viewBox="0 0 136 88" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="maC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc4ff"/><stop offset="1" stop-color="#d4f0ff"/></linearGradient></defs><rect width="136" height="88" fill="url(#maC)"/>'
+    + '<rect x="6" y="36" width="18" height="42" fill="#a8b8c8"/><rect x="26" y="18" width="15" height="60" fill="#5a9ad0"/><rect x="43" y="42" width="20" height="36" fill="#e8c8a0"/><rect x="66" y="8" width="13" height="70" fill="#7fb8e0"/><path d="M72.5 0l3 8h-6z" fill="#dfe6ee"/><rect x="81" y="28" width="18" height="50" fill="#c8b8a0"/><rect x="101" y="44" width="20" height="34" fill="#d98a6a"/><rect x="122" y="30" width="14" height="48" fill="#8aa8c8"/>'
+    + '<g fill="#fff" opacity=".55"><rect x="29" y="23" width="3" height="4"/><rect x="35" y="23" width="3" height="4"/><rect x="29" y="31" width="3" height="4"/><rect x="35" y="31" width="3" height="4"/><rect x="69" y="14" width="3" height="4"/><rect x="74" y="14" width="3" height="4"/><rect x="69" y="22" width="3" height="4"/><rect x="74" y="22" width="3" height="4"/><rect x="85" y="34" width="4" height="4"/><rect x="92" y="34" width="4" height="4"/><rect x="85" y="42" width="4" height="4"/><rect x="92" y="42" width="4" height="4"/></g>'
+    + '<rect y="76" width="136" height="12" fill="#5fc050"/><ellipse cx="34" cy="74" rx="13" ry="11" fill="#6cf25a"/><ellipse cx="30" cy="69" rx="5" ry="3" fill="#fff" opacity=".5"/><circle cx="31" cy="73" r="1.8" fill="#0b2050"/><circle cx="38" cy="73" r="1.8" fill="#0b2050"/></svg>',
+  jungle: '<svg class="art" viewBox="0 0 136 88" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="maJ" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc98a"/><stop offset="1" stop-color="#fff0c8"/></linearGradient></defs><rect width="136" height="88" fill="url(#maJ)"/>'
+    + '<path d="M44 70L76 16h14l34 54z" fill="#7a6a5e"/><path d="M76 16h14l-3 6h-8z" fill="#ff7a2a"/><path d="M80 22l-6 22 4-4 2 12 3-14 4 8z" fill="#ff9a3a" opacity=".85"/><circle cx="82" cy="9" r="5" fill="#fff" opacity=".7"/><circle cx="89" cy="5" r="4" fill="#fff" opacity=".55"/>'
+    + '<path d="M0 66q30-22 62-4t74-6v32H0z" fill="#3fae4a"/><path d="M0 74q40-12 76 0t60-2v16H0z" fill="#2f9a44"/>'
+    + '<path d="M110 80c1-12 2-22 6-32" stroke="#9a7a52" stroke-width="3.4" fill="none" stroke-linecap="round"/><g fill="#36b04a"><path d="M116 48c-6-7-15-8-22-4 8-1 14 1 22 4z"/><path d="M116 48c6-7 15-8 21-3-7-1-13 0-21 3z"/><path d="M116 48c-3-9-1-15 5-18-3 5-4 10-5 18z"/><path d="M116 48c-8 0-13 5-15 12 4-5 9-9 15-12z"/></g>'
+    + '<ellipse cx="34" cy="76" rx="13" ry="11" fill="#6cf25a"/><ellipse cx="30" cy="71" rx="5" ry="3" fill="#fff" opacity=".5"/><circle cx="31" cy="75" r="1.8" fill="#0b2050"/><circle cx="38" cy="75" r="1.8" fill="#0b2050"/></svg>',
+};
+const MAP_NAME = { city: 'CITY', jungle: 'JUNGLE' };
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><path d="M7 10.5V7.5a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="2.8"/><rect x="4.5" y="10" width="15" height="11.5" rx="3" fill="#fff"/><circle cx="12" cy="15.6" r="1.9" fill="#6a7a94"/></svg>';
+function uiMaps() {
+  const el = $('mapPick'), cur = curMap();
+  el.innerHTML = MAP_ORDER.map((id, i) => {
+    const open = mapOpen(id), fresh = open && !G.save.seen.includes(id);
+    return `<button class="map-tile${id === cur ? ' sel' : ''}${open ? '' : ' locked'}${fresh ? ' new' : ''}" data-map="${id}" aria-label="${MAP_NAME[id]}" style="animation-delay:${(0.1 + i * 0.1).toFixed(2)}s">${MAP_ART[id]}<span class="nm">${MAP_NAME[id]}</span>${open ? '' : `<span class="lock">${LOCK_SVG}<b>${STAR_SVG}${MAPS[id].stars}</b></span>`}</button>`;
+  }).join('');
+  el.querySelectorAll('.map-tile').forEach(b => { b.onclick = () => pickMap(b.dataset.map, b); });
+}
+const reshake = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+// a tile pressed: a locked one shakes, with the stars pill; an open one makes its map and plays there from now on
+function pickMap(id, el) {
+  if (G.state !== 'home') return;
+  SFX.unlock();
+  if (!mapOpen(id)) { SFX.play('boing', 1.3); reshake(el); reshake($('homeStarsPill')); return; }
+  if (!G.save.seen.includes(id)) G.save.seen.push(id);
+  if (id !== curMap()) { G.save.map = id; newRound(); }
+  SFX.play('click');
+  saveGame();
+  uiHome();
 }
 function uiHud() {
   const meter = $('meter');
@@ -5122,50 +6142,65 @@ function buyUpgrade(key) {
 // One done in a round pays its coins on the results screen, and a new one, a little harder than the last of its kind,
 // takes its slot. A round left from the pause menu keeps nothing (like its coins).
 // The HUD shows each as an icon with a counter (no words); the words are on the home and results screens only.
+// Each map has its own kinds of thing to eat and its own landmarks (map: which map a kind belongs to).
 const MIS_CATS = {
-  person: { names: ['person', 'person2', 'cyclist'], base: 25, grow: 1.7, coins: 40, word: ['person', 'people'], best: 0 },
-  car: { names: ['car', 'taxi', 'van'], base: 20, grow: 1.7, coins: 40, word: ['car', 'cars'], best: 0 },
-  tree: { names: ['tree', 'tree2', 'pine'], base: 20, grow: 1.7, coins: 40, word: ['tree', 'trees'], best: 0 },
-  pigeon: { names: ['pigeon'], base: 10, grow: 1.5, coins: 40, word: ['pigeon', 'pigeons'], best: 0 },
-  dog: { names: ['dog'], base: 5, grow: 1.6, coins: 45, word: ['dog', 'dogs'], best: 0 },
-  bld: { names: [], base: 10, grow: 1.8, coins: 50, word: ['building', 'buildings'], best: 8 },      // (it.bld)
-  bus: { names: ['bus'], base: 2, grow: 1.6, coins: 55, word: ['bus', 'buses'], best: 20 },
+  person: { map: 'city', names: ['person', 'person2', 'cyclist'], base: 25, grow: 1.7, coins: 40, word: ['person', 'people'], best: 0 },
+  car: { map: 'city', names: ['car', 'taxi', 'van'], base: 20, grow: 1.7, coins: 40, word: ['car', 'cars'], best: 0 },
+  tree: { map: 'city', names: ['tree', 'tree2', 'pine'], base: 20, grow: 1.7, coins: 40, word: ['tree', 'trees'], best: 0 },
+  pigeon: { map: 'city', names: ['pigeon'], base: 10, grow: 1.5, coins: 40, word: ['pigeon', 'pigeons'], best: 0 },
+  dog: { map: 'city', names: ['dog'], base: 5, grow: 1.6, coins: 45, word: ['dog', 'dogs'], best: 0 },
+  bld: { map: 'city', names: [], base: 10, grow: 1.8, coins: 50, word: ['building', 'buildings'], best: 8 },      // (it.bld)
+  bus: { map: 'city', names: ['bus'], base: 2, grow: 1.6, coins: 55, word: ['bus', 'buses'], best: 20 },
+  monkey: { map: 'jungle', names: ['monkey'], base: 10, grow: 1.6, coins: 40, word: ['monkey', 'monkeys'], best: 0 },
+  bird: { map: 'jungle', names: ['parrot', 'parrot2', 'toucan'], base: 15, grow: 1.6, coins: 40, word: ['bird', 'birds'], best: 0 },
+  jtree: { map: 'jungle', names: ['jtree', 'jtree2', 'palm', 'palm2', 'kapok', 'bananaplant', 'bamboo'], base: 20, grow: 1.7, coins: 40, word: ['tree', 'trees'], best: 0 },
+  explorer: { map: 'jungle', names: ['explorer'], base: 10, grow: 1.6, coins: 45, word: ['explorer', 'explorers'], best: 0 },
+  hut: { map: 'jungle', names: ['hut', 'tent'], base: 4, grow: 1.6, coins: 50, word: ['hut or tent', 'huts and tents'], best: 6 },
+  beast: { map: 'jungle', names: ['elephant', 'jaguar', 'croc'], base: 3, grow: 1.6, coins: 55, word: ['big animal', 'big animals'], best: 4 },
+  ruin: { map: 'jungle', names: ['pillar', 'stonehead', 'totem', 'temple', 'pyramid'], base: 6, grow: 1.7, coins: 50, word: ['ruin', 'ruins'], best: 10 },
 };
-// (best: the best size, in metres, a player needs to have reached before the mission is handed out)
+// (best: the best size on its map, in metres, a player needs to have reached before the mission is handed out)
 const MIS_NAME_CAT = {};
 for (const c in MIS_CATS) for (const n of MIS_CATS[c].names) MIS_NAME_CAT[n] = c;
 // reach a size (m) within a time (s), one step a level; past the list, 60 m more a level in a whole round
 const MIS_SIZE = [[5, 90], [12, 90], [25, 110], [50, 130], [90, 150], [150, 165], [220, 175]];
 // the landmarks, smallest first; past the list: eat 3, 4 ... 7 of them in one round
-const MIS_MARKS = ['lm_clock', 'lm_wheel', 'lm_saucer', 'lm_twist', 'lm_lattice', 'lm_crown', 'lm_needle'];
-const MIS_MARK_NAME = { lm_clock: 'clock tower', lm_wheel: 'big wheel', lm_saucer: 'saucer tower', lm_twist: 'twisted tower', lm_lattice: 'lattice tower', lm_crown: 'crown tower', lm_needle: 'needle tower' };
+const MIS_MARKS = {
+  city: ['lm_clock', 'lm_wheel', 'lm_saucer', 'lm_twist', 'lm_lattice', 'lm_crown', 'lm_needle'],
+  jungle: ['lm_head', 'lm_bigtree', 'lm_temple', 'lm_mount', 'lm_falls', 'lm_mount2', 'lm_volcano'],
+};
+const MIS_MARK_NAME = {
+  lm_clock: 'clock tower', lm_wheel: 'big wheel', lm_saucer: 'saucer tower', lm_twist: 'twisted tower', lm_lattice: 'lattice tower', lm_crown: 'crown tower', lm_needle: 'needle tower',
+  lm_head: 'stone head', lm_bigtree: 'giant tree', lm_temple: 'great temple', lm_mount: 'mountain', lm_falls: 'waterfall', lm_mount2: 'twin peaks', lm_volcano: 'volcano',
+};
 const MIS_MARK_BEST = 50;   // landmark missions start once the best size reaches this
 const MIS = { run: null, fresh: new Set() };
 
 // ---------- making missions ----------
 function misNice(n) { return n < 10 ? Math.round(n) : n < 100 ? Math.round(n / 5) * 5 : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50; }
 function misCoins(base, lv) { return Math.round(base * (1 + 0.35 * lv) / 5) * 5; }
-function misMake(k, S, cat) {
+function misMake(k, S, cat, map = 'city') {
   if (k === 'eat') { const C = MIS_CATS[cat], lv = S.lv.eat[cat] || 0; return { k, cat, n: misNice(C.base * Math.pow(C.grow, lv)), have: 0, c: misCoins(C.coins, lv) }; }
   if (k === 'size') { const lv = S.lv.size, st = MIS_SIZE[lv] || [220 + 60 * (lv - MIS_SIZE.length + 1), 180]; return { k, m: st[0], s: st[1], c: misCoins(60, lv) }; }
-  const lv = S.lv.mark;
-  return lv < MIS_MARKS.length ? { k, lm: MIS_MARKS[lv], n: 1, c: misCoins(100, lv) } : { k, lm: null, n: Math.min(7, lv - 4), c: misCoins(100, lv) };
+  const lv = S.lv.mark, marks = MIS_MARKS[map];
+  return lv < marks.length ? { k, lm: marks[lv], n: 1, c: misCoins(100, lv) } : { k, lm: null, n: Math.min(7, lv - 4), c: misCoins(100, lv) };
 }
-function missionsFresh() {
-  const S = { list: [], lv: { eat: {}, size: 0, mark: 0 }, n: 0 };
-  S.list = [misMake('eat', S, 'person'), misMake('size', S), misMake('eat', S, 'car')];
+const MIS_FIRST = { city: ['person', 'car'], jungle: ['monkey', 'jtree'] };
+function missionsFresh(map = 'city') {
+  const S = { list: [], lv: { eat: {}, size: 0, mark: 0 }, n: 0 }, f = MIS_FIRST[map];
+  S.list = [misMake('eat', S, f[0], map), misMake('size', S, null, map), misMake('eat', S, f[1], map)];
   return S;
 }
 // a save from before missions, or a broken one, starts afresh
 const misNum = v => typeof v === 'number' && v >= 0 && v < 1e9;
-function misValid(m) {
+function misValid(m, map) {
   if (!m || typeof m !== 'object' || !misNum(m.c)) return false;
-  if (m.k === 'eat') return !!MIS_CATS[m.cat] && misNum(m.n) && misNum(m.have);
+  if (m.k === 'eat') return !!MIS_CATS[m.cat] && MIS_CATS[m.cat].map === map && misNum(m.n) && misNum(m.have);
   if (m.k === 'size') return misNum(m.m) && misNum(m.s);
-  return m.k === 'mark' && misNum(m.n) && (m.lm === null || MIS_MARKS.includes(m.lm));
+  return m.k === 'mark' && misNum(m.n) && (m.lm === null || MIS_MARKS[map].includes(m.lm));
 }
-function missionsFix(S) {
-  if (!S || typeof S !== 'object' || !Array.isArray(S.list) || S.list.length !== 3 || !S.list.every(misValid)) return missionsFresh();
+function missionsFix(S, map = 'city') {
+  if (!S || typeof S !== 'object' || !Array.isArray(S.list) || S.list.length !== 3 || !S.list.every(m => misValid(m, map))) return missionsFresh(map);
   const lv = S.lv && typeof S.lv === 'object' ? S.lv : {};
   S.lv = { eat: {}, size: misNum(lv.size) ? lv.size : 0, mark: misNum(lv.mark) ? lv.mark : 0 };
   if (lv.eat && typeof lv.eat === 'object') for (const c in MIS_CATS) if (misNum(lv.eat[c])) S.lv.eat[c] = lv.eat[c];
@@ -5173,20 +6208,20 @@ function missionsFix(S) {
   return S;
 }
 // a new mission for a free slot: not the same kind of thing as the other two, nor one just done
-function missionNew(S, just) {
-  const has = S.list.filter(Boolean), best = G.save.best || 0;
-  const cats = Object.keys(MIS_CATS).filter(c => best >= MIS_CATS[c].best && !has.some(m => m.cat === c) && !just.includes(c));
+function missionNew(S, just, map = curMap()) {
+  const has = S.list.filter(Boolean), best = MS(map).best || 0;
+  const cats = Object.keys(MIS_CATS).filter(c => MIS_CATS[c].map === map && best >= MIS_CATS[c].best && !has.some(m => m.cat === c) && !just.includes(c));
   const opts = [];
   if (cats.length) opts.push('eat', 'eat', 'eat');
   if (!has.some(m => m.k === 'size')) opts.push('size', 'size');
   if (best >= MIS_MARK_BEST && !has.some(m => m.k === 'mark')) opts.push('mark', 'mark');
   const k = opts[Math.floor(Math.random() * opts.length)] || 'size';
-  return misMake(k, S, cats[Math.floor(Math.random() * cats.length)]);
+  return misMake(k, S, cats[Math.floor(Math.random() * cats.length)], map);
 }
 
 // ---------- in a round ----------
 function missionsStart() {
-  MIS.run = G.save.missions.list.map(m => ({ m, have: m.k === 'eat' ? m.have : 0, done: false, fail: false, lms: new Set(), shown: -1 }));
+  MIS.run = MS().missions.list.map(m => ({ m, have: m.k === 'eat' ? m.have : 0, done: false, fail: false, lms: new Set(), shown: -1 }));
 }
 // every thing that goes in (swallowed or stuck) comes through here
 function missionEat(it) {
@@ -5223,7 +6258,7 @@ function missionDone(r) {
 }
 // the round is over: keep the counts, pay what was done, and fill the slots it leaves
 function missionsCommit() {
-  const S = G.save.missions, run = MIS.run, done = [];
+  const S = MS().missions, run = MIS.run, done = [];
   MIS.run = null;
   if (!run) return { coins: 0, done };
   run.forEach((r, i) => {
@@ -5243,6 +6278,8 @@ const MIS_TILES = {
   person: ['#ff9db4', '#ff4d6a', '#c42a48'], car: ['#8fd8ff', '#2f8bff', '#1468d8'], tree: ['#c8ff9a', '#4fd84a', '#2aa82e'],
   pigeon: ['#d3dcee', '#8193b8', '#5b6c92'], dog: ['#ffd27a', '#ff8f1f', '#d0650a'], bld: ['#c7b1ff', '#8a63ff', '#6440d6'],
   bus: ['#ffec8a', '#ffb51f', '#d88a06'], size: ['#9ff5e0', '#20c9a0', '#12977a'], mark: ['#b3c0ff', '#5a6cff', '#3443c8'],
+  monkey: ['#ffcf9a', '#d98a4a', '#a85e24'], bird: ['#ffb0a0', '#ff5a4a', '#c8301f'], jtree: ['#b8f59a', '#3fc860', '#1f9a40'],
+  explorer: ['#f5e6a8', '#d8b24a', '#a8842a'], hut: ['#f0d6a0', '#c8964a', '#946a2a'], beast: ['#d8d0ee', '#9a90b8', '#6e6690'], ruin: ['#e4dccb', '#a89e88', '#7a7260'],
 };
 // white shapes on the tile; "currentColor" is the tile's dark edge colour, for windows and outlines
 const MIS_ICONS = {
@@ -5262,6 +6299,21 @@ const MIS_ICONS = {
   lm_crown: '<path d="M7.6 22.5V10.4h1.2V8.2h1.2V6h1.2V1.4h1.6V6h1.2v2.2h1.2v2.2h1.2v12.1z"/><path d="M9.6 10.4a.9 1.1 0 0 1 1.8 0v1.2H9.6zM12.6 10.4a.9 1.1 0 0 1 1.8 0v1.2h-1.8zM9.4 14h1.6v1.6H9.4zM13 14h1.6v1.6H13zM9.4 17.6h1.6v1.6H9.4zM13 17.6h1.6v1.6H13z" fill="currentColor"/>',
   lm_needle: '<path d="M6 22.5v-3.2h1.6v-4.2h1.6v-4.6h1.3V6.2h.8V.8h1.4v5.4h.8v4.3h1.3v4.6h1.6v4.2H18v3.2z"/>',
   marks: '<path d="M2.5 22.5v-9h3.6v9zM8.2 22.5V9.8l1.8-2.2 1.8 2.2v12.7zM13.6 22.5V5.4h.7V1.4h1.2v4h.7v17.1zM18.4 22.5v-7.4h3.1v7.4z"/>',
+  // the jungle's
+  monkey: '<circle cx="4.8" cy="10.4" r="2.7"/><circle cx="19.2" cy="10.4" r="2.7"/><circle cx="12" cy="11.4" r="7.2"/><ellipse cx="12" cy="14" rx="4.6" ry="3.6" fill="currentColor" opacity=".3"/><circle cx="9.5" cy="10.2" r="1.15" fill="currentColor"/><circle cx="14.5" cy="10.2" r="1.15" fill="currentColor"/><path d="M10 15.6q2 1.5 4 0" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/>',
+  bird: '<path d="M10.4 16.4l-2.8 6.1 3.2-1 1.7-4.7z"/><ellipse cx="12" cy="11.6" rx="5.2" ry="6.4"/><circle cx="13.2" cy="5.8" r="3.7"/><path d="M16.3 4.6c2.7.3 3.7 2.1 3.1 4.2l-2.5-1.3z"/><circle cx="14" cy="5.2" r=".95" fill="currentColor"/><path d="M9.2 9.6c1.9 1.3 3.9 4.6 3.7 7.6" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+  jtree: '<path d="M11 22.5c.5-5 .9-9 2-13" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M13 9.5c-3-3.5-7-3.6-10-1.5 3.4-.4 6 .4 10 1.5zM13 9.5c3-3.6 7-3.8 9.6-1.4-3.4-.6-6 .2-9.6 1.4zM13 9.5c-1.6-4.4-.4-7.6 2.4-8.6-1.4 2.6-1.8 5-2.4 8.6zM13 9.5c-3.8.2-6.4 2.6-7 6 1.8-2.6 4-4.4 7-6zM13 9.5c3.6.6 5.8 3.2 6 6.6-1.6-2.8-3.4-4.8-6-6.6z"/><circle cx="12.2" cy="10.6" r="1.2" fill="currentColor"/>',
+  explorer: '<path d="M6.6 7.8a5.4 4.8 0 0 1 10.8 0z"/><path d="M4.2 7.6h15.6v1.7H4.2z"/><circle cx="12" cy="11.4" r="2.7"/><path d="M6.8 22v-5.4a5.2 5.2 0 0 1 10.4 0V22h-3.3v-3.8h-3.8V22z"/><path d="M6.6 7.6h10.8v.9H6.6z" fill="currentColor" opacity=".45"/>',
+  hut: '<path d="M12 2.2l10 8H2z"/><path d="M5 10.2h14v6H5z"/><path d="M10.6 12h2.8v4.2h-2.8z" fill="currentColor"/><path d="M6.2 16v6M17.8 16v6M12 16v6" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
+  beast: '<ellipse cx="9.6" cy="12.2" rx="7.6" ry="5.6"/><path d="M3.6 14.6h2.8v7H3.6zM7.6 15.4h2.8v6.2H7.6zM11.8 15.4h2.8v6.2h-2.8z"/><circle cx="16.8" cy="10" r="4.4"/><path d="M19.6 11.4c1.4 1.6 1.8 4.4 1.6 9.2h1.6c.2-5-.2-8.4-1.8-10.4z"/><ellipse cx="15.2" cy="10.4" rx="2.1" ry="3.1" fill="currentColor" opacity=".35"/><circle cx="18.4" cy="8.8" r=".9" fill="currentColor"/>',
+  ruin: '<path d="M2 22.5h20v-3H2zM4 19.5h16v-3H4zM6 16.5h12v-3H6zM8 13.5h8v-3H8zM10 10.5h4v-3h-4z"/><path d="M11 22.5h2v-12h-2z" fill="currentColor"/>',
+  lm_head: '<path d="M7 22.5V9.5C7 5 9 2 12.5 2S18 5 18 9.5v13z"/><path d="M8.6 9h3.4v1.6H8.6zM13.2 9h3.4v1.6h-3.4zM12.4 10.8l1.6 4.4h-2.6zM9.6 17.4h5.8v1.4H9.6z" fill="currentColor"/>',
+  lm_bigtree: '<path d="M10.4 22.5l.8-8h1.6l.8 8z"/><path d="M8 22.5l3-4M16 22.5l-3-4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="12" cy="9.4" rx="10" ry="6.2"/><circle cx="7" cy="7.2" r="3.6"/><circle cx="17" cy="7.2" r="3.6"/><circle cx="12" cy="4.6" r="3.7"/>',
+  lm_temple: '<path d="M1.5 22.5h21v-3h-21zM3.5 19.5h17v-3h-17zM5.5 16.5h13v-3h-13zM8 13.5h8V9H8z"/><path d="M7.4 9h9.2L12 5z"/><path d="M10.6 22.5h2.8V13.5h-2.8zM11.2 10.6h1.6v2.9h-1.6z" fill="currentColor"/>',
+  lm_mount: '<path d="M1.5 21.5L9.5 6l4 7 2.5-3.5 6.5 11.5z"/><path d="M9.5 6l2.4 4.6-1.4-1-1.2 1.6-1.4-1.2z" fill="currentColor"/>',
+  lm_falls: '<path d="M2 22.5V6.5h7v16zM15 22.5V6.5h7v16z"/><path d="M9 6.5h6V19H9z" fill="currentColor" opacity=".5"/><path d="M10.4 6.5v12M13.6 6.5v12" stroke="#fff" stroke-width="1.2"/><ellipse cx="12" cy="20.8" rx="5.6" ry="1.8"/>',
+  lm_mount2: '<path d="M1 21.5L7.5 8l3.3 6 3.7-9.5 8.5 17z"/><path d="M14.5 4.5l2 4.6-1.2-.8-1 1.4-1.2-1.2z" fill="currentColor"/>',
+  lm_volcano: '<path d="M1.5 22.5L8.5 9h7l7 13.5z"/><path d="M8.5 9h7l-1 2.1h-5zM11 11.1h2l-.4 4-1.2 2.2z" fill="currentColor"/><path d="M9.6 6.4c0-2 1-3 2.4-3s2.4 1 2.4 3" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
 };
 const MIS_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function misIcon(m) { return m.k === 'eat' ? m.cat : m.k === 'size' ? 'size' : (m.lm || 'marks'); }
@@ -5277,7 +6329,7 @@ function misText(m) {
 function misShort(n) { return n < 1000 ? String(n) : (n < 10000 ? (Math.floor(n / 100) / 10) : Math.floor(n / 1000)) + 'k'; }
 // home: the three, each with its words, its count so far (eat ones), and its coins
 function uiMissionsHome() {
-  const el = $('misHome'), L = G.save.missions.list;
+  const el = $('misHome'), L = MS().missions.list;
   el.innerHTML = L.map((m, i) => {
     const bar = m.k === 'eat' ? `<span class="mis-bar"><i style="width:${(m.have / m.n * 100).toFixed(1)}%"></i><b>${fmtNum(m.have)}/${fmtNum(m.n)}</b></span>` : '';
     return `<div class="mis-row${MIS.fresh.has(i) ? ' fresh' : ''}" style="animation-delay:${(0.1 + i * 0.12).toFixed(2)}s">${misTile(m, 'mis-tile')}<span class="mis-mid"><span class="mis-txt">${misText(m)}</span>${bar}</span><span class="mis-pay"><span class="coin"></span>${m.c}</span></div>`;
@@ -5421,7 +6473,8 @@ const UPGRADES = {
 };
 function upgradePrice(key, level) { const u = UPGRADES[key]; return Math.round(u.base * Math.pow(u.grow, level) / 10) * 10; }
 function defaultSave() {
-  return { v: 1, coins: 0, best: 0, rounds: 0, blob: { color: 'lime', levels: { size: 0, speed: 0, magnet: 0, time: 0 } }, settings: { sound: true }, missions: missionsFresh() };
+  return { v: 1, coins: 0, best: 0, rounds: 0, blob: { color: 'lime', levels: { size: 0, speed: 0, magnet: 0, time: 0 } }, settings: { sound: true }, missions: missionsFresh('city'), stars: 0, map: 'city', seen: ['city'],
+    maps: Object.fromEntries(MAP_ORDER.filter(id => id !== 'city').map(id => [id, { best: 0, missions: missionsFresh(id) }])) };
 }
 function loadSave() {
   let s = null;
@@ -5432,7 +6485,17 @@ function loadSave() {
   s.blob = Object.assign(d.blob, s.blob || {}); s.blob.levels = Object.assign(defaultSave().blob.levels, (s.blob && s.blob.levels) || {});
   s.settings = Object.assign(d.settings, s.settings || {});
   for (const k of ['coins', 'best', 'rounds']) if (typeof s[k] !== 'number') s[k] = 0;
-  s.missions = missionsFix(s.missions);
+  s.missions = missionsFix(s.missions, 'city');
+  // the maps (a save from before them: its stars from its best round, the city its map)
+  if (typeof s.stars !== 'number' || !(s.stars >= 0)) s.stars = GOALS.filter(g => s.best >= g).length;
+  if (!MAPS[s.map]) s.map = 'city';
+  if (!s.maps || typeof s.maps !== 'object') s.maps = {};
+  for (const id of MAP_ORDER) {
+    if (id === 'city') continue;
+    const m = s.maps[id] && typeof s.maps[id] === 'object' ? s.maps[id] : {};
+    s.maps[id] = { best: typeof m.best === 'number' ? m.best : 0, missions: missionsFix(m.missions, id) };
+  }
+  if (!Array.isArray(s.seen)) s.seen = ['city'];
   return s;
 }
 function saveGame() { try { storeSet(SAVE_KEY, JSON.stringify(G.save)); } catch (_) { /* private mode: play on without saving */ } }
@@ -5696,8 +6759,9 @@ function pauseGame() { if (G.state !== 'play') return; G.state = 'pause'; touchR
 function resumeGame() { if (G.state !== 'pause') return; G.state = 'play'; show('hud'); MAIN.last = performance.now(); portalPlay(true); }
 function showResults() {
   if (G.state !== 'end') return;
-  const R0 = G.round, coins = roundCoins(), best = R0.maxD > (G.save.best || 0) + 1e-6;
-  if (best) G.save.best = R0.maxD;
+  const R0 = G.round, coins = roundCoins(), M = MS(), best = R0.maxD > (M.best || 0) + 1e-6;
+  if (best) M.best = R0.maxD;
+  G.save.stars += R0.stars;
   const mis = missionsCommit();
   G.save.coins += coins + mis.coins; G.save.rounds++; R0.coins = coins;
   saveGame();

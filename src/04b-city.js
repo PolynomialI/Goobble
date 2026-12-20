@@ -24,7 +24,7 @@ function mergedRect(i0, j0, i1, j1) { const a = blockRect(i0, j0), b = blockRect
 
 function genCity(seed = 1) {
   const { P, NX, NZ, X0, Z0 } = CITY;
-  CITY.seed = seed;
+  CITY.seed = seed; CITY.map = 'city';
   worldReset(X0 - 400, Z0 - 400, NX * P + 800, NZ * P + 800);
   CITY.blocks = []; CITY.noRoad = []; CITY.walks = new Map(); CITY.typeTex = new Uint8Array(NX * NZ);
   const R = RNG(seed * 7919 + 17);

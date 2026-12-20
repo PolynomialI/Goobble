@@ -9,6 +9,8 @@
 //   anim  the animation kind (1 walk, 2 four legs, 3 wheels, 4 sway, 5 traffic light, 6 sitting) and the pivots of
 //         its parts
 //   snd   the sound it makes going in
+//   heavy a big solid thing that isn't a building (a hill, a temple): it shakes, crumbles and keeps walkers out like one
+//   bird  takes off with its flock when a goo comes (04c-movers.js, flockUp)
 const PROPS = {}, PROP_LIST = [];
 function prop(name, def) { def.name = name; def.e = def.e || def.s * 0.6; def.id = PROP_LIST.length; PROPS[name] = def; PROP_LIST.push(def); }
 const WHITE = [1, 1, 1];
@@ -59,7 +61,7 @@ prop('rat', { s: 0.3, band: 0, mover: 'scurry', col: { r: 0.08, h: 0.12 }, snd: 
 } });
 // a pigeon: on the ground (anim kind 7) its wings lie folded (parts 5, 6); in flight (kind 8) they are spread (3, 4)
 // and flap, the folded ones and the legs (1, 2) tucked away
-prop('pigeon', { s: 0.3, band: 0, mover: 'scurry', col: { r: 0.08, h: 0.25 }, snd: 'coo', anim: { kind: 7, piv: { 1: [0, 0.06, 0], 2: [0, 0.06, 0], 8: [0, 0.12, -0.08], 3: [-0.04, 0.15, 0], 4: [0.04, 0.15, 0], 5: [-0.05, 0.12, 0], 6: [0.05, 0.12, 0] } }, build(m) {
+prop('pigeon', { s: 0.3, band: 0, mover: 'scurry', bird: true, col: { r: 0.08, h: 0.25 }, snd: 'coo', anim: { kind: 7, piv: { 1: [0, 0.06, 0], 2: [0, 0.06, 0], 8: [0, 0.12, -0.08], 3: [-0.04, 0.15, 0], 4: [0.04, 0.15, 0], 5: [-0.05, 0.12, 0], 6: [0.05, 0.12, 0] } }, build(m) {
   m.color('#9aa5b8').ball(0, 0.13, 0, 0.075, 1, 0.85);
   m.color('#7d6e9e').ball(0, 0.2, 0.06, 0.042, 1);
   m.color('#ffb020').push().translate(0, 0.2, 0.1).rotX(Math.PI / 2).cyl(0, 0, 0, 0.012, 0, 0.03, 4, false).pop();
@@ -151,19 +153,22 @@ prop('barrier', { s: 1.3, band: 1, col: { hx: 0.6, hz: 0.25, h: 1.0 }, snd: 'cru
 // a person: thighs (parts 1 and 2) swing from the hips, shins (5 and 6) bend at the knees, arms (3 and 4) swing from
 // the shoulders. Sitting bends them all (anim kind 6)
 const PERSON_PIV = { 1: [0, 0.92, 0], 2: [0, 0.92, 0], 3: [0, 1.42, 0], 4: [0, 1.42, 0], 5: [0, 0.49, 0], 6: [0, 0.49, 0] };
+// (opts: cap; shirt and legs, fixed colours in place of the palette's; helmet, an explorer's sun helmet)
 function buildPerson(m, opts = {}) {
-  m.part = 1; m.color(WHITE, 2).boxB(-0.1, 0.47, 0, 0.15, 0.47, 0.17);
-  m.part = 5; m.color(WHITE, 2).boxB(-0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(-0.1, 0, 0.03, 0.15, 0.08, 0.24);
-  m.part = 2; m.color(WHITE, 2).boxB(0.1, 0.47, 0, 0.15, 0.47, 0.17);
-  m.part = 6; m.color(WHITE, 2).boxB(0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(0.1, 0, 0.03, 0.15, 0.08, 0.24);
-  m.part = 0; m.color(WHITE, 1).taper(0, 0.88, 0, 0.38, 0.22, 0.44, 0.24, 0.58, true, true);
+  const legs = () => opts.legs ? m.color(opts.legs) : m.color(WHITE, 2), shirt = () => opts.shirt ? m.color(opts.shirt) : m.color(WHITE, 1);
+  m.part = 1; legs().boxB(-0.1, 0.47, 0, 0.15, 0.47, 0.17);
+  m.part = 5; legs().boxB(-0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(-0.1, 0, 0.03, 0.15, 0.08, 0.24);
+  m.part = 2; legs().boxB(0.1, 0.47, 0, 0.15, 0.47, 0.17);
+  m.part = 6; legs().boxB(0.1, 0.06, 0, 0.14, 0.45, 0.16); m.color('#2a2d36').boxB(0.1, 0, 0.03, 0.15, 0.08, 0.24);
+  m.part = 0; shirt().taper(0, 0.88, 0, 0.38, 0.22, 0.44, 0.24, 0.58, true, true);
   m.color(WHITE, 3).cyl(0, 1.46, 0, 0.06, 0.06, 0.06, 6, false);
   m.color(WHITE, 3).ball(0, 1.62, 0.01, 0.16, 1, 1.1);
   m.color('#1b1f2e').ball(-0.055, 1.65, 0.15, 0.022, 0).ball(0.055, 1.65, 0.15, 0.022, 0);
   m.color(WHITE, 4).ball(0, 1.7, -0.02, 0.165, 1, 0.75);
   if (opts.cap) m.color(WHITE, 1).cyl(0, 1.74, 0, 0.17, 0.16, 0.08, 8, true).boxB(0, 1.74, 0.16, 0.24, 0.025, 0.14);
-  m.part = 3; m.color(WHITE, 1).boxB(-0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(-0.27, 0.92, 0, 0.065, 0);
-  m.part = 4; m.color(WHITE, 1).boxB(0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(0.27, 0.92, 0, 0.065, 0);
+  if (opts.helmet) m.color('#efe2b8').ball(0, 1.73, 0, 0.19, 1, 0.62).cyl(0, 1.71, 0, 0.29, 0.29, 0.025, 10, true).color('#7a5a3a').cyl(0, 1.75, 0, 0.193, 0.193, 0.03, 10, false);
+  m.part = 3; shirt().boxB(-0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(-0.27, 0.92, 0, 0.065, 0);
+  m.part = 4; shirt().boxB(0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(0.27, 0.92, 0, 0.065, 0);
   m.part = 0;
 }
 prop('person', { s: 1.8, e: 1.05, band: 1, mover: 'walk', col: { r: 0.25, h: 1.8 }, snd: 'eek', anim: { kind: 1, piv: PERSON_PIV }, build: m => buildPerson(m) });

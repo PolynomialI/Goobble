@@ -1,7 +1,7 @@
 # Goobble
 
 A web game for Poki and CrazyGames: a rolling ball of goo that magnets up everything in a city, from cans and rats
-to cars, houses, skyscrapers and landmark towers. Made by the same owner as Project Gel
+to cars, houses, skyscrapers and landmark towers. More maps open with stars (the jungle; the farm to come). Made by the same owner as Project Gel
 (`PolynomialI/projectgel`), with Project Gel's look: its GUI style (bubbly outlined titles, jelly buttons, white
 cards on sky blue), its Fredoka font, synthesized sound and a single HTML file.
 

@@ -45,7 +45,7 @@ const SFX = {
   play(name, p = 1, v = 1) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
-    const gap = { gulp: 0.04, slurp: 0.05, pop: 0.04, eek: 0.12, honk: 0.3, tink: 0.05, clank: 0.06, crunch: 0.05, squeak: 0.1, boop: 0.05, crumble: 0.15, boing: 0.1, coo: 0.2, meow: 0.25, woof: 0.25, flap: 0.06, squish: 0.06, splash: 0.2, tick: 0.2 }[name] || 0.02;
+    const gap = { gulp: 0.04, slurp: 0.05, pop: 0.04, eek: 0.12, honk: 0.3, tink: 0.05, clank: 0.06, crunch: 0.05, squeak: 0.1, boop: 0.05, crumble: 0.15, boing: 0.1, coo: 0.2, meow: 0.25, woof: 0.25, flap: 0.06, squish: 0.06, splash: 0.2, tick: 0.2, ribbit: 0.15, ook: 0.2, squawk: 0.15, hiss: 0.3, roar: 0.5, trumpet: 0.6 }[name] || 0.02;
     if (this.last[name] && now - this.last[name] < gap) return;
     if (this.voices > 30 && !['star', 'end', 'click', 'win', 'tick', 'mission'].includes(name)) return;
     this.last[name] = now;
@@ -67,6 +67,13 @@ const SFX = {
       case 'meow': this._osc('sawtooth', 560 * p, 820 * p, 0.12, 0.025 * v, t, 0.02); this._osc('sawtooth', 820 * p, 480 * p, 0.2, 0.025 * v, t + 0.12); break;
       case 'woof': this._osc('square', 230 * p, 150 * p, 0.12, 0.05 * v, t); this._noise(0.1, 0.06 * v, t, 'bandpass', 600, 300, 2); break;
       case 'flap': this._noise(0.08, 0.06 * v, t, 'highpass', 2500, 1500, 1); break;
+      // the jungle's animals
+      case 'ribbit': this._osc('square', 180 * p, 140 * p, 0.06, 0.04 * v, t); this._osc('square', 200 * p, 150 * p, 0.07, 0.04 * v, t + 0.09); break;
+      case 'ook': this._osc('sawtooth', 380 * p, 620 * p, 0.1, 0.03 * v, t, 0.02); this._osc('sawtooth', 420 * p, 700 * p, 0.12, 0.03 * v, t + 0.14, 0.02); this._osc('sine', 760 * p, 980 * p, 0.12, 0.03 * v, t + 0.28); break;
+      case 'squawk': { const f = rand(900, 1200) * p; this._osc('sawtooth', f, f * 0.7, 0.14, 0.03 * v, t, 0.01); this._noise(0.1, 0.04 * v, t, 'bandpass', 2400, 1600, 3); break; }
+      case 'hiss': this._noise(0.4, 0.07 * v, t, 'highpass', 4000, 3000, 1, 0.05); break;
+      case 'roar': this._osc('sawtooth', 120 * p, 70 * p, 0.5, 0.06 * v, t, 0.06); this._noise(0.5, 0.08 * v, t, 'lowpass', 900, 200, 1, 0.06); break;
+      case 'trumpet': this._osc('sawtooth', 300 * p, 520 * p, 0.25, 0.05 * v, t, 0.03); this._osc('sawtooth', 520 * p, 470 * p, 0.35, 0.05 * v, t + 0.24); this._osc('square', 600 * p, 560 * p, 0.4, 0.015 * v, t + 0.05); break;
       case 'boop': this._osc('sine', 480 * p, 720 * p, 0.09, 0.08 * v, t); break;
       case 'splash': this._noise(0.5, 0.18 * v, t, 'bandpass', 1500, 320, 1); this._osc('sine', 290, 85, 0.3, 0.1 * v, t); break;
       case 'star': [784, 988, 1175, 1568].forEach((f, i) => this._osc('triangle', f * p, f * p, 0.25, 0.12, t + i * 0.07)); this._osc('sine', 2093 * p, 2093 * p, 0.6, 0.06, t + 0.28); break;

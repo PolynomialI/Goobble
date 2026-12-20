@@ -19,7 +19,8 @@ const UPGRADES = {
 };
 function upgradePrice(key, level) { const u = UPGRADES[key]; return Math.round(u.base * Math.pow(u.grow, level) / 10) * 10; }
 function defaultSave() {
-  return { v: 1, coins: 0, best: 0, rounds: 0, blob: { color: 'lime', levels: { size: 0, speed: 0, magnet: 0, time: 0 } }, settings: { sound: true }, missions: missionsFresh() };
+  return { v: 1, coins: 0, best: 0, rounds: 0, blob: { color: 'lime', levels: { size: 0, speed: 0, magnet: 0, time: 0 } }, settings: { sound: true }, missions: missionsFresh('city'), stars: 0, map: 'city', seen: ['city'],
+    maps: Object.fromEntries(MAP_ORDER.filter(id => id !== 'city').map(id => [id, { best: 0, missions: missionsFresh(id) }])) };
 }
 function loadSave() {
   let s = null;
@@ -30,7 +31,17 @@ function loadSave() {
   s.blob = Object.assign(d.blob, s.blob || {}); s.blob.levels = Object.assign(defaultSave().blob.levels, (s.blob && s.blob.levels) || {});
   s.settings = Object.assign(d.settings, s.settings || {});
   for (const k of ['coins', 'best', 'rounds']) if (typeof s[k] !== 'number') s[k] = 0;
-  s.missions = missionsFix(s.missions);
+  s.missions = missionsFix(s.missions, 'city');
+  // the maps (a save from before them: its stars from its best round, the city its map)
+  if (typeof s.stars !== 'number' || !(s.stars >= 0)) s.stars = GOALS.filter(g => s.best >= g).length;
+  if (!MAPS[s.map]) s.map = 'city';
+  if (!s.maps || typeof s.maps !== 'object') s.maps = {};
+  for (const id of MAP_ORDER) {
+    if (id === 'city') continue;
+    const m = s.maps[id] && typeof s.maps[id] === 'object' ? s.maps[id] : {};
+    s.maps[id] = { best: typeof m.best === 'number' ? m.best : 0, missions: missionsFix(m.missions, id) };
+  }
+  if (!Array.isArray(s.seen)) s.seen = ['city'];
   return s;
 }
 function saveGame() { try { storeSet(SAVE_KEY, JSON.stringify(G.save)); } catch (_) { /* private mode: play on without saving */ } }

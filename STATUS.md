@@ -9,7 +9,7 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
-## Round 7 (2026-12-20, step 1 of 3 done): the squeeze, a random start, slower growth
+## Round 7 (2026-12-20, steps 1 and 2 of 3 done): the squeeze, a random start, slower growth, maps, the jungle
 
 The owner's bug report and asks after playing round 6's file:
 - "if you are too big, but aren't quite the size to eat apartments and buildings yet, you physically can't go
@@ -79,6 +79,90 @@ it is that round). Round 6's art settings with `near: [6,520]` (the old start pl
 **Not verified:** a real person playing it (does the squeeze feel right, is 0.7 too hard for a new player); a
 real GPU; a phone. The early game is a little faster than before (star 1 at about 68 s, was 80 s): the start
 top-up puts more small things in reach. I left it, as quick early growth suits the portals.
+
+### Step 2 (done): the maps, unlocked with stars, and the jungle
+
+"Done" for this step, set before it: a map picker on the home screen; stars added up over every round and saved,
+an old save's stars from its best round; the jungle with its own ground, props from fruit up to the volcano,
+animals, its own missions and a random camp start, the squeeze working there; the old tests passing and a new maps
+test; jungle pacing near the city's; the home screen checked at 1100x720 and 640x360. All met; see below.
+
+**The maps** (`04f-maps.js`, `09-ui.js` `uiMaps`/`pickMap`, `11-save.js`, `09c-missions.js`, `12-main.js`):
+- `MAPS` (each map: the stars it opens at, its world, its small things), `MAP_ORDER`, `mapOpen(id)`, `curMap()`
+  (the save's map if it's open, else the city), `MS(id)` (a map's best and missions: the city's are the save's own
+  `best` and `missions`, as before; other maps' are in `save.maps[id]`).
+- The save: `stars` (every round's stars added at the results, never lost), `map`, `seen` (maps picked at least
+  once), `maps`. A save from before: its stars from its best (0 to 3 by the star sizes 12, 60, 220 m), so a
+  player who once got 3 stars finds the jungle open. Anything broken is mended to the defaults.
+- Home: a stars pill beside the coins; a tile for each map on the right (a picture, its name). A locked tile is
+  grey with a lock and the stars it needs; pressing it shakes the tile and the stars pill (a "boing"). A newly
+  opened map's tile pulses until picked. Picking a map makes it at once behind the home screen and plays there
+  from then on (after a reload too).
+- The jungle opens at 3 stars: in the city that's one good round (median 3rd star at about 160 s), or two or three
+  ordinary ones. The farm will open at 7.
+- Each map has its own missions (the same three kinds: eat N of a kind, a size in a time, landmarks), its own
+  levels and its own best. Jungle kinds: monkeys, birds, trees, explorers, huts and tents, big animals, ruins; its
+  landmarks: the stone head, the giant tree, the great temple, the mountain, the waterfall, the twin peaks, the
+  volcano. Icons for each.
+
+**The jungle** (`03e-jungle-props.js`, `04e-jungle.js`; ground in `06-shaders.js`, `06-render.js`):
+- The same island and grid as the city. Its ground comes from a 512x512 map drawn at generation and read by the
+  ground shader: trails (dirt), the river (moving water, muddy banks), rock (the highlands), clearings; the rest
+  moss and leaf litter.
+- Zones by distance from the north: highlands (hills, cliffs, giant kapok trees, the mountains), ruins (temples,
+  pyramids, pillars, stone heads among giant trees), deep jungle, lowland jungle (palms, bamboo, banana plants,
+  villages), the beach (palms leaning out to sea, canoes, driftwood).
+- Seven landmarks, mirrored east-west half the time: the volcano by the north coast, the twin peaks, the mountain,
+  the waterfall (its river winds down to the sea), the great temple, the giant tree, the stone head.
+- An explorers' camp to start, somewhere new in the lowland ring each round: tents, a campfire with explorers on
+  logs, a jeep, tables, crates, parrots and monkeys, and at least 80 small things within 10 m. Five villages of
+  stilt huts, six ruins, glades, trails linking them (a tree of shortest links plus a few loops).
+- About 78,000 things, about 2,300 animals (monkey troops, parrot and toucan flocks, snakes, jaguars, elephant
+  herds, capybaras and crocodiles by the river, explorers on the trails). New sounds: ribbit, ook, squawk, hiss,
+  roar, trumpet.
+- 58 new props (fruit and frogs up to the volcano), far meshes for the commonest plants.
+
+**Room to squeeze in the jungle** (`04e-jungle.js`: `gapFree`, `gapMark`): the first jungle had the city's street
+problem in the forest. Tree trunks 3-4 m apart, and hills and cliffs packed 2-3 m apart, walled in any goo that
+couldn't eat them yet. Pushed straight north for 6 s from ten forest spots, a 14 m goo got 38 m (182 m on cleared
+ground); from ten highland spots a 60 m goo got 114 m, with or without the squeeze. Now any two things that block
+leave a gap of 0.9 times the smaller one's size, so a goo too small to eat it can always squeeze through (it's
+under 1.6 times that size wide; squeezed to half, under 0.8). Camps, villages, ruins and landmarks count; small
+undergrowth fills the gaps.
+- Forest, squeeze on (off), metres in 6 s: 8 m wide 84 (77), 14 m 102 (73), 22 m 179 (156), 36 m 271 (271); before
+  the gaps 49 (33), 38 (23), 119 (97), 182 (177). Highlands (scratch test): 30 m wide 260 m (was 83), 60 m 251
+  (114), 100 m 440 (265).
+- It halved the hills, cliffs and pyramids, which left the highlands bare and took away the late game's food
+  (the bot's rounds stalled at 180-210 m, no 3-star round in 24). Put back: more giant kapok trees in the
+  highlands, a second pass at the gaps, fuller undergrowth there; and the big things feed more (growth value
+  hill 32 to 45, giant hill 46 to 64, cliff 20 to 28, pyramid 26 to 36, kapok 14 to 16: about 0.6 of their size,
+  the ratio every other prop has).
+
+**Pacing** (`MAP=jungle pacing.mjs 8 3`, 24 rounds):
+
+  | build | 3 stars | stuck < 10 m | median biggest | star times (median s) |
+  | --- | --- | --- | --- | --- |
+  | city (step 1) | 14 | 0 | 231 m | 68 / 121 / 163 |
+  | jungle, first | 16 | 1 | 242 m | 74 / 109 / 144 |
+  | jungle, gaps only | 0 | 2 | 180 m | 77 / 115 / - |
+  | jungle, gaps + highlands filled | 0 | 0 | 193 m | 72 / 110 / - |
+  | **jungle, + big things feed more (in)** | 19 | 1 | 230 m | 74 / 111 / 153 |
+
+- The same median as the city; 3 stars a little more often (19 against 14, inside the spread runs show: 14 to 17
+  for the city at nearby settings). Rounds end in a tight band (221-251 m in 18 of 24): the jungle's food runs out
+  around there, where the city's skyscrapers let some rounds run on.
+
+**Cost:** making the jungle takes 350-500 ms (the city 170 ms). Gathering what to draw (`MAP=jungle cull.mjs`,
+warm): 0.1-0.2 ms at 6 m, 1.2-1.7 ms at 30 m, 1.7-3.4 ms at 100 m (the city: 0.07-0.34, 1.1-3.0, 3.4-5.3);
+instances up to 27,000 (the city's suburb 31,000).
+
+**Tests:** `maps.mjs` all ok at 1100x720 and 640x360 (21 checks); missions, portal-crazy, portal-poki all ok;
+smoke, gear, layout 1100x720 and 640x360 touch without errors; squeeze as above (the city's parts unchanged).
+Shots checked: home with the tiles (locked, new, the jungle picked) at both sizes; the camp start; the forest at
+24 m; the highlands at 60 and 150 m. `TOOLS.md`: the maps row; `MAP=jungle` for pacing and cull; squeeze's part 3.
+
+**Not verified:** a person playing the jungle; a real GPU or a phone (the jungle draws about as much as the city);
+whether 3 stars is the right price for the jungle (it felt right on paper: one good city round).
 
 ## Round 6 (2026-12-19, done): Poki and CrazyGames copies
 

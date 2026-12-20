@@ -14,7 +14,7 @@ function newMover(kind, it, rng, o) {
     if (o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: rng.r(1.1, 1.6), flee: 0, wait: 0, seg: 0, cross: null }; loopPos(it, mv); return mv; }
     return { k: 'wander', hx: it.x, hz: it.z, R: o.wander || (o.still ? 10 : 15), tx: it.x, tz: it.z, sp: rng.r(1.0, 1.5), flee: 0, wait: o.still ? 1e9 : rng.r(0, 3) };
   }
-  if (kind === 'scurry') return { k: 'wander', hx: it.x, hz: it.z, R: o.home || 3, tx: it.x, tz: it.z, sp: it.def.s * rng.r(2.2, 3.2), flee: 0, wait: rng.r(0, 4), pet: true };
+  if (kind === 'scurry') return { k: 'wander', hx: it.x, hz: it.z, R: o.home || 3, tx: it.x, tz: it.z, sp: o.sp || it.def.s * rng.r(2.2, 3.2), flee: 0, wait: rng.r(0, 4), pet: true };
   return { k: 'idle' };
 }
 // a point on a rectangle's outline, u from 0 to 1 round it
@@ -103,7 +103,7 @@ function flockUp(it, ball) {
     if (islandD(lx, lz) > 0.98) continue;
     let inside = false;
     WORLD.grids[2].each(Math.min(it.x, lx) - 80, Math.min(it.z, lz) - 80, Math.max(it.x, lx) + 80, Math.max(it.z, lz) + 80, b => {
-      if (!b.bld || b.st !== ST.idle) return;
+      if (!(b.bld || b.def.heavy) || b.st !== ST.idle) return;
       for (let q = 0; q <= 6; q++) { const x = it.x + (lx - it.x) * q / 6, z = it.z + (lz - it.z) * q / 6; if (Math.abs(x - b.x) < b.hx + 1 && Math.abs(z - b.z) < b.hz + 1) { top = Math.max(top, b.h); if (q === 6) inside = true; } }
     });
     if (!inside) break;
@@ -450,7 +450,7 @@ function updateMovers(dt0, ball) {
     else if (mv.flee > 0) mv.flee -= dt;
     const panic = mv.flee > 0;
     if (mv.fsp) { if (panic) spreadPanic(it, mv.fsp); mv.fsp = 0; }
-    if (mv.pet && !mv.fl && it.def.name === 'pigeon' && ball.r >= 1.2 && d < ball.r * 2.5 + 2.5) flockUp(it, ball);
+    if (mv.pet && !mv.fl && it.def.bird && ball.r >= 1.2 && d < ball.r * 2.5 + 2.5) flockUp(it, ball);
     let moved = 0;
     if (mv.k === 'idle') { /* parked where it fell */ }
     else if (mv.fl) moved = flyStep(it, mv, dt);
@@ -535,7 +535,7 @@ function pushOutOfBuildings(it) {
   const mv = it.mv;
   if (!mv.bl || Math.abs(it.x - mv.blx) > 20 || Math.abs(it.z - mv.blz) > 20) {
     mv.bl = []; mv.blx = it.x; mv.blz = it.z;
-    WORLD.grids[2].each(it.x - 110, it.z - 110, it.x + 110, it.z + 110, b => { if (b.bld && Math.abs(b.x - it.x) < b.hx + 21 && Math.abs(b.z - it.z) < b.hz + 21) mv.bl.push(b); });
+    WORLD.grids[2].each(it.x - 110, it.z - 110, it.x + 110, it.z + 110, b => { if ((b.bld || b.def.heavy) && Math.abs(b.x - it.x) < b.hx + 21 && Math.abs(b.z - it.z) < b.hz + 21) mv.bl.push(b); });
   }
   for (const b of mv.bl) {
     if (b.st !== ST.idle) continue;

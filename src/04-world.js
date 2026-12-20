@@ -70,7 +70,7 @@ const WORLD = { items: [], grids: [], movers: [], mgrid: null, nextId: 1, maxHal
 function worldReset(x0, z0, w, h) {
   WORLD.items = []; WORLD.movers = []; WORLD.nextId = 1;
   WORLD.grids = [new Grid(10, x0, z0, w, h), new Grid(36, x0, z0, w, h), new Grid(140, x0, z0, w, h)];
-  WORLD.mgrid = new MGrid(32, x0, z0, w, h); WORLD.simT = 0;
+  WORLD.mgrid = new MGrid(32, x0, z0, w, h); WORLD.simT = 0; WORLD.maxHalf = [1.5, 6, 80];
 }
 // a new item from a prop def: position on the ground, facing yaw, at a uniform scale
 function mkItem(def, x, z, yaw = 0, sc = 1, opts = {}) {
@@ -95,7 +95,9 @@ function mkItem(def, x, z, yaw = 0, sc = 1, opts = {}) {
   return it;
 }
 function bandOf(it) { return it.mv ? -1 : it.def.band; }
-function addStatic(it) { WORLD.grids[it.def.band].add(it); bakeRec(it); return it; }
+// (a band's biggest half-size keeps the searches round a point wide enough to find it: the jungle's mountains are
+// wider than any building)
+function addStatic(it) { const b = it.def.band; WORLD.grids[b].add(it); if (Math.max(it.hx, it.hz) > WORLD.maxHalf[b]) WORLD.maxHalf[b] = Math.max(it.hx, it.hz); bakeRec(it); return it; }
 function addMover(it, mv) { it.mv = mv; WORLD.movers.push(it); WORLD.mgrid.add(it); return it; }
 
 // the draw records of an idle item (parts turned with the item)

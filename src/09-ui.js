@@ -26,12 +26,50 @@ function uiInit() {
 function uiSound() { for (const id of ['btnSound', 'btnPauseSound']) $(id).classList.toggle('off', !G.save.settings.sound); }
 function uiHome() {
   $('homeCoins').textContent = fmtNum(G.save.coins);
-  $('homeBestPill').hidden = !G.save.best;
-  $('homeBest').textContent = fmtSize(G.save.best);
+  $('homeStars').textContent = fmtNum(G.save.stars);
+  const best = MS().best;
+  $('homeBestPill').hidden = !best;
+  $('homeBest').textContent = fmtSize(best);
+  uiMaps();
   uiSound();
   $('btnGear').classList.toggle('ready', canAffordAny());
   uiMissionsHome();
   show('home');
+}
+// ---------- the maps on home ----------
+// (each tile a little picture of its map; ids in the pictures are unique to each)
+const MAP_ART = {
+  city: '<svg class="art" viewBox="0 0 136 88" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="maC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc4ff"/><stop offset="1" stop-color="#d4f0ff"/></linearGradient></defs><rect width="136" height="88" fill="url(#maC)"/>'
+    + '<rect x="6" y="36" width="18" height="42" fill="#a8b8c8"/><rect x="26" y="18" width="15" height="60" fill="#5a9ad0"/><rect x="43" y="42" width="20" height="36" fill="#e8c8a0"/><rect x="66" y="8" width="13" height="70" fill="#7fb8e0"/><path d="M72.5 0l3 8h-6z" fill="#dfe6ee"/><rect x="81" y="28" width="18" height="50" fill="#c8b8a0"/><rect x="101" y="44" width="20" height="34" fill="#d98a6a"/><rect x="122" y="30" width="14" height="48" fill="#8aa8c8"/>'
+    + '<g fill="#fff" opacity=".55"><rect x="29" y="23" width="3" height="4"/><rect x="35" y="23" width="3" height="4"/><rect x="29" y="31" width="3" height="4"/><rect x="35" y="31" width="3" height="4"/><rect x="69" y="14" width="3" height="4"/><rect x="74" y="14" width="3" height="4"/><rect x="69" y="22" width="3" height="4"/><rect x="74" y="22" width="3" height="4"/><rect x="85" y="34" width="4" height="4"/><rect x="92" y="34" width="4" height="4"/><rect x="85" y="42" width="4" height="4"/><rect x="92" y="42" width="4" height="4"/></g>'
+    + '<rect y="76" width="136" height="12" fill="#5fc050"/><ellipse cx="34" cy="74" rx="13" ry="11" fill="#6cf25a"/><ellipse cx="30" cy="69" rx="5" ry="3" fill="#fff" opacity=".5"/><circle cx="31" cy="73" r="1.8" fill="#0b2050"/><circle cx="38" cy="73" r="1.8" fill="#0b2050"/></svg>',
+  jungle: '<svg class="art" viewBox="0 0 136 88" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="maJ" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc98a"/><stop offset="1" stop-color="#fff0c8"/></linearGradient></defs><rect width="136" height="88" fill="url(#maJ)"/>'
+    + '<path d="M44 70L76 16h14l34 54z" fill="#7a6a5e"/><path d="M76 16h14l-3 6h-8z" fill="#ff7a2a"/><path d="M80 22l-6 22 4-4 2 12 3-14 4 8z" fill="#ff9a3a" opacity=".85"/><circle cx="82" cy="9" r="5" fill="#fff" opacity=".7"/><circle cx="89" cy="5" r="4" fill="#fff" opacity=".55"/>'
+    + '<path d="M0 66q30-22 62-4t74-6v32H0z" fill="#3fae4a"/><path d="M0 74q40-12 76 0t60-2v16H0z" fill="#2f9a44"/>'
+    + '<path d="M110 80c1-12 2-22 6-32" stroke="#9a7a52" stroke-width="3.4" fill="none" stroke-linecap="round"/><g fill="#36b04a"><path d="M116 48c-6-7-15-8-22-4 8-1 14 1 22 4z"/><path d="M116 48c6-7 15-8 21-3-7-1-13 0-21 3z"/><path d="M116 48c-3-9-1-15 5-18-3 5-4 10-5 18z"/><path d="M116 48c-8 0-13 5-15 12 4-5 9-9 15-12z"/></g>'
+    + '<ellipse cx="34" cy="76" rx="13" ry="11" fill="#6cf25a"/><ellipse cx="30" cy="71" rx="5" ry="3" fill="#fff" opacity=".5"/><circle cx="31" cy="75" r="1.8" fill="#0b2050"/><circle cx="38" cy="75" r="1.8" fill="#0b2050"/></svg>',
+};
+const MAP_NAME = { city: 'CITY', jungle: 'JUNGLE' };
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><path d="M7 10.5V7.5a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="2.8"/><rect x="4.5" y="10" width="15" height="11.5" rx="3" fill="#fff"/><circle cx="12" cy="15.6" r="1.9" fill="#6a7a94"/></svg>';
+function uiMaps() {
+  const el = $('mapPick'), cur = curMap();
+  el.innerHTML = MAP_ORDER.map((id, i) => {
+    const open = mapOpen(id), fresh = open && !G.save.seen.includes(id);
+    return `<button class="map-tile${id === cur ? ' sel' : ''}${open ? '' : ' locked'}${fresh ? ' new' : ''}" data-map="${id}" aria-label="${MAP_NAME[id]}" style="animation-delay:${(0.1 + i * 0.1).toFixed(2)}s">${MAP_ART[id]}<span class="nm">${MAP_NAME[id]}</span>${open ? '' : `<span class="lock">${LOCK_SVG}<b>${STAR_SVG}${MAPS[id].stars}</b></span>`}</button>`;
+  }).join('');
+  el.querySelectorAll('.map-tile').forEach(b => { b.onclick = () => pickMap(b.dataset.map, b); });
+}
+const reshake = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+// a tile pressed: a locked one shakes, with the stars pill; an open one makes its map and plays there from now on
+function pickMap(id, el) {
+  if (G.state !== 'home') return;
+  SFX.unlock();
+  if (!mapOpen(id)) { SFX.play('boing', 1.3); reshake(el); reshake($('homeStarsPill')); return; }
+  if (!G.save.seen.includes(id)) G.save.seen.push(id);
+  if (id !== curMap()) { G.save.map = id; newRound(); }
+  SFX.play('click');
+  saveGame();
+  uiHome();
 }
 function uiHud() {
   const meter = $('meter');

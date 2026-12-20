@@ -204,6 +204,7 @@ precision highp float;
 in vec3 v_wp; out vec4 o;
 uniform sampler2D u_types; uniform vec4 u_grid; uniform vec2 u_gridN; uniform vec3 u_road; uniform vec2 u_isl;
 uniform vec4 u_noRoad[8]; uniform int u_noRoadN; uniform vec4 u_park; uniform vec4 u_contact[1];
+uniform int u_map; uniform sampler2D u_mapTex; uniform vec4 u_mapRect;
 ${GLSL_COMMON}
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
 float islandD(vec2 p) { float a = atan(p.y, p.x); return pow(pow(abs(p.x) / u_isl.x, 4.0) + pow(abs(p.y) / u_isl.y, 4.0), 0.25) + 0.012 * sin(a * 7.0 + 1.0) + 0.008 * sin(a * 13.0 + 2.0); }
@@ -214,89 +215,121 @@ void main() {
   float P = u_road.x, RD = u_road.y, SW = u_road.z;
   float px = max(fwidth(p.x), fwidth(p.y));
   float isl = islandD(p);
-  vec3 col; float spec = 0.0, gloss = 30.0;
-  // grass everywhere first, with a two-scale mottle
-  float gn = vnoise(p * 0.35) * 0.6 + vnoise(p * 2.3) * 0.4;
-  vec3 grass = mix(vec3(0.36, 0.72, 0.3), vec3(0.5, 0.82, 0.34), gn);
-  grass *= 0.94 + 0.12 * vnoise(p * 9.0) * (1.0 - smoothstep(0.05, 0.3, px));
-  col = grass;
-  vec2 g = (p - u_grid.xy) / P;
-  vec2 cell = floor(g), l = (g - cell) * P;
-  bool inGrid = cell.x >= 0.0 && cell.y >= 0.0 && cell.x < u_gridN.x && cell.y < u_gridN.y;
-  float type = 0.0;
-  if (inGrid) type = texelFetch(u_types, ivec2(cell), 0).r * 255.0;
-  // merged blocks (the start park, the big landmarks): no road through them
-  bool merged = false; vec4 mr = vec4(0.0);
-  for (int i = 0; i < 8; i++) { if (i >= u_noRoadN) break; vec4 r = u_noRoad[i]; if (p.x > r.x && p.x < r.z && p.y > r.y && p.y < r.w) { merged = true; mr = r; } }
-  bool road = !merged && (l.x < RD || l.y < RD) && isl < 0.965;
-  // the block: its kind of ground, a sidewalk round it
-  if (!road && isl < 0.975) {
-    vec2 bl = l - RD, bs = vec2(P - RD);
-    if (merged) { bl = p - mr.xy; bs = mr.zw - mr.xy; }
-    float edge = min(min(bl.x, bs.x - bl.x), min(bl.y, bs.y - bl.y));
-    int t = int(type + 0.5);
-    if (t == 2 || t == 3) { // shops, offices: paving
-      float tile = step(0.06, fract(p.x / 2.0)) * step(0.06, fract(p.y / 2.0));
-      col = mix(vec3(0.7, 0.68, 0.66), vec3(0.8, 0.78, 0.75), mix(tile, 0.85, smoothstep(0.02, 0.1, px)));
-      if (t == 3) col *= vec3(0.96, 0.98, 1.0);
-    } else if (t == 4 || t == 6) { // towers, landmark plazas: big stone tiles in two tones
-      vec2 tc = floor(p / 4.0); float ch = mod(tc.x + tc.y, 2.0);
-      col = mix(vec3(0.78, 0.76, 0.72), vec3(0.66, 0.66, 0.68), mix(ch, 0.5, smoothstep(0.08, 0.4, px)));
-      float rim = smoothstep(0.05, 0.0, min(fract(p.x / 4.0), fract(p.y / 4.0)) - px);
-      col *= 1.0 - 0.08 * rim;
-    } else if (t == 5 || t == 7) { // parks: grass with winding paths (and the start park's round plaza)
-      vec2 c = (t == 7 && merged) ? (mr.xy + mr.zw) * 0.5 : (p - bl + bs * 0.5);
-      vec2 q = p - c;
-      float pathA = abs(q.y - sin(q.x * 0.05) * 9.0), pathB = abs(q.x + sin(q.y * 0.06 + 1.0) * 8.0);
-      float ring = abs(length(q) - (t == 7 ? 26.0 : 12.0));
-      float path = min(min(pathA, pathB), ring);
-      float pw = t == 7 ? 3.2 : 2.0;
-      vec3 gravel = mix(vec3(0.86, 0.78, 0.62), vec3(0.8, 0.72, 0.56), vnoise(p * 3.0));
-      col = mix(col, gravel, smoothstep(pw + px, pw - px, path));
-      if (t == 7) {
-        // warm stone in rings, each stone a little different, a terracotta ring every fourth
-        float pl = length(q + vec2(0.0, 2.0)), ri = floor(pl / 1.6);
-        float an = atan(q.y + 2.0, q.x) * (3.0 + ri * 1.3);
-        float tiles = step(0.07, fract(pl / 1.6)) * step(0.05, fract(an));
-        vec3 stone = mix(vec3(0.84, 0.74, 0.6), vec3(0.74, 0.64, 0.52), hash12(vec2(ri, floor(an))));
-        if (mod(ri, 4.0) == 3.0) stone = mix(vec3(0.74, 0.46, 0.36), vec3(0.66, 0.4, 0.32), hash12(vec2(floor(an), ri)));
-        stone *= mix(0.72, 1.0, mix(tiles, 0.9, smoothstep(0.03, 0.12, px)));
-        col = mix(col, stone, smoothstep(19.0 + px, 19.0 - px, pl));
+  vec3 col; float spec = 0.0, gloss = 30.0, wet = 0.0;
+  if (u_map == 1) {
+    // the jungle, from its painted map (04e-jungle.js): r trails, g the river, b rock, a clearings
+    vec4 jm = texture(u_mapTex, (p - u_mapRect.xy) / u_mapRect.zw);
+    float n1 = vnoise(p * 0.07), n2 = vnoise(p * 0.55), n3 = vnoise(p * 3.1), fine = 1.0 - smoothstep(0.05, 0.3, px);
+    // the forest floor: deep green moss, patches of fallen leaves
+    vec3 moss = mix(vec3(0.17, 0.38, 0.14), vec3(0.27, 0.49, 0.18), n1);
+    vec3 litter = mix(vec3(0.42, 0.32, 0.17), vec3(0.53, 0.41, 0.21), n3);
+    col = mix(moss, litter, smoothstep(0.5, 0.78, n2 * 0.7 + n1 * 0.3) * 0.75);
+    col *= 0.9 + 0.16 * n3 * fine;
+    // clearings: sunny grass
+    vec3 cg = mix(vec3(0.33, 0.58, 0.21), vec3(0.46, 0.67, 0.25), n2) * (0.93 + 0.14 * n3 * fine);
+    cg = mix(cg, litter, smoothstep(0.62, 0.85, n3 * 0.6 + n1 * 0.4) * 0.45);
+    col = mix(col, cg, smoothstep(0.25, 0.7, jm.a + (n1 - 0.5) * 0.35));
+    // rock: the highlands and the ruins' paving, grass in its hollows
+    vec3 rock = mix(vec3(0.5, 0.47, 0.42), vec3(0.63, 0.59, 0.52), n2) * (0.88 + 0.2 * n3 * fine);
+    float rk = smoothstep(0.42, 0.62, jm.b + (n1 - 0.5) * 0.35);
+    col = mix(col, rock, rk);
+    // the trails: packed earth with a lighter middle
+    float tr = smoothstep(0.3, 0.6, jm.r);
+    vec3 dirt = mix(vec3(0.58, 0.44, 0.27), vec3(0.7, 0.56, 0.36), n3 * 0.6 + jm.r * 0.4);
+    col = mix(col, dirt, tr * (1.0 - rk * 0.6));
+    // the river: muddy banks, then water, moving downstream
+    float bank = smoothstep(0.1, 0.32, jm.g), wat = smoothstep(0.42, 0.56, jm.g);
+    col = mix(col, vec3(0.44, 0.37, 0.25) * (0.88 + 0.22 * n3), bank * (1.0 - wat));
+    if (wat > 0.0) {
+      float w = vnoise(p * 0.12 + u_time * 0.25) * 0.5 + vnoise(p * 0.45 - u_time * 0.4) * 0.5;
+      vec3 water = mix(vec3(0.13, 0.46, 0.48), vec3(0.22, 0.6, 0.58), w);
+      water = mix(water, vec3(0.86, 0.95, 0.9), smoothstep(0.035, 0.0, abs(jm.g - 0.5)) * 0.5);
+      col = mix(col, water, wat); spec = wat * 0.7; gloss = 50.0 + w * 50.0; wet = wat;
+    }
+  } else {
+    // grass everywhere first, with a two-scale mottle
+    float gn = vnoise(p * 0.35) * 0.6 + vnoise(p * 2.3) * 0.4;
+    vec3 grass = mix(vec3(0.36, 0.72, 0.3), vec3(0.5, 0.82, 0.34), gn);
+    grass *= 0.94 + 0.12 * vnoise(p * 9.0) * (1.0 - smoothstep(0.05, 0.3, px));
+    col = grass;
+    vec2 g = (p - u_grid.xy) / P;
+    vec2 cell = floor(g), l = (g - cell) * P;
+    bool inGrid = cell.x >= 0.0 && cell.y >= 0.0 && cell.x < u_gridN.x && cell.y < u_gridN.y;
+    float type = 0.0;
+    if (inGrid) type = texelFetch(u_types, ivec2(cell), 0).r * 255.0;
+    // merged blocks (the start park, the big landmarks): no road through them
+    bool merged = false; vec4 mr = vec4(0.0);
+    for (int i = 0; i < 8; i++) { if (i >= u_noRoadN) break; vec4 r = u_noRoad[i]; if (p.x > r.x && p.x < r.z && p.y > r.y && p.y < r.w) { merged = true; mr = r; } }
+    bool road = !merged && (l.x < RD || l.y < RD) && isl < 0.965;
+    // the block: its kind of ground, a sidewalk round it
+    if (!road && isl < 0.975) {
+      vec2 bl = l - RD, bs = vec2(P - RD);
+      if (merged) { bl = p - mr.xy; bs = mr.zw - mr.xy; }
+      float edge = min(min(bl.x, bs.x - bl.x), min(bl.y, bs.y - bl.y));
+      int t = int(type + 0.5);
+      if (t == 2 || t == 3) { // shops, offices: paving
+        float tile = step(0.06, fract(p.x / 2.0)) * step(0.06, fract(p.y / 2.0));
+        col = mix(vec3(0.7, 0.68, 0.66), vec3(0.8, 0.78, 0.75), mix(tile, 0.85, smoothstep(0.02, 0.1, px)));
+        if (t == 3) col *= vec3(0.96, 0.98, 1.0);
+      } else if (t == 4 || t == 6) { // towers, landmark plazas: big stone tiles in two tones
+        vec2 tc = floor(p / 4.0); float ch = mod(tc.x + tc.y, 2.0);
+        col = mix(vec3(0.78, 0.76, 0.72), vec3(0.66, 0.66, 0.68), mix(ch, 0.5, smoothstep(0.08, 0.4, px)));
+        float rim = smoothstep(0.05, 0.0, min(fract(p.x / 4.0), fract(p.y / 4.0)) - px);
+        col *= 1.0 - 0.08 * rim;
+      } else if (t == 5 || t == 7) { // parks: grass with winding paths (and the start park's round plaza)
+        vec2 c = (t == 7 && merged) ? (mr.xy + mr.zw) * 0.5 : (p - bl + bs * 0.5);
+        vec2 q = p - c;
+        float pathA = abs(q.y - sin(q.x * 0.05) * 9.0), pathB = abs(q.x + sin(q.y * 0.06 + 1.0) * 8.0);
+        float ring = abs(length(q) - (t == 7 ? 26.0 : 12.0));
+        float path = min(min(pathA, pathB), ring);
+        float pw = t == 7 ? 3.2 : 2.0;
+        vec3 gravel = mix(vec3(0.86, 0.78, 0.62), vec3(0.8, 0.72, 0.56), vnoise(p * 3.0));
+        col = mix(col, gravel, smoothstep(pw + px, pw - px, path));
+        if (t == 7) {
+          // warm stone in rings, each stone a little different, a terracotta ring every fourth
+          float pl = length(q + vec2(0.0, 2.0)), ri = floor(pl / 1.6);
+          float an = atan(q.y + 2.0, q.x) * (3.0 + ri * 1.3);
+          float tiles = step(0.07, fract(pl / 1.6)) * step(0.05, fract(an));
+          vec3 stone = mix(vec3(0.84, 0.74, 0.6), vec3(0.74, 0.64, 0.52), hash12(vec2(ri, floor(an))));
+          if (mod(ri, 4.0) == 3.0) stone = mix(vec3(0.74, 0.46, 0.36), vec3(0.66, 0.4, 0.32), hash12(vec2(floor(an), ri)));
+          stone *= mix(0.72, 1.0, mix(tiles, 0.9, smoothstep(0.03, 0.12, px)));
+          col = mix(col, stone, smoothstep(19.0 + px, 19.0 - px, pl));
+        }
+      } else if (t == 1) { // houses: lawns, a little greener
+        col = grass * vec3(0.95, 1.04, 0.95);
       }
-    } else if (t == 1) { // houses: lawns, a little greener
-      col = grass * vec3(0.95, 1.04, 0.95);
+      // the sidewalk and its curb
+      if (t != 0 && !(t == 7 && false)) {
+        float sw = smoothstep(SW + px, SW - px, edge);
+        float slab = step(0.05, fract((abs(bl.x - bs.x * 0.5) + abs(bl.y - bs.y * 0.5)) / 2.2));
+        vec3 walk = mix(vec3(0.74, 0.74, 0.76), vec3(0.82, 0.82, 0.84), mix(slab, 0.9, smoothstep(0.03, 0.12, px)));
+        col = mix(col, walk, sw);
+        float curb = smoothstep(0.25 + px, 0.25 - px, edge);
+        col = mix(col, vec3(0.9, 0.9, 0.9), curb);
+      }
     }
-    // the sidewalk and its curb
-    if (t != 0 && !(t == 7 && false)) {
-      float sw = smoothstep(SW + px, SW - px, edge);
-      float slab = step(0.05, fract((abs(bl.x - bs.x * 0.5) + abs(bl.y - bs.y * 0.5)) / 2.2));
-      vec3 walk = mix(vec3(0.74, 0.74, 0.76), vec3(0.82, 0.82, 0.84), mix(slab, 0.9, smoothstep(0.03, 0.12, px)));
-      col = mix(col, walk, sw);
-      float curb = smoothstep(0.25 + px, 0.25 - px, edge);
-      col = mix(col, vec3(0.9, 0.9, 0.9), curb);
-    }
-  }
-  if (road) {
-    // asphalt with a fine grain, the centre line, lane lines and the crossings
-    float an = vnoise(p * 6.0) * (1.0 - smoothstep(0.05, 0.2, px));
-    col = vec3(0.27, 0.28, 0.31) + an * 0.04;
-    bool hor = l.y < RD, ver = l.x < RD;
-    if (hor && ver) {
-      // the crossing: zebra stripes on each side
-      col *= 0.97;
-    } else {
-      float a = hor ? l.y : l.x, along = hor ? p.x : p.y, nearX = hor ? l.x : l.y;
-      float c = abs(a - RD * 0.5);
-      col = mix(col, vec3(1.0, 0.8, 0.2), band(c, 0.12, 0.32, px));
-      float dash = step(0.5, fract(along / 6.0)), fine = 1.0 - smoothstep(0.2, 0.5, px);
-      col = mix(col, vec3(0.95), band(c, 2.01, 2.19, px) * dash * fine);
-      // the parking lane at the curb: its edge line and a tick between each bay (6.2 m)
-      col = mix(col, vec3(0.92), band(c, 4.04, 4.16, px) * fine);
-      float tick = smoothstep(0.08 + px, 0.04, abs(fract(along / 6.2 + 0.5) - 0.5) * 6.2);
-      col = mix(col, vec3(0.92), step(4.1, c) * tick * fine * 0.85);
-      // zebra crossings at the ends of each stretch
-      float zz = min(nearX - RD, P - nearX);
-      if (zz < 4.0 && zz > 0.5) { float st = step(0.5, fract(a / 1.2)); col = mix(col, vec3(0.95), st * (1.0 - smoothstep(0.3, 0.6, px))); }
+    if (road) {
+      // asphalt with a fine grain, the centre line, lane lines and the crossings
+      float an = vnoise(p * 6.0) * (1.0 - smoothstep(0.05, 0.2, px));
+      col = vec3(0.27, 0.28, 0.31) + an * 0.04;
+      bool hor = l.y < RD, ver = l.x < RD;
+      if (hor && ver) {
+        // the crossing: zebra stripes on each side
+        col *= 0.97;
+      } else {
+        float a = hor ? l.y : l.x, along = hor ? p.x : p.y, nearX = hor ? l.x : l.y;
+        float c = abs(a - RD * 0.5);
+        col = mix(col, vec3(1.0, 0.8, 0.2), band(c, 0.12, 0.32, px));
+        float dash = step(0.5, fract(along / 6.0)), fine = 1.0 - smoothstep(0.2, 0.5, px);
+        col = mix(col, vec3(0.95), band(c, 2.01, 2.19, px) * dash * fine);
+        // the parking lane at the curb: its edge line and a tick between each bay (6.2 m)
+        col = mix(col, vec3(0.92), band(c, 4.04, 4.16, px) * fine);
+        float tick = smoothstep(0.08 + px, 0.04, abs(fract(along / 6.2 + 0.5) - 0.5) * 6.2);
+        col = mix(col, vec3(0.92), step(4.1, c) * tick * fine * 0.85);
+        // zebra crossings at the ends of each stretch
+        float zz = min(nearX - RD, P - nearX);
+        if (zz < 4.0 && zz > 0.5) { float st = step(0.5, fract(a / 1.2)); col = mix(col, vec3(0.95), st * (1.0 - smoothstep(0.3, 0.6, px))); }
+      }
     }
   }
   // the beach and the sea
@@ -312,13 +345,13 @@ void main() {
     col = mix(col, water, sea); spec = sea * 0.8; gloss = 60.0 + w * 60.0;
   }
   vec3 n = vec3(0.0, 1.0, 0.0);
-  if (sea > 0.0) { float e = 0.6; n = normalize(vec3((vnoise(p * 0.3 + u_time * 0.2) - 0.5) * 0.15, 1.0, (vnoise(p * 0.3 + 7.0 - u_time * 0.17) - 0.5) * 0.15)); }
+  if (max(sea, wet) > 0.0) { float e = 0.6; n = normalize(vec3((vnoise(p * 0.3 + u_time * 0.2) - 0.5) * 0.15, 1.0, (vnoise(p * 0.3 + 7.0 - u_time * 0.17) - 0.5) * 0.15)); }
   float sh = shadowAt(v_wp, vec3(0, 1, 0));
   // the goo's soft contact shadow
   vec2 bd = p - u_ball.xz; float br = length(bd) / max(u_ball.w, 0.01);
   float ao = 1.0 - 0.55 * smoothstep(1.35, 0.6, br);
   vec3 c2 = lit(col, n, sh, ao) * mix(1.0, ao, 0.6);
-  if (spec > 0.0) { vec3 V = normalize(u_cam - v_wp); vec3 H = normalize(u_sun + V); c2 += u_sunCol * pow(max(dot(n, H), 0.0), gloss) * spec * sh; c2 = mix(c2, skyAt(reflect(-V, n)), sea * 0.25); }
+  if (spec > 0.0) { vec3 V = normalize(u_cam - v_wp); vec3 H = normalize(u_sun + V); c2 += u_sunCol * pow(max(dot(n, H), 0.0), gloss) * spec * sh; c2 = mix(c2, skyAt(reflect(-V, n)), max(sea, wet) * 0.25); }
   o = vec4(fogged(c2, v_wp), 1.0);
 }`;
 
