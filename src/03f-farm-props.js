@@ -463,6 +463,14 @@ prop('willow', { s: 8, e: 4.6, band: 1, col: { r: 0.45, h: 7 }, snd: 'crunch', a
   m.color('#7abf48'); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; m.push().translate(Math.cos(a) * 2.9, 1.5, Math.sin(a) * 2.9).cyl(0, 0, 0, 0.35, 0.55, 3.6, 5, false).pop(); } m.mat = 0;
 } });
 
+// a hedge, 3 m of it: lumpy, leafy, a little uneven along its top
+prop('hedge', { s: 1.8, e: 1.2, band: 1, col: { hx: 1.5, hz: 0.45, h: 1.5 }, snd: 'crunch', build(m) {
+  m.mat = MAT.leaves; m.color('#3f9a3e').boxB(0, 0, 0, 3.0, 1.25, 0.85);
+  for (let i = 0; i < 4; i++) m.color(i % 2 ? '#47a845' : '#3a923a').ball(-1.15 + i * 0.77, 1.2 + (i % 3) * 0.06, (i % 2 - 0.5) * 0.12, 0.5, 0, 0.7);
+  m.mat = 0;
+} });
+far('hedge', m => { m.mat = MAT.leaves; m.color('#3f9a3e').boxB(0, 0, 0, 3.0, 1.45, 0.85); m.mat = 0; });
+
 // ---------- farm buildings ----------
 // a barn: walls, a gambrel roof (steep low, shallow high), white trim, big doors in the front gable and a hayloft door
 function buildBarn(m, w, d, h, rh, wall, roof) {

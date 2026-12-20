@@ -15,7 +15,7 @@ function newMover(kind, it, rng, o) {
     return { k: 'wander', hx: it.x, hz: it.z, R: o.wander || (o.still ? 10 : 15), tx: it.x, tz: it.z, sp: rng.r(1.0, 1.5), flee: 0, wait: o.still ? 1e9 : rng.r(0, 3) };
   }
   // (a farm vehicle round a field or a lane: a loop like a walker's, without the crossings)
-  if (kind === 'scurry' && o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: o.sp || rng.r(2.5, 4), flee: 0, wait: 0, seg: 0, cross: null, veh: true, pet: true }; loopPos(it, mv); return mv; }
+  if (kind === 'scurry' && o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: o.dir || (rng.chance(0.5) ? 1 : -1), sp: o.sp || rng.r(2.5, 4), flee: 0, wait: 0, seg: 0, cross: null, veh: true, pet: true }; loopPos(it, mv); return mv; }
   if (kind === 'scurry') return { k: 'wander', hx: it.x, hz: it.z, R: o.home || 3, tx: it.x, tz: it.z, sp: o.sp || it.def.s * rng.r(2.2, 3.2), flee: 0, wait: rng.r(0, 4), pet: true };
   return { k: 'idle' };
 }

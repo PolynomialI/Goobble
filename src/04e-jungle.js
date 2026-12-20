@@ -130,7 +130,7 @@ function genJungle(seed = 1) {
   CITY.seed = seed; CITY.map = 'jungle';
   worldReset(X0 - 400, Z0 - 400, NX * P + 800, NZ * P + 800);
   CITY.blocks = []; CITY.noRoad = []; CITY.walks = new Map(); CITY.typeTex = new Uint8Array(NX * NZ); CITY.roads = []; CITY.juncs = []; CITY.lanes = [];
-  const R = RNG(seed * 7919 + 23), N = JUNGLE.N;
+  const R = RNG(seed * 7919 + 23); JUNGLE.N = 512; const N = JUNGLE.N;
   JUNGLE.tex = new Uint8Array(N * N * 4); JUNGLE.occ = new Uint8Array(OCC_N * OCC_N); JUNGLE.gap = new Array(GAP_N * GAP_N); JUNGLE.gapStamp = 0; JUNGLE.lms = []; JUNGLE.sites = [];
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const x0 = X0 + i * P, z0 = Z0 + j * P, cx = x0 + P / 2, cz = z0 + P / 2;

@@ -174,7 +174,15 @@ Done and committed (not in any map yet, so the game plays as before):
 - Engine: shader kind 9 (turning sails/blades), kind 2 back legs as parts 5/6, `straw` hat in buildPerson, `soft`
   crops skipped by collide, scurry movers can take a `loop` (veh, no corner crossings), sounds moo/baa/oink/cluck/
   quack/neigh/putt.
-Left to do: src/04g-farm.js generator (field patchwork on the 84 m grid, village, farmsteads, orchards, woods,
+Since then (WIP, committed, not hooked up): src/04g-farm.js generator written but NOT yet run or checked (lanes on grid
+lines, landmarks, north hills and turbines, village, 13 farmsteads with a random outer-ring start, fields: wheat/
+stubble/corn/sun/plow/veg/pastures/orchard/wood/pond/meadow, fences and hedges with gaps, lane loops for pickups and
+tractors, genFarmTiny); hedge prop; newMover takes o.dir; genJungle sets JUNGLE.N = 512 (the farm uses 1024).
+NEXT: add the farm to MAPS/MAP_ORDER in 04f-maps.js (farm: {stars: 7, gen: genFarm, tiny: genFarmTiny}); shader
+branch u_map == 2 in 06-shaders.js (fm.r lanes/tracks, g ponds, b soil/yard, a wheat/stubble; row stripes across
+rows from u_types: 2 = rows along x, period ROW_W 2.2, row centres at (n+0.5)*2.2); 06-render.js: bind JUNGLE.tex
+for any non-city map and u_map 2 for the farm; MAP_ART/MAP_NAME farm; missions; then run it, fix, measure.
+Old plan for the rest: src/04g-farm.js generator (field patchwork on the 84 m grid, village, farmsteads, orchards, woods,
 ponds, hills and turbines, hedges with gate gaps, crop rows, animals, random farmyard start, genFarmTiny, gap rule),
 shader farm ground branch (u_map 2), MAPS farm {stars:7} + art + name, farm missions and landmark marks, tests
 (maps.mjs farm opens at 7, pacing MAP=farm, squeeze, cull, shots), STATUS/TOOLS, then build and send the file.
