@@ -164,6 +164,21 @@ Shots checked: home with the tiles (locked, new, the jungle picked) at both size
 **Not verified:** a person playing the jungle; a real GPU or a phone (the jungle draws about as much as the city);
 whether 3 stars is the right price for the jungle (it felt right on paper: one good city round).
 
+
+### Step 3, the farm (PAUSED at the owner's word, mid-step; nothing of it is on a map yet)
+Done and committed (not in any map yet, so the game plays as before):
+- src/03f-farm-props.js: 91 farm props (small things, hens/ducks/geese, cows/sheep/pigs/goats/horses, farmers,
+  tractors/combine/pickup, bales/fences/walls/gates, farm things, corn/sunflower rows, orchards and trees, barns,
+  stable, silo, grain bin, polytunnel, wind pump and turbine, 7 landmarks: lm_haycow, lm_barn, lm_wtower, lm_church,
+  lm_windmill, lm_silo, lm_bighill) plus far meshes. Checked in a scratch gallery (shots looked right).
+- Engine: shader kind 9 (turning sails/blades), kind 2 back legs as parts 5/6, `straw` hat in buildPerson, `soft`
+  crops skipped by collide, scurry movers can take a `loop` (veh, no corner crossings), sounds moo/baa/oink/cluck/
+  quack/neigh/putt.
+Left to do: src/04g-farm.js generator (field patchwork on the 84 m grid, village, farmsteads, orchards, woods,
+ponds, hills and turbines, hedges with gate gaps, crop rows, animals, random farmyard start, genFarmTiny, gap rule),
+shader farm ground branch (u_map 2), MAPS farm {stars:7} + art + name, farm missions and landmark marks, tests
+(maps.mjs farm opens at 7, pacing MAP=farm, squeeze, cull, shots), STATUS/TOOLS, then build and send the file.
+
 ## Round 6 (2026-12-19, done): Poki and CrazyGames copies
 
 The plan is `PORTALS.md`. The owner said "use your suggestions" to D1-D5 there:

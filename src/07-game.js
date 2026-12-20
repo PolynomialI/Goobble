@@ -121,7 +121,7 @@ function collide(h, vmax, inp) {
   _blk.length = 0;
   for (const it of _cands) {
     // (it rolls over anything flat under it: a blanket, a towel)
-    if (it.s <= GOO.eatS || it.h < rc * 0.3 || (it.mv && it.mv.fl)) continue;
+    if (it.s <= GOO.eatS || it.h < rc * 0.3 || (it.mv && it.mv.fl) || it.def.soft) continue;   // (crops: rolled through)
     _blk.push(it);
     const dist = blockGap(it, GOO.x, GOO.z, cy), nx = _gn[0], nz = _gn[1];
     // (squeezed, it reaches less far across the gap: its outline is an ellipse, narrow across, as long as ever along)

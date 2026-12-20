@@ -14,6 +14,8 @@ function newMover(kind, it, rng, o) {
     if (o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: rng.r(1.1, 1.6), flee: 0, wait: 0, seg: 0, cross: null }; loopPos(it, mv); return mv; }
     return { k: 'wander', hx: it.x, hz: it.z, R: o.wander || (o.still ? 10 : 15), tx: it.x, tz: it.z, sp: rng.r(1.0, 1.5), flee: 0, wait: o.still ? 1e9 : rng.r(0, 3) };
   }
+  // (a farm vehicle round a field or a lane: a loop like a walker's, without the crossings)
+  if (kind === 'scurry' && o.loop) { const mv = { k: 'loop', r: o.loop, u: o.u || 0, dir: rng.chance(0.5) ? 1 : -1, sp: o.sp || rng.r(2.5, 4), flee: 0, wait: 0, seg: 0, cross: null, veh: true, pet: true }; loopPos(it, mv); return mv; }
   if (kind === 'scurry') return { k: 'wander', hx: it.x, hz: it.z, R: o.home || 3, tx: it.x, tz: it.z, sp: o.sp || it.def.s * rng.r(2.2, 3.2), flee: 0, wait: rng.r(0, 4), pet: true };
   return { k: 'idle' };
 }
@@ -464,7 +466,7 @@ function updateMovers(dt0, ball) {
         else {
           const s0 = mv.seg;
           mv.u += mv.dir * mv.sp * dt / (2 * ((mv.r[2] - mv.r[0]) + (mv.r[3] - mv.r[1]))); loopPos(it, mv); moved = mv.sp;
-          if (mv.seg !== s0 && Math.random() < 0.4) cornerCross(it, mv, s0);
+          if (!mv.veh && mv.seg !== s0 && Math.random() < 0.4) cornerCross(it, mv, s0);
           else if (Math.random() < dt * 0.04) mv.wait = rand(1, 4);
         }
         it.yaw = angleTo(it.yaw, mv.yawT, 8 * dt);
@@ -495,7 +497,7 @@ function updateMovers(dt0, ball) {
       let tx, tz, sp;
       if (panic) {
         const k = 1 / (d || 1); tx = it.x + dx * k * 10; tz = it.z + dz * k * 10; sp = (mv.pet ? mv.sp * 1.8 : 3.8);
-        if (mv.k === 'loop') { mv.k = 'wander'; mv.R = 14; mv.sp = 1.3; mv.cross = null; mv.tx = it.x; mv.tz = it.z; }
+        if (mv.k === 'loop') { mv.k = 'wander'; mv.R = 14; if (!mv.veh) mv.sp = 1.3; mv.cross = null; mv.tx = it.x; mv.tz = it.z; }
         if (mv.wait > 100) mv.wait = 0;   // (one who was waiting in a queue wanders off afterwards)
         if (mv.k !== 'follow') { mv.hx = it.x; mv.hz = it.z; }
       }

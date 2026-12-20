@@ -78,7 +78,8 @@ void main() {
       if (part == 3 || part == 4) ang = (gr ? -0.8 : -0.5) * amt;
     } else if (kind == 2 || kind == 7) {
       float sw = sin(ph) * 0.7 * min(amt, 1.5);
-      if (part == 1) ang = sw; else if (part == 2) ang = -sw; else if (part == 8) { ang = sin(u_time * 7.0 + ph) * 0.5; ax = 1; }
+      // (kind 2's big animals swing their back legs as parts 5 and 6, each with the front leg across from it)
+      if (part == 1 || (kind == 2 && part == 5)) ang = sw; else if (part == 2 || (kind == 2 && part == 6)) ang = -sw; else if (part == 8) { ang = sin(u_time * 7.0 + ph) * 0.5; ax = 1; }
       else if (kind == 7 && (part == 3 || part == 4)) p = u_piv[part].xyz;   // (a bird on the ground: wings folded)
     } else if (kind == 8) {
       // a bird in flight: wings out and flapping (amt how hard: gliding in to land is gentler), legs and the folded
@@ -86,6 +87,7 @@ void main() {
       if (part == 3 || part == 4) { float f = 0.2 + sin(u_time * 24.0 + ph * 7.0) * 0.85 * amt; ang = part == 3 ? -f : f; ax = 2; }
       else if (part == 1 || part == 2 || part == 5 || part == 6) p = u_piv[part].xyz;
     } else if (kind == 3) { if (part == 6 || part == 7) ang = ph; }
+    else if (kind == 9) { if (part == 1) { ang = u_time * 0.7 + ph; ax = 2; } }   // (sails and blades turning round z)
     else if (kind == 5) {
       // a traffic light: the lamp lit for this road's phase (green 10 s, amber 2.5 s, red; the other road half a
       // cycle on); the others shrink into their dark sockets (sigState in the movers does the same sums)

@@ -166,6 +166,7 @@ function buildPerson(m, opts = {}) {
   m.color('#1b1f2e').ball(-0.055, 1.65, 0.15, 0.022, 0).ball(0.055, 1.65, 0.15, 0.022, 0);
   m.color(WHITE, 4).ball(0, 1.7, -0.02, 0.165, 1, 0.75);
   if (opts.cap) m.color(WHITE, 1).cyl(0, 1.74, 0, 0.17, 0.16, 0.08, 8, true).boxB(0, 1.74, 0.16, 0.24, 0.025, 0.14);
+  if (opts.straw) m.color('#e8c868').cyl(0, 1.73, 0, 0.34, 0.34, 0.02, 12, true).cyl(0, 1.75, 0, 0.17, 0.15, 0.13, 8, true).color('#c84a3a').cyl(0, 1.76, 0, 0.172, 0.165, 0.035, 8, false);
   if (opts.helmet) m.color('#efe2b8').ball(0, 1.73, 0, 0.19, 1, 0.62).cyl(0, 1.71, 0, 0.29, 0.29, 0.025, 10, true).color('#7a5a3a').cyl(0, 1.75, 0, 0.193, 0.193, 0.03, 10, false);
   m.part = 3; shirt().boxB(-0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(-0.27, 0.92, 0, 0.065, 0);
   m.part = 4; shirt().boxB(0.27, 0.95, 0, 0.11, 0.5, 0.12); m.color(WHITE, 3).ball(0.27, 0.92, 0, 0.065, 0);
