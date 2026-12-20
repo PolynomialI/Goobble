@@ -9,6 +9,77 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
+## Round 7 (2026-12-20, step 1 of 3 done): the squeeze, a random start, slower growth
+
+The owner's bug report and asks after playing round 6's file:
+- "if you are too big, but aren't quite the size to eat apartments and buildings yet, you physically can't go
+  through streets": fix it with goo physics, squeezing through.
+- New maps: a jungle (eatable mountains, trees, landscape). At least three maps: the city, the jungle, a farm
+  countryside (picked from my list). Kept for later maps: desert canyon, snowy mountains, beach resort.
+- A random start every round.
+- "15% harder to grow. Slower growth" (the base blob reached the biggest towers).
+- Maps unlock with stars, "not too hard to unlock": quick hits, not a grind.
+
+The order agreed: 1. the squeeze, random start and slower growth, in the city; 2. the map system with unlocks, and
+the jungle; 3. the farm. Each committed, pushed and sent on its own. My assumptions, told to the owner: lifetime
+stars, never lost; the jungle at 3, the farm at 7; hills, mountains and trees are eatable props, the ground stays
+flat; each map has its own missions.
+
+### Step 1 (done): the squeeze, the random start, slower growth
+
+**The squeeze** (`07-game.js`: `collide`, `squeezeNeed`, `squeezeCheck`; `05-goo.js`: `gooDeform`):
+- Pushing into a gap narrower than the goo, between things too big to eat, it squeezes: narrower across the gap
+  (down to half its width, `SQ_MAX` 0.5), longer along it and taller (the same amount of goo), slower while
+  squeezed (up to half speed). It springs back with a wobble when it's through. Stuck things squeeze with it.
+- Its collision outline turns to an ellipse while squeezed. It only starts into a gap it can get on through: a
+  point a little ahead has to fit, and one further in mustn't be too narrow or end in a wall. A wall on one side
+  only is no gap (the goo slides along it as before). Too narrow a gap still blocks, with no half-squeeze.
+- `test/squeeze.mjs` (squeeze on, then switched off):
+  - a corridor of real flats: a 67 m goo through a 42 m gap came out the far end in 1.6 s, narrowest 67% of its
+    width; without the squeeze it stuck 9 m in. A 27 m gap (too narrow) blocks either way, narrowest 100%;
+  - the city, 10 streets from junctions in the flats and shops, pushed north 6 s, reaching the next junction:
+    20 m wide 10 of 10 (off: 3), 28 m 10 (off: 1), 36 m 10 (off: 10), 44 m 10 (off: 9). No errors.
+  - The shots (`SQ-*.png`) show a tall, narrow goo between the buildings.
+
+**A random start** (`04b-city.js`):
+- The start park is a new 2x2 site each round, in the ring of houses and shops round downtown (720-1150 m from
+  it, inside the island, no landmark next to it), at one of six spots in the park. If none fits, the old site.
+- Each start is topped up to at least 60 small things within 10 m (cans, cups, balls, books, plants...), up to 50
+  added.
+- Checked over 40 rounds (scratch `spawn.mjs`): 33-34 different sites, all six spots used, nothing blocking the
+  start, 49-172 small things within 10 m (the thinnest starts had 13-28 before the top-up).
+
+**Slower growth** (`07-game.js`, `growK`):
+- From 4 m up the goo grows less for what it eats: 0.7 of it from 10 m on (`LATE_GROW`). The first minute is as
+  before (cutting growth there made the bot stall in the first minute: at 0.87x overall, 4 of 24 rounds ended
+  under 10 m).
+- Measured with `pacing.mjs 8 3` (24 bot rounds of 180 s):
+
+  | build | 3 stars | stuck < 10 m | median biggest | geometric mean (not stuck) | rounds >= 300 m | star times (median s) |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | before (round 6) | 14 | 0 | 317 m | 259 m | 14 | 80 / 121 / 158 |
+  | squeeze + start, old growth | 19 | 0 | 406 m | 310 m | 18 | 62 / 105 / 135 |
+  | late growth 0.85 | 21 | 1 | 375 m | 320 m | 19 | 70 / 110 / 149 |
+  | late growth 0.78 | 17 | 2 | 259 m | 259 m | 11 | 71 / 120 / 160 |
+  | **late growth 0.7 (in)** | 14 | 0 | 231 m | 211 m | 5 | 68 / 121 / 163 |
+
+- The squeeze alone made the game about 28% easier (the median biggest goo went from 317 to 406 m), so the
+  slowdown had to take that back first.
+- In: 0.7. Rounds end 18% smaller (geometric mean) to 27% smaller (median) than before; 5 of 24 rounds pass
+  300 m (14 before). The stars come at about the same times as before, so unlocking maps stays as quick.
+- "15% harder" read two ways: as growth for what it eats, from 10 m up it's 30% less, which compounds; as how
+  big rounds end, 18-27% smaller. The bot is chaotic (one random draw can turn a 400 m round into a stuck one), so
+  these numbers are a spread, not exact.
+
+**Tests:** smoke, missions, gear, portal-crazy, portal-poki all ok; squeeze as above; no errors.
+`TOOLS.md`: the squeeze row; `GAME_FILE=<path>` for the harness (play another build, for a before and after);
+`cull.mjs`'s suburb is a fixed spot now; `art.mjs` and `preview.mjs` take `near: 'park'` (the start park, wherever
+it is that round). Round 6's art settings with `near: [6,520]` (the old start plaza) would use `'park'` now.
+
+**Not verified:** a real person playing it (does the squeeze feel right, is 0.7 too hard for a new player); a
+real GPU; a phone. The early game is a little faster than before (star 1 at about 68 s, was 80 s): the start
+top-up puts more small things in reach. I left it, as quick early growth suits the portals.
+
 ## Round 6 (2026-12-19, done): Poki and CrazyGames copies
 
 The plan is `PORTALS.md`. The owner said "use your suggestions" to D1-D5 there:

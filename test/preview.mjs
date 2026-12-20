@@ -27,7 +27,8 @@ for (let c = 0; c < clips.length; c++) {
     startRound(); for (let q = 0; q < O.shift; q++) Math.random();
     G.round.T = 2000; installBot(1 / 30);
     while (G.state === 'play' && GOO.r * 2 < O.size && G.round.t < 1990) { readInput(); updateGame(1 / 30); }
-    if (Array.isArray(O.near)) { GOO.x = O.near[0]; GOO.z = O.near[1]; }
+    if (O.near === 'park') { GOO.x = CITY.parkC[0]; GOO.z = CITY.parkC[1] + 10; }   // (the start park, wherever it is this round)
+    else if (Array.isArray(O.near)) { GOO.x = O.near[0]; GOO.z = O.near[1]; }
     else if (O.near) { let L = null; for (const g of WORLD.grids) for (const cell of g.cells) for (const it of cell) if (it.def === PROPS[O.near]) L = it; if (L) { GOO.x = L.x + O.nearD; GOO.z = L.z + O.nearD; } }
     let tgt = null, best = 1e18;
     const look = it => { if (it.def === PROPS[O.at] && it.st === ST.idle) { const d = Math.hypot(it.x - GOO.x, it.z - GOO.z); if (d < best) { best = d; tgt = it; } } };

@@ -8,11 +8,15 @@
 //   stretch a springy squash-and-stretch (a 3x3 tensor) driven by speeding up, turning and hits
 //   lean    the top lags behind the bottom when the ball speeds up or swerves (a springy shear)
 //   ground  the bottom flattens on the ground and spreads a little, like a jelly sitting down
+//   squeeze narrower across a gap it's pushing through, longer along it and taller (07-game.js)
 const GOO = {
   ico: null, n: 0, nbrStart: null, nbr: null, lump: null, h: null, hv: null, verts: null, faceN: null,
   x: 0, y: 0, z: 0, vx: 0, vz: 0, r: 0.3, rv: 0.3, rvv: 0, cy: 0.3, q: [0, 0, 0, 1],
   u: [0, 0, 0], uv: [0, 0, 0], S: [0, 0, 0, 0, 0, 0], Sv: [0, 0, 0, 0, 0, 0], pvx: 0, pvz: 0,
   reach: [], eatS: 0.4, color: [0.42, 0.95, 0.35], t: 0,
+  // the squeeze through a gap narrower than the goo (07-game.js, squeezeCheck): how much narrower (0 to SQ_MAX),
+  // the squeeze it is heading for, and the direction across the gap
+  sq: 0, sqT: 0, sqx: 1, sqz: 0,
   face: { dir: [0, 0.4, 0.9], right: [1, 0, 0], up: [0, 1, 0], blink: 0, blinkT: 2, mouth: 0, squint: 0, look: [0, 0] },
 };
 function gooInit() {
@@ -41,7 +45,7 @@ function gooLumps(seed) {
   }
 }
 function gooReset(x, z, r) {
-  Object.assign(GOO, { x, z, vx: 0, vz: 0, r, rv: r, rvv: 0, cy: r * 0.92, pvx: 0, pvz: 0, t: 0, eatS: r * EAT_RATIO });
+  Object.assign(GOO, { x, z, vx: 0, vz: 0, r, rv: r, rvv: 0, cy: r * 0.92, pvx: 0, pvz: 0, t: 0, eatS: r * EAT_RATIO, sq: 0, sqT: 0, sqx: 1, sqz: 0 });
   GOO.q = [0, 0, 0, 1]; GOO.u = [0, 0, 0]; GOO.uv = [0, 0, 0]; GOO.S = [0, 0, 0, 0, 0, 0]; GOO.Sv = [0, 0, 0, 0, 0, 0];
   GOO.h.fill(0); GOO.hv.fill(0); GOO.reach.length = 0;
   GOO.y = GOO.cy;
@@ -102,7 +106,12 @@ function gooStep(dt, ax, az, vmax) {
 // a point of the ball (a direction from its centre times a radius) moved by the stretch and the lean, as the
 // surface is: the things stuck in the goo move with it
 function gooDeform(out, px, py, pz) {
-  const S = GOO.S, rv = GOO.rv;
+  const S = GOO.S, rv = GOO.rv, sq = GOO.sq;
+  // squeezed through a gap: narrower across it, longer along it and taller, the same amount of goo
+  if (sq > 1e-4) {
+    const f = 1 - sq, g = 1 / Math.sqrt(f), ax = GOO.sqx, az = GOO.sqz, a = px * ax + pz * az;
+    px = (px - a * ax) * g + a * f * ax; pz = (pz - a * az) * g + a * f * az; py *= g;
+  }
   const x = px + S[0] * px + S[3] * py + S[4] * pz, y = py + S[3] * px + S[1] * py + S[5] * pz, z = pz + S[4] * px + S[5] * py + S[2] * pz;
   const w = clamp((py / rv + 1) / 2, 0, 1.2), ww = w * w * rv;
   out[0] = x + GOO.u[0] * ww; out[1] = y + GOO.u[1] * ww; out[2] = z + GOO.u[2] * ww;

@@ -6,7 +6,7 @@ const { browser, page, errors } = await open({ w: 1100, h: 720 });
 const out = await page.evaluate(() => {
   goHome(); for (const g of WORLD.grids) for (let k = 0; k < g.cells.length; k++) if (g.meta[k].dirty && g.cells[k].length) cellBatch(g, k); startRound(); for (const g of WORLD.grids) for (let k = 0; k < g.cells.length; k++) if (g.meta[k].dirty && g.cells[k].length) cellBatch(g, k);
   const sp = [GOO.x, GOO.z];
-  const places = { start: sp, downtown: [6, -498], suburb: [sp[0] + 600, sp[1] + 300] };
+  const places = { start: sp, downtown: [6, -498], suburb: [606, 826] };   // (the suburb: a fixed spot, the start moves each round)
   const rows = [];
   for (const [name, p] of Object.entries(places)) for (const r of [0.3, 1.5, 6, 30, 100, 150]) {
     GOO.x = p[0]; GOO.z = p[1]; GOO.r = GOO.rv = r; GOO.cy = r; GOO.eatS = r * EAT_RATIO; GOO.vx = GOO.vz = 0;

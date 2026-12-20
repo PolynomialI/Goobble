@@ -61,7 +61,8 @@ function updateGame(dt) {
 }
 // ---------- rolling ----------
 function ballPhysics(dt, inp) {
-  const r = GOO.r, vmax = baseSpeed(r) * G.stats.speed;
+  // (squeezed through a gap it goes a little slower)
+  const r = GOO.r, vmax = baseSpeed(r) * G.stats.speed * (1 - 0.5 * GOO.sq);
   // (it answers the stick quickly, quicker still when the stick is against the way it's going; it coasts on its own)
   const tx = inp.x * vmax, tz = inp.z * vmax, drive = inp.x || inp.z;
   const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
@@ -72,7 +73,7 @@ function ballPhysics(dt, inp) {
     const ax = (nvx - GOO.vx) / h, az = (nvz - GOO.vz) / h;
     GOO.vx = nvx; GOO.vz = nvz;
     GOO.x += GOO.vx * h; GOO.z += GOO.vz * h;
-    collide(h, vmax);
+    collide(h, vmax, inp);
     gooStep(h, ax, az, vmax);
   }
   // roll: turn about the axis across the motion, as far as the ground went by
@@ -90,44 +91,55 @@ function nearItems(x, z, rad, bands, out) {
   WORLD.mgrid.each(x - rad - 7, z - rad - 7, x + rad + 7, z + rad + 7, it => { if (it.st !== ST.idle) return; const m = rad + it.br; if (Math.abs(it.x - x) < m && Math.abs(it.z - z) < m) out.push(it); });
   return out;
 }
-// things too big to eat block the goo: it bounces off them, squashing, splatting and saying boing
-function collide(h, vmax) {
+// things too big to eat block the goo: it bounces off them, squashing, splatting and saying boing. Pushed into a gap
+// narrower than itself (a street between buildings it can't eat yet) it squeezes through instead (squeezeCheck)
+const SQ_MAX = 0.5;
+const _blk = [], _gn = [0, 0];
+// the distance from a point (at the goo's middle height) to a thing that blocks, and the way out from it in _gn
+function blockGap(it, x, z, cy) {
+  const c = Math.cos(it.yaw), s = Math.sin(it.yaw), wx = x - it.x, wz = z - it.z;
+  if (it.round) {
+    const d = Math.hypot(wx, wz), hd = Math.max(d - it.hx, 0), vd = cy - clamp(cy, 0, it.h);
+    _gn[0] = wx / (d || 1); _gn[1] = wz / (d || 1);
+    return Math.hypot(hd, vd);
+  }
+  const bld = it.bld, lx = bld ? wx : c * wx - s * wz, lz = bld ? wz : s * wx + c * wz;
+  const hx = bld ? it.hx : (it.def.col.hx || it.hx) * it.sc, hz = bld ? it.hz : (it.def.col.hz || it.hz) * it.sc;
+  const px = clamp(lx, -hx, hx), pz = clamp(lz, -hz, hz), py = clamp(cy, 0, it.h);
+  let dx = lx - px, dz = lz - pz, dist = Math.hypot(dx, cy - py, dz);
+  if (Math.abs(dx) + Math.abs(dz) < 1e-6) { const ox = hx - Math.abs(lx), oz = hz - Math.abs(lz); if (ox < oz) dx = Math.sign(lx) || 1; else dz = Math.sign(lz) || 1; dist = -Math.min(ox, oz); }
+  const hl = Math.hypot(dx, dz) || 1; dx /= hl; dz /= hl;
+  _gn[0] = bld ? dx : c * dx + s * dz; _gn[1] = bld ? dz : -s * dx + c * dz;
+  return dist;
+}
+function collide(h, vmax, inp) {
   const rc = GOO.r * 0.94, cy = GOO.cy;
+  const f = 1 - GOO.sq, ax = GOO.sqx, az = GOO.sqz, press = GOO.sqT > 0;
   const bands = GOO.r < 12 ? [0, 1, 2] : GOO.r < 200 ? [1, 2] : [2];
-  nearItems(GOO.x, GOO.z, rc + 2, bands, _cands);
+  nearItems(GOO.x, GOO.z, rc * 1.4 + 2, bands, _cands);
+  _blk.length = 0;
   for (const it of _cands) {
     // (it rolls over anything flat under it: a blanket, a towel)
     if (it.s <= GOO.eatS || it.h < rc * 0.3 || (it.mv && it.mv.fl)) continue;
-    const c = Math.cos(it.yaw), s = Math.sin(it.yaw), wx = GOO.x - it.x, wz = GOO.z - it.z;
-    let nx, nz, dist;
-    if (it.round) {
-      const d = Math.hypot(wx, wz), hd = Math.max(d - it.hx, 0), vd = cy - clamp(cy, 0, it.h);
-      dist = Math.hypot(hd, vd);
-      if (dist >= rc) continue;
-      nx = wx / (d || 1); nz = wz / (d || 1);
-    } else {
-      const bld = it.bld, lx = bld ? wx : c * wx - s * wz, lz = bld ? wz : s * wx + c * wz;
-      const hx = bld ? it.hx : (it.def.col.hx || it.hx) * it.sc, hz = bld ? it.hz : (it.def.col.hz || it.hz) * it.sc;
-      const px = clamp(lx, -hx, hx), pz = clamp(lz, -hz, hz), py = clamp(cy, 0, it.h);
-      let dx = lx - px, dz = lz - pz;
-      const dy = cy - py;
-      dist = Math.hypot(dx, dy, dz);
-      if (dist >= rc) continue;
-      if (Math.abs(dx) + Math.abs(dz) < 1e-6) { const ox = hx - Math.abs(lx), oz = hz - Math.abs(lz); if (ox < oz) dx = Math.sign(lx) || 1; else dz = Math.sign(lz) || 1; dist = -Math.min(ox, oz); }
-      const hl = Math.hypot(dx, dz) || 1; dx /= hl; dz /= hl;
-      nx = bld ? dx : c * dx + s * dz; nz = bld ? dz : -s * dx + c * dz;
-    }
-    const push = rc - Math.max(dist, -rc);
+    _blk.push(it);
+    const dist = blockGap(it, GOO.x, GOO.z, cy), nx = _gn[0], nz = _gn[1];
+    // (squeezed, it reaches less far across the gap: its outline is an ellipse, narrow across, as long as ever along)
+    const cp = nx * ax + nz * az, rn = rc * Math.sqrt(1 - (1 - f * f) * cp * cp);
+    if (dist >= rn) continue;
+    const push = rn - Math.max(dist, -rn);
     GOO.x += nx * push; GOO.z += nz * push;
     // a moving thing (a car) hits as hard as the two speeds together, and shoves
     let mvx = 0, mvz = 0;
     if (it.mv && it.mv.k === 'drive') { mvx = Math.sin(it.yaw) * it.mv.sp; mvz = Math.cos(it.yaw) * it.mv.sp; }
     const rvx = GOO.vx - mvx, rvz = GOO.vz - mvz, vn = rvx * nx + rvz * nz;
     if (vn < 0) {
-      GOO.vx -= 1.4 * vn * nx; GOO.vz -= 1.4 * vn * nz;
-      bump(-vn / Math.max(0.5, vmax), nx, nz, it);
+      // (pressing into a gap to squeeze through, it doesn't bounce back out: it squishes in)
+      const e = press ? 1 : 1.4;
+      GOO.vx -= e * vn * nx; GOO.vz -= e * vn * nz;
+      bump(-vn / Math.max(0.5, vmax) * (press ? 0.5 : 1), nx, nz, it);
     }
   }
+  squeezeCheck(inp, h);
   // the coast
   const d = islandD(GOO.x, GOO.z), lim = 0.95;
   if (d > lim) {
@@ -136,6 +148,56 @@ function collide(h, vmax) {
     const vn = (GOO.vx * nx + GOO.vz * nz) / l;
     if (vn < 0) { GOO.vx -= 1.3 * vn * nx / l; GOO.vz -= 1.3 * vn * nz / l; bump(-vn / Math.max(0.5, vmax), nx / l, nz / l, null); }
   }
+}
+// How narrow the goo has to be, across (ax, az), to sit at (x, z) among the things that block it: 0 if it fits as
+// it is, -1 if no squeeze up to SQ_MAX would do (something in the way along it, or too close across). Its outline,
+// squeezed, is an ellipse: narrow across, as long as ever along.
+function squeezeNeed(x, z, ax, az) {
+  // (with a little room to spare, so it slides through rather than sticking at exactly the gap's width)
+  const rc = GOO.r * 0.94, cy = GOO.cy, tol = rc * 0.04;
+  let a = rc, pos = false, neg = false;
+  for (const it of _blk) {
+    const dist = blockGap(it, x, z, cy) - tol;
+    if (dist >= rc) continue;
+    const cp = _gn[0] * ax + _gn[1] * az, c2 = cp * cp, along = rc * rc * (1 - c2);
+    if (dist <= 0 || dist * dist <= along || c2 < 1e-4) return -1;
+    a = Math.min(a, Math.sqrt((dist * dist - along) / c2));
+    if (cp > 0) pos = true; else neg = true;
+  }
+  // (a wall on one side only is no gap: the goo slides along it, or off it, without squeezing)
+  if (!pos || !neg) return 0;
+  const need = 1 - a / rc;
+  return need > SQ_MAX ? -1 : need;
+}
+// The squeeze. Pushing (the stick held), it looks a little ahead: if the goo would only fit there narrower across the
+// way it's going, it heads for just that narrow. Whatever the stick, it stays as narrow as it must to fit where it
+// is, across the way it's already squeezed (between two walls, held still or pushed sideways). It rounds out as soon
+// as there's room, with a wobble.
+function squeezeCheck(inp, h) {
+  const rc = GOO.r * 0.94, il = Math.hypot(inp.x, inp.z);
+  let T = GOO.sq > 0 ? Math.max(0, squeezeNeed(GOO.x, GOO.z, GOO.sqx, GOO.sqz)) : 0, turn = false, px = 0, pz = 0;
+  if (il > 0.2) {
+    const ux = inp.x / il, uz = inp.z / il, ahead = rc * 0.3;
+    px = -uz; pz = ux;
+    const nA = squeezeNeed(GOO.x + ux * ahead, GOO.z + uz * ahead, px, pz);
+    // (it only starts into a gap it can get on through: a little further in has to fit too, not narrow past SQ_MAX
+    // or end in a wall)
+    if (nA > 0 && (GOO.sq > 0.05 || squeezeNeed(GOO.x + ux * rc * 0.8, GOO.z + uz * rc * 0.8, px, pz) >= 0)) { T = Math.max(T, nA); turn = true; }
+  }
+  if (turn) {
+    if (GOO.sq < 0.05) { GOO.sqx = px; GOO.sqz = pz; }
+    else {
+      // (turning a corner while squeezed: the narrow way turns round to the new gap)
+      if (px * GOO.sqx + pz * GOO.sqz < 0) { px = -px; pz = -pz; }
+      const k = Math.min(1, 10 * h); const qx = GOO.sqx + (px - GOO.sqx) * k, qz = GOO.sqz + (pz - GOO.sqz) * k, ql = Math.hypot(qx, qz) || 1;
+      GOO.sqx = qx / ql; GOO.sqz = qz / ql;
+    }
+  }
+  if (T === 0 && GOO.sqT > 0 && GOO.sq > 0.12) { gooSquash(GOO.sqx, 0, GOO.sqz, GOO.sq * 2.2); gooRipple([GOO.sqx, 0, GOO.sqz], GOO.sq * 0.6, 1.2); gooRipple([-GOO.sqx, 0, -GOO.sqz], GOO.sq * 0.6, 1.2); }
+  GOO.sqT = T;
+  // squeezing in quickly, rounding out a little slower
+  GOO.sq += (T - GOO.sq) * (1 - Math.exp(-(T > GOO.sq ? 11 : 5) * h));
+  if (GOO.sq < 1e-4) GOO.sq = 0;
 }
 let _bumpT = 0;
 function bump(imp, nx, nz, it) {
@@ -333,8 +395,10 @@ function attach(it) {
   for (let i = 0; i < 2 + big * 5; i++) spawnPart({ x: GOO.x + _w[0] * GOO.rv, y: GOO.cy + _w[1] * GOO.rv, z: GOO.z + _w[2] * GOO.rv, vx: (_w[0] + rand(-0.6, 0.6)) * GOO.rv * 2.5, vy: GOO.rv * rand(1, 3), vz: (_w[2] + rand(-0.6, 0.6)) * GOO.rv * 2.5, s: GOO.rv * rand(0.03, 0.07), col: GOO.color, life: 2, g: 9.8 * Math.sqrt(GOO.rv / 0.3) * 0.6, splat: true });
   uiGulp(it, r0);
 }
-// (a small goo grows faster for what it eats, so the first minute isn't a crawl: 2.4x at the start, 1x from 6 m)
-function growK(d) { return K_GROW * (1 + 1.4 * (1 - smoothstep(0.6, 6, d))); }
+// (a small goo grows faster for what it eats, so the first minute isn't a crawl: 2.4x at the start, 1x from 6 m;
+// from 4 m up it grows less for what it eats, LATE_GROW of it from 10 m, so the biggest towers take a good round)
+const LATE_GROW = 0.7;
+function growK(d) { return K_GROW * (1 + 1.4 * (1 - smoothstep(0.6, 6, d))) * (1 - (1 - LATE_GROW) * smoothstep(4, 10, d)); }
 function grow(e) {
   const r0 = GOO.r, d = 2 * r0;
   GOO.r = Math.cbrt(d * d * d + growK(d) * e * e * e) / 2;

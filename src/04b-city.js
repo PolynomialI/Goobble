@@ -2,7 +2,8 @@
 // The city: an island of blocks, from a park full of small things to a downtown of towers
 // ============================================================
 // x runs east, z south; the camera looks north (toward -z). Streets run on a grid: the road of each cell is along
-// its west and north edges, then the block. The start park is in the south; downtown, with the landmarks, north.
+// its west and north edges, then the block. Downtown, with the landmarks, is north; the start park is somewhere new
+// each round in the ring of houses and shops round it.
 const CITY = {
   P: 84, ROAD: 12, SIDE: 3.5, NX: 22, NZ: 24, X0: 0, Z0: 0,
   dt: [6, -498], start: [6, 538],
@@ -33,9 +34,21 @@ function genCity(seed = 1) {
     { def: 'lm_needle', i: 10, j: 5, w: 2 }, { def: 'lm_lattice', i: 10, j: 2, w: 2 }, { def: 'lm_twist', i: 7, j: 6, w: 1 },
     { def: 'lm_saucer', i: 14, j: 5, w: 1 }, { def: 'lm_crown', i: 12, j: 8, w: 1 }, { def: 'lm_clock', i: 6, j: 12, w: 1 }, { def: 'lm_wheel', i: 15, j: 13, w: 1 },
   ];
-  const START = { i: 10, j: 17, w: 2 };
   const taken = new Map();
   for (const L of LMS) for (let a = 0; a < L.w; a++) for (let b = 0; b < L.w; b++) taken.set((L.i + a) + (L.j + b) * NX, L);
+  // the start park: 2x2 blocks somewhere new each round, in the ring of houses and shops round the middle (on the
+  // island with room to its coast, a block clear of any landmark, 720 to 1150 m from downtown's middle)
+  const sites = [];
+  for (let j = 1; j < NZ - 2; j++) for (let i = 1; i < NX - 2; i++) {
+    const r = mergedRect(i, j, i + 1, j + 1), cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+    if (![[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1]].every(([x, z]) => islandD(x, z) < 0.9)) continue;
+    let near = false;
+    for (let a = -1; a <= 2; a++) for (let b = -1; b <= 2; b++) if (taken.has((i + a) + (j + b) * NX)) near = true;
+    const d = Math.hypot(cx - CITY.dt[0], (cz - CITY.dt[1]) * 0.9);
+    if (!near && d > 720 && d < 1150) sites.push([i, j]);
+  }
+  const site = sites.length ? R.pick(sites) : [10, 17];
+  const START = { i: site[0], j: site[1], w: 2 };
   for (let a = 0; a < START.w; a++) for (let b = 0; b < START.w; b++) taken.set((START.i + a) + (START.j + b) * NX, START);
 
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -60,10 +73,9 @@ function genCity(seed = 1) {
   }
   CITY.noRoad.push(mergedRect(START.i, START.j, START.i + 1, START.j + 1));
   for (const L of LMS) if (L.w > 1) CITY.noRoad.push(mergedRect(L.i, L.j, L.i + L.w - 1, L.j + L.w - 1));
-  // the start park's centre and the goo's start just south of the fountain
+  // the start park's centre (the goo's start in it is picked in genStartPark)
   const sp = CITY.noRoad[0];
   CITY.parkC = [(sp.x0 + sp.x1) / 2, (sp.z0 + sp.z1) / 2];
-  CITY.start = [CITY.parkC[0], CITY.parkC[1] + 16];
 
   // fill the blocks
   for (const b of CITY.blocks) {
@@ -375,10 +387,13 @@ function sidewalkLife(b, rng, o) {
 }
 
 // ---------- the start park: a fountain plaza and its lawns, busy with people and their things ----------
-// The goo starts on the plaza's south edge (16 m south of the middle) between a café terrace, an ice cream cart and a
-// row of picnics; a market round the east of the plaza, a playground on the west lawn, picnics on the south lawn.
+// A café terrace, an ice cream cart and a row of picnics on the plaza's south edge; a market round the east of the
+// plaza, a playground on the west lawn, picnics on the south lawn. The goo starts at one of six spots in it.
 function genStartPark(r, rng) {
-  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, hw = (r.x1 - r.x0) / 2, fz = cz - 2, sx = cx, sz = cz + 16;
+  // (where the goo starts, one of six: the café's edge, by the playground, by the market, among the picnics on the
+  // south lawn and the north-west one, by the skaters; its small things are thickest round it)
+  const st = rng.pick([[0, 16], [-26, 9], [25, -3], [2, 31], [-23, -29], [28, -24]]);
+  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, hw = (r.x1 - r.x0) / 2, fz = cz - 2, sx = cx + st[0], sz = cz + st[1];
   const B = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, spots: [] };
   // ground the scenes stand on, kept clear of trees; the paths (the ground shader's, 3.2 m wide here)
   const keep = [];
@@ -465,12 +480,18 @@ function genStartPark(r, rng) {
   for (const b of CITY.blocks) if (b.type === BT.start) b.tiny = true;
   blockSmalls(B, rng);
   for (const s of B.spots) {
-    if (Math.hypot(s.x - sx, s.z - sz) > 13) continue;
+    if (Math.hypot(s.x - sx, s.z - sz) > 16) continue;
     if (s.k === 'table') tableSmalls(s.it, rng, 2);
     else if (s.k === 'blanket') blanketSmalls(s.it, rng, rng.i(3, 5));
     else if (s.k === 'bin') binSmalls(s.it, rng, 3);
   }
+  // and more right round the start where its spot has few (by the skaters or the playground), so every start has
+  // about as much to eat in its first moments
+  let have = 0;
+  WORLD.grids[0].each(sx - 10, sz - 10, sx + 10, sz + 10, it => { if (it.s < 0.6 && Math.hypot(it.x - sx, it.z - sz) < 10) have++; });
+  for (let k = 0; k < Math.min(50, 60 - have); k++) { const a = rng.r(0, TAU), d = rng.r(2, 10); tiny(rng.pick(['can', 'cup', 'bottle', 'ball', 'book', 'basket', 'plant', 'skateboard', 'can', 'cup']), sx + Math.cos(a) * d, sz + Math.sin(a) * d, rng); }
   CITY.startSpots = B.spots;
+  CITY.start = [sx, sz];
 }
 function tiny(def, x, z, rng) {
   // (nothing inside the fountain's basin)

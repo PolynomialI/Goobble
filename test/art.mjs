@@ -1,7 +1,7 @@
 // Listing art (portal thumbnails, covers), rendered by the game itself: not painted, not AI-made.
 // A staged moment: the bot grows the goo to `size` m in a seeded round; the goo is then set down near a target (a
-// landmark, or any prop by name, moving or not; `near`: first go to that landmark, `nearD` m off, or to a point
-// [x, z], to find the target there), `from` radians round it, `gap` goo radii from its edge, and rolls at it. Frames at the times in `caps`
+// landmark, or any prop by name, moving or not; `near`: first go to that landmark, `nearD` m off, to a point
+// [x, z], or to the start park ('park'), to find the target there), `from` radians round it, `gap` goo radii from its edge, and rolls at it. Frames at the times in `caps`
 // (seconds after the set-down), from a camera `yaw` radians round the goo from the target's direction, `pitch` up,
 // `dist` goo radii away, `fov`, aimed `lift` radii above the goo's middle and `side` radii to one side. The face is
 // turned to the camera; stuck things on the camera's side of the goo (within `hide`, a cosine) are left out of the
@@ -24,7 +24,8 @@ const info = await page.evaluate(O => {
   while (G.state === 'play' && GOO.r * 2 < O.size && G.round.t < 1990) { readInput(); updateGame(1 / 30); }
   if (O.sec) for (let t = 0; t < O.sec; t += 1 / 30) { readInput(); updateGame(1 / 30); }
   // (first set down near another landmark, to find the target there: downtown, say)
-  if (Array.isArray(O.near)) { GOO.x = O.near[0]; GOO.z = O.near[1]; }
+  if (O.near === 'park') { GOO.x = CITY.parkC[0]; GOO.z = CITY.parkC[1] + 10; }   // (the start park, wherever it is this round)
+  else if (Array.isArray(O.near)) { GOO.x = O.near[0]; GOO.z = O.near[1]; }
   else if (O.near) { let L = null; for (const g of WORLD.grids) for (const cell of g.cells) for (const it of cell) if (it.def === PROPS[O.near]) L = it; if (L) { GOO.x = L.x + O.nearD; GOO.z = L.z + O.nearD; } }
   let tgt = null, best = 1e18;
   for (const g of WORLD.grids) for (const cell of g.cells) for (const it of cell) if (it.def === PROPS[O.at] && it.st === ST.idle) { const d = Math.hypot(it.x - GOO.x, it.z - GOO.z); if (d < best) { best = d; tgt = it; } }

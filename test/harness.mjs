@@ -5,7 +5,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 import path from 'node:path';
 import fs from 'node:fs';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-export const GAME = 'file://' + path.join(root, 'dist', 'goobble.html');
+// (GAME_FILE=<path> plays another build, for a before and after)
+export const GAME = 'file://' + (process.env.GAME_FILE ? path.resolve(process.env.GAME_FILE) : path.join(root, 'dist', 'goobble.html'));
 export const SHOTS = path.join(root, 'test', 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 export async function open({ w = 1100, h = 720, manual = true, touch = false, query = '?scale=1', dpr = 1 } = {}) {
