@@ -9,7 +9,7 @@
 - Project Gel's quality bar; no unnecessary GUI text; original work only.
 - The gear system is **colour customization + blob upgrades only** (not cosmetics). See round 2.
 
-## Round 7 (2026-12-20, steps 1 and 2 of 3 done): the squeeze, a random start, slower growth, maps, the jungle
+## Round 7 (2026-12-21, done): the squeeze, a random start, slower growth, maps, the jungle, the farm
 
 The owner's bug report and asks after playing round 6's file:
 - "if you are too big, but aren't quite the size to eat apartments and buildings yet, you physically can't go
@@ -165,27 +165,60 @@ Shots checked: home with the tiles (locked, new, the jungle picked) at both size
 whether 3 stars is the right price for the jungle (it felt right on paper: one good city round).
 
 
-### Step 3, the farm (PAUSED at the owner's word, mid-step; nothing of it is on a map yet)
-Done and committed (not in any map yet, so the game plays as before):
-- src/03f-farm-props.js: 91 farm props (small things, hens/ducks/geese, cows/sheep/pigs/goats/horses, farmers,
-  tractors/combine/pickup, bales/fences/walls/gates, farm things, corn/sunflower rows, orchards and trees, barns,
-  stable, silo, grain bin, polytunnel, wind pump and turbine, 7 landmarks: lm_haycow, lm_barn, lm_wtower, lm_church,
-  lm_windmill, lm_silo, lm_bighill) plus far meshes. Checked in a scratch gallery (shots looked right).
-- Engine: shader kind 9 (turning sails/blades), kind 2 back legs as parts 5/6, `straw` hat in buildPerson, `soft`
-  crops skipped by collide, scurry movers can take a `loop` (veh, no corner crossings), sounds moo/baa/oink/cluck/
-  quack/neigh/putt.
-Since then (WIP, committed, not hooked up): src/04g-farm.js generator written but NOT yet run or checked (lanes on grid
-lines, landmarks, north hills and turbines, village, 13 farmsteads with a random outer-ring start, fields: wheat/
-stubble/corn/sun/plow/veg/pastures/orchard/wood/pond/meadow, fences and hedges with gaps, lane loops for pickups and
-tractors, genFarmTiny); hedge prop; newMover takes o.dir; genJungle sets JUNGLE.N = 512 (the farm uses 1024).
-NEXT: add the farm to MAPS/MAP_ORDER in 04f-maps.js (farm: {stars: 7, gen: genFarm, tiny: genFarmTiny}); shader
-branch u_map == 2 in 06-shaders.js (fm.r lanes/tracks, g ponds, b soil/yard, a wheat/stubble; row stripes across
-rows from u_types: 2 = rows along x, period ROW_W 2.2, row centres at (n+0.5)*2.2); 06-render.js: bind JUNGLE.tex
-for any non-city map and u_map 2 for the farm; MAP_ART/MAP_NAME farm; missions; then run it, fix, measure.
-Old plan for the rest: src/04g-farm.js generator (field patchwork on the 84 m grid, village, farmsteads, orchards, woods,
-ponds, hills and turbines, hedges with gate gaps, crop rows, animals, random farmyard start, genFarmTiny, gap rule),
-shader farm ground branch (u_map 2), MAPS farm {stars:7} + art + name, farm missions and landmark marks, tests
-(maps.mjs farm opens at 7, pacing MAP=farm, squeeze, cull, shots), STATUS/TOOLS, then build and send the file.
+### Step 3 (done): the farm
+Opens at 7 stars (`04f-maps.js`: `farm`, `MAP_ORDER` city, jungle, farm). Made by `src/04g-farm.js` with the
+jungle's tools (its ground map, taken ground, the goo's gaps); props in `src/03f-farm-props.js` (91, from round 7's
+first farm commit).
+- **The land:** straight country lanes on some of the grid's lines; fields a patchwork on the grid's squares (one or
+  two to a square): ripe wheat (a wind wave runs over it), stubble with round bales, corn and sunflower rows, ploughed
+  land with a tractor working it, vegetables with polytunnels, cows, horses and sheep behind fences, orchards, woods
+  with deer, ponds with ducks and willows, meadows, and fields with a round grassy hill in them. Tree lines on the
+  boundaries between fields (each with a gateway or two left open). The north: rolling hills, sheep behind stone
+  walls, 30 wind turbines.
+- **The village:** the church on its green, cottages along the lanes, closes of cottages and allotments (sheds,
+  greenhouses, beehives, a scarecrow) on the squares round it.
+- **13 farmsteads:** house, barn, silo, 2-4 sheds (machinery, poultry, hay, cattle), hens, pigs, a dog, the tractor.
+  The start is one of them, somewhere new each round in the outer ring: a soft-edged earth yard with worn grass in it.
+- **Seven landmarks**, mirrored east-west half the time: the hay-bale cow, the great barn, the water tower, the
+  church, the windmill, the grain elevator, the chalk hill on the north coast.
+- **The ground** (`06-shaders.js`, `u_map == 2`): meadow grass, the yards' earth, ploughed soil in ridges, stubble,
+  wheat, lanes (tarmac) and tracks (dirt), ponds; crop stripes that match the crop rows. About 47,000 things, about
+  2,200-2,800 animals and people.
+- **Missions:** hens and ducks, cows, sheep, farmers, bales, tractors, barns and silos, the seven landmarks; the
+  first two a fresh farm save gets: hens and ducks, cows. Icons for each. The home screen's farm tile (`MAP_ART.farm`).
+
+**Pacing** (`MAP=farm pacing.mjs 8 3`, 24 rounds):
+
+  | build | 3 stars | stuck < 10 m | median biggest | star times (median s) |
+  | --- | --- | --- | --- | --- |
+  | city (step 1) | 14 | 0 | 231 m | 68 / 121 / 163 |
+  | jungle (step 2) | 19 | 1 | 230 m | 74 / 111 / 153 |
+  | farm, first | 0 | 0 | 62 m | - |
+  | farm, + hills, turbines, bigger oaks, sheds | 4 | 3 | 81 m | 80 / 150 / - |
+  | farm, + tree lines, fuller wild ground | 8 | 0 | 191 m | 80 / 127 / 169 |
+  | **farm, + gateways in the tree lines (in)** | 12 | 1 | 230 m | 75 / 117 / 163 |
+
+- The first farm had almost nothing between 10 and 60 m to eat (the jungle 3.5M m3 of growth in that range, the
+  farm 0.8M). Now 3.6M: hills in fields and on wild ground, bigger oaks, the turbines, the sheds, and the tree lines
+  (about 4,000 trees and bushes, 5-9 m).
+- The tree lines first made every field boundary a squeeze for a goo of 9-14 m (trunks 6-11 m apart, the trees not
+  yet eatable). The bot can't squeeze on purpose and got stuck at 12-30 m in 7 rounds of 24. A gateway of about 17 m
+  in each line fixed it. The one round stuck under 10 m: the start yard (a pitchfork wedged between the coop, a
+  trailer and the well), the bot's weakness more than the yard's; the jungle has one too.
+
+**Room to squeeze** (`squeeze.mjs` part 4, metres in 6 s, squeeze on (off)): 8 m wide 81 (79), 14 m 150 (150), 22 m
+204 (197), 36 m 293 (293). Open country: the trees block only with their trunks.
+
+**Cost:** making the farm takes about 100 ms. Gathering what to draw (`MAP=farm cull.mjs`, warm): at most 0.07 ms at
+6 m, 0.55 ms at 30 m, 1.24 ms at 100 m (the city 3.4-5.3 at 100 m); instances up to 19,000.
+
+**Tests:** `maps.mjs` all ok at 1100x720 and 640x360 (the farm locked at 6 stars, open and new at 7, made with its
+landmarks, its own missions, counting hens, its best apart, a reload); smoke at both sizes (city) without errors; a
+farm round played by the bot with rendering: no errors, the farm's sounds play (moo, cluck, oink), the size mission
+done, the HUD chips counting. Shots checked: the home screen with three tiles at both sizes; the start yard; the
+fields at 12 and 30 m (the tree lines); the village; the north at 60 and 150 m.
+
+**Not verified:** a person playing the farm; a real GPU or a phone; whether 7 stars is the right price.
 
 ## Round 6 (2026-12-19, done): Poki and CrazyGames copies
 

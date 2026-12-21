@@ -7,6 +7,8 @@
 //    the street for 6 s: how far it got on average, and how often it reached the next junction (84 m on).
 // 3. The jungle: the goo, at widths of 8 to 36 m (the trees and kapoks still too big to eat), set down at ten spots in
 //    the deep jungle and ruins and pushed north through the forest for 6 s: how far it got on average.
+// 4. The farm: the same widths, set down at the south edge of ten woods, orchards and hill fields and pushed north for
+//    6 s (through the trees, round the hill, over the tree line on the next boundary): how far on average.
 // usage: node test/squeeze.mjs [seed]
 import { open, step, shot } from './harness.mjs';
 const seed = +process.argv[2] || 103;
@@ -107,6 +109,30 @@ for (const W of [8, 14, 22, 36]) {
     res[on] = sum / jsites.length;
   }
   console.log(`  ${W} m wide, ${jsites.length} spots: squeeze on ${res.true.toFixed(0)} m on average; off ${res.false.toFixed(0)} m`);
+}
+
+// ---------- 4. the farm ----------
+console.log('4. farm (pushed north from the south edge of a wood, an orchard or a hill field, over the tree line, 6 s)');
+const fsites = await page.evaluate(() => {
+  __setup('farm');
+  const out = FARM.fields.filter(f => ['wood', 'orchard', 'hill'].includes(f.kind) && f.z1 - f.z0 > 50).map(f => [(f.x0 + f.x1) / 2, f.z1 - 4]);
+  return out.filter((_, k) => k % Math.max(1, Math.floor(out.length / 10)) === 0).slice(0, 10);
+});
+for (const W of [8, 14, 22, 36]) {
+  const res = {};
+  for (const on of [true, false]) {
+    let sum = 0;
+    for (const [x, z] of fsites) {
+      await page.evaluate(() => __setup('farm'));
+      sum += await page.evaluate(([x, z, r, on]) => {
+        __squeeze(on); __setGoo(x, z, r);
+        for (let t = 0; t < 6; t += 1 / 60) { G.input = { x: 0, z: -1 }; updateGame(1 / 60); }
+        return z - GOO.z;
+      }, [x, z, W / 2, on]);
+    }
+    res[on] = sum / fsites.length;
+  }
+  console.log(`  ${W} m wide, ${fsites.length} spots: squeeze on ${res.true.toFixed(0)} m on average; off ${res.false.toFixed(0)} m`);
 }
 console.log(errors.filter(e => !/GPU stall/.test(e)).slice(0, 5).join('\n') || 'no errors');
 await browser.close();

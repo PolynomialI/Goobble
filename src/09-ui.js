@@ -48,8 +48,21 @@ const MAP_ART = {
     + '<path d="M0 66q30-22 62-4t74-6v32H0z" fill="#3fae4a"/><path d="M0 74q40-12 76 0t60-2v16H0z" fill="#2f9a44"/>'
     + '<path d="M110 80c1-12 2-22 6-32" stroke="#9a7a52" stroke-width="3.4" fill="none" stroke-linecap="round"/><g fill="#36b04a"><path d="M116 48c-6-7-15-8-22-4 8-1 14 1 22 4z"/><path d="M116 48c6-7 15-8 21-3-7-1-13 0-21 3z"/><path d="M116 48c-3-9-1-15 5-18-3 5-4 10-5 18z"/><path d="M116 48c-8 0-13 5-15 12 4-5 9-9 15-12z"/></g>'
     + '<ellipse cx="34" cy="76" rx="13" ry="11" fill="#6cf25a"/><ellipse cx="30" cy="71" rx="5" ry="3" fill="#fff" opacity=".5"/><circle cx="31" cy="75" r="1.8" fill="#0b2050"/><circle cx="38" cy="75" r="1.8" fill="#0b2050"/></svg>',
+  farm: '<svg class="art" viewBox="0 0 136 88" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="maF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd8ff"/><stop offset="1" stop-color="#fff3d0"/></linearGradient></defs><rect width="136" height="88" fill="url(#maF)"/>'
+    + '<circle cx="114" cy="15" r="13" fill="#fff7c0" opacity=".45"/><circle cx="114" cy="15" r="8" fill="#fff4a8"/>'
+    + '<path d="M0 50q34-16 70-6t66-4v48H0z" fill="#9fd872"/>'
+    + '<path d="M95.2 46.5l2.2-16h4.2l2.2 16z" fill="#f4ead8"/><path d="M96.6 30.8a2.9 2.9 0 0 1 5.8 0z" fill="#7a4a3a"/><path d="M99.5 28.5l-10-9.5M99.5 28.5l10-9.5M99.5 28.5l-9.5 10M99.5 28.5l9.5 10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="99.5" cy="28.5" r="1.6" fill="#7a4a3a"/>'
+    + '<path d="M0 62q40-14 80-6t56-2v34H0z" fill="#f2c84a"/><path d="M0 66.5q40-12 80-4.5t56-2M0 71q40-10 80-3t56-2" stroke="#dca42e" stroke-width="1.3" fill="none" opacity=".7"/>'
+    + '<path d="M76 64.5V45.5a3.2 3.2 0 0 1 6.4 0v19z" fill="#e6ecf2"/><path d="M76 50.5h6.4M76 56.5h6.4" stroke="#b8c4d0" stroke-width="1"/>'
+    + '<path d="M52 64.5V52.4l3-6 9-4.2 9 4.2 3 6v12.1z" fill="#d4473a"/><path d="M50.4 53l4.1-7.6 9.5-4.6 9.5 4.6 4.1 7.6h-2.7l-3.3-6-7.6-3.7-7.6 3.7-3.3 6z" fill="#7a3a32"/>'
+    + '<rect x="59.5" y="55.5" width="9" height="9" fill="#a8322a"/><path d="M59.5 55.5l9 9M68.5 55.5l-9 9" stroke="#fff" stroke-width="1.1"/><rect x="59.5" y="55.5" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.1"/><rect x="62.5" y="47.5" width="3" height="3" fill="#fff"/>'
+    + '<path d="M0 74q44-10 84 0t52-2v16H0z" fill="#5fc050"/>'
+    + '<rect x="9.4" y="56" width="3.2" height="14" rx="1.2" fill="#8a5a3a"/><circle cx="6.5" cy="55" r="6" fill="#3f9a3a"/><circle cx="16" cy="54.5" r="5.6" fill="#3f9a3a"/><circle cx="11" cy="49" r="6.4" fill="#4aae44"/>'
+    + '<g><path d="M94 70.4h5.2c1.6 1.4 2.6 3.3 2.6 5.6s-1 4.2-2.6 5.6H94z" fill="#d8a838"/><circle cx="94" cy="76" r="5.6" fill="#f2c850"/><path d="M94 76m-3.4 0a3.4 3.4 0 1 0 3.4-3.4" stroke="#c8962a" stroke-width="1" fill="none" stroke-linecap="round"/></g>'
+    + '<g><path d="M110 73.4h5.2c1.6 1.4 2.6 3.3 2.6 5.6s-1 4.2-2.6 5.6H110z" fill="#d8a838"/><circle cx="110" cy="79" r="5.6" fill="#f2c850"/><path d="M110 79m-3.4 0a3.4 3.4 0 1 0 3.4-3.4" stroke="#c8962a" stroke-width="1" fill="none" stroke-linecap="round"/></g>'
+    + '<ellipse cx="34" cy="76" rx="13" ry="11" fill="#6cf25a"/><ellipse cx="30" cy="71" rx="5" ry="3" fill="#fff" opacity=".5"/><circle cx="31" cy="75" r="1.8" fill="#0b2050"/><circle cx="38" cy="75" r="1.8" fill="#0b2050"/></svg>',
 };
-const MAP_NAME = { city: 'CITY', jungle: 'JUNGLE' };
+const MAP_NAME = { city: 'CITY', jungle: 'JUNGLE', farm: 'FARM' };
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><path d="M7 10.5V7.5a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="2.8"/><rect x="4.5" y="10" width="15" height="11.5" rx="3" fill="#fff"/><circle cx="12" cy="15.6" r="1.9" fill="#6a7a94"/></svg>';
 function uiMaps() {
   const el = $('mapPick'), cur = curMap();

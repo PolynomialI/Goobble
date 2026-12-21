@@ -1,6 +1,7 @@
 // Fixed views: the goo at set places (start, downtown, a suburb) and sizes, camera snapped, every cell batch built
 // first (as the home screen does). Prints collectScene time (first call, then averaged) and what was drawn.
-// usage: [MAP=jungle] node test/cull.mjs   (in the jungle: the start, the highlands, the deep jungle)
+// usage: [MAP=jungle|farm] node test/cull.mjs   (in the jungle: the start, the highlands, the deep jungle; on the farm:
+// the start, the village, the north between the windmill and the elevator, fields in the south-west)
 import { open } from './harness.mjs';
 const { browser, page, errors } = await open({ w: 1100, h: 720 });
 const out = await page.evaluate(map => {
@@ -8,6 +9,7 @@ const out = await page.evaluate(map => {
   goHome(); for (const g of WORLD.grids) for (let k = 0; k < g.cells.length; k++) if (g.meta[k].dirty && g.cells[k].length) cellBatch(g, k); startRound(); for (const g of WORLD.grids) for (let k = 0; k < g.cells.length; k++) if (g.meta[k].dirty && g.cells[k].length) cellBatch(g, k);
   const sp = [GOO.x, GOO.z];
   const places = map === 'jungle' ? { start: sp, highland: [JUNGLE.pk[0], JUNGLE.pk[1] + 120], deep: [JUNGLE.pk[0] - 450, JUNGLE.pk[1] + 420] }
+    : map === 'farm' ? { start: sp, village: [FARM.village.x, FARM.village.z], north: [0, -560], fields: [-560, 520] }
     : { start: sp, downtown: [6, -498], suburb: [606, 826] };   // (the suburb: a fixed spot, the start moves each round)
   const rows = [];
   for (const [name, p] of Object.entries(places)) for (const r of [0.3, 1.5, 6, 30, 100, 150]) {

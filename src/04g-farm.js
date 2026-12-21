@@ -104,11 +104,11 @@ function genFarm(seed = 1) {
   for (let t = 0; t < 700; t++) {
     const x = R.r(-900, 900), z = R.r(-1000, -300);
     if (!north(x, z) || islandD(x, z) > 0.88) continue;
-    const e = jPick([['hill2', 2, 0.8, 1.3], ['hill', 4, 0.8, 1.6]], R), sc = R.r(e[2], e[3]);
+    const e = jPick([['hill2', 2, 0.6, 1.3], ['hill', 4, 0.8, 1.6], ['hill', 3, 0.35, 0.8]], R), sc = R.r(e[2], e[3]);
     if (jPut(e[0], x, z, R, { sc, yaw: R.r(0, TAU), pad: 3, gap: true })) hills.push({ x, z, r: jRad(e[0], sc) * 1.3 });
   }
-  for (let t = 0, n = 0; t < 400 && n < 14; t++) {
-    const x = R.r(-880, 880), z = R.r(-950, -250);
+  for (let t = 0, n = 0; t < 900 && n < 30; t++) {
+    const x = R.r(-880, 880), z = R.r(-950, -200);
     if (!north(x, z - 60) || islandD(x, z) > 0.86) continue;
     if (jPut('turbine', x, z, R, { yaw: R.r(-0.3, 0.3) + Math.PI, pad: 4, gap: true, sc: R.r(0.85, 1.1) })) n++;
   }
@@ -134,8 +134,8 @@ function genFarm(seed = 1) {
   const outer = FARM.farms.filter(f => Math.hypot(f.b.cx, f.b.cz) > 480 && f.b.cz > -320);
   const startF = R.pick(outer.length ? outer : FARM.farms);
   // the rest: fields (one or two to a square)
-  const CROPS = [['wheat', 3], ['corn', 1.3], ['sun', 0.7], ['stubble', 2.2], ['plow', 1.4], ['cows', 2.6], ['horses', 0.8], ['sheep', 1], ['orchard', 1.2], ['veg', 0.6], ['wood', 1.3], ['pond', 0.6], ['meadow', 0.8]];
-  const HILLY = [['sheep', 3], ['meadow', 2], ['wood', 1.5], ['cows', 1], ['pond', 0.3]];
+  const CROPS = [['wheat', 3], ['corn', 1.3], ['sun', 0.7], ['stubble', 2.2], ['plow', 1.4], ['cows', 2.6], ['horses', 0.8], ['sheep', 1], ['orchard', 1.2], ['veg', 0.6], ['wood', 1.6], ['pond', 0.6], ['meadow', 0.8], ['hill', 2.2]];
+  const HILLY = [['sheep', 3], ['meadow', 1.5], ['wood', 1.8], ['cows', 1], ['pond', 0.3], ['hill', 3]];
   for (const b of CITY.blocks) {
     if (b.type < 0 || b.kind) continue;
     b.kind = 'fields';
@@ -154,8 +154,10 @@ function genFarm(seed = 1) {
 
   // ---------- the ground and the things ----------
   fVillage(V, R, { hasV, hasH });
+  fVillageSquares(V, R);
   for (const f of FARM.farms) fFarmstead(f, R, f === startF, { hasV, hasH });
   for (const f of FARM.fields) fField(f, R);
+  fTreeLines(R, { hasV, hasH });
   fWildSquares(R);
   fLandmarkScenes(LM, R);
   fRoadLife(R);
@@ -183,8 +185,30 @@ function fFence(f, def, rng, all) {
     if (!all && L > 50 && rng.chance(0.6)) gaps.push(rng.r(6, L - 6));
     fEdge(def, ax, az, bx, bz, rng, gaps, all && k === gateSide ? rng.r(6, L - 6) : -1);
     // (an oak in the hedge now and then)
-    if (def === 'hedge') for (let t = 10; t < L - 10; t += rng.r(25, 45)) if (rng.chance(0.4)) jPut('oak', ax + (bx - ax) * t / L, az + (bz - az) * t / L, rng, { sc: rng.r(0.7, 1.1), gap: true, clear: true, force: false });
+    if (def === 'hedge') for (let t = 10; t < L - 10; t += rng.r(22, 40)) if (rng.chance(0.5)) jPut('oak', ax + (bx - ax) * t / L, az + (bz - az) * t / L, rng, { sc: rng.r(0.9, 1.9), gap: true, clear: true, force: false });
   });
+}
+
+// ---------- tree lines on the field boundaries that aren't lanes: the patchwork's dark lines, and the goo's food
+// between 5 and 15 m wide (trees and bushes on the 5 m strip between two squares, with the goo's gaps kept) ----------
+const F_TLINE = [['tree', 3, 1.4, 2.4], ['tree2', 2, 1.5, 2.6], ['oak', 1.4, 0.5, 0.85], ['poplar', 0.5, 0.7, 1], ['bush', 2.5, 1.5, 2.5], [null, 1]];
+function fTreeLines(rng, { hasV, hasH }) {
+  const { P, NX, NZ, X0, Z0 } = CITY, kindAt = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ ? CITY.blocks[i + j * NX].kind : null;
+  // (between two squares of fields, or fields and wild ground)
+  const ok = (a, b) => (a === 'fields' || a === 'wild') && (b === 'fields' || b === 'wild') && (a === 'fields' || b === 'fields');
+  const line = (ax, az, bx, bz) => {
+    if (!rng.chance(0.8)) return;
+    const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+    // (a gateway or two left open, wide enough for a goo that can't eat the trees yet to roll through unsqueezed)
+    const open = [rng.r(12, L - 12)]; if (rng.chance(0.4)) open.push(rng.r(12, L - 12));
+    for (let t = rng.r(4, 9); t < L - 4; t += rng.r(6, 11)) {
+      if (open.some(o => Math.abs(t - o) < 9)) continue;
+      const e = jPick(F_TLINE, rng), w = rng.r(-1.2, 1.2);
+      if (e[0]) jPut(e[0], ax + ux * t - uz * w, az + uz * t + ux * w, rng, { sc: rng.r(e[2], e[3]), yaw: rng.r(0, TAU), gap: true, clear: true });
+    }
+  };
+  for (let j = 0; j < NZ; j++) for (let i = 1; i < NX; i++) if (!hasV(i, j) && ok(kindAt(i - 1, j), kindAt(i, j))) line(X0 + i * P, Z0 + j * P, X0 + i * P, Z0 + (j + 1) * P);
+  for (let j = 1; j < NZ; j++) for (let i = 0; i < NX; i++) if (!hasH(i, j) && ok(kindAt(i, j - 1), kindAt(i, j))) line(X0 + i * P, Z0 + j * P, X0 + (i + 1) * P, Z0 + j * P);
 }
 
 // ---------- a field ----------
@@ -251,7 +275,7 @@ function fField(f, rng) {
         for (let k = 0; k < n; k++) { const e = jPick(T, rng); scatter(e[0], hx + rng.r(-6, 6), hz + rng.r(-6, 6), rng, { home, yaw: rng.r(0, TAU) }); }
       }
       if (!hilly) put('trough', ...inF(6), { yaw: rng.r(0, TAU) });
-      for (let k = rng.i(0, 3); k > 0; k--) put('oak', ...inF(10), { sc: rng.r(0.7, 1.2), gap: true });
+      for (let k = rng.i(0, 3); k > 0; k--) put('oak', ...inF(10), { sc: rng.r(1, 2), gap: true });
       if (rng.chance(0.25)) fPond(cx + rng.r(-10, 10), cz + rng.r(-10, 10), Math.min(16, half * 0.4), rng);
       for (let k = rng.i(1, 3); k > 0; k--) jSpot('pasture', ...inF(4));
       break;
@@ -272,6 +296,18 @@ function fField(f, rng) {
       fWild(x0, z0, x1, z1, F_UNDER, 4, 0.5, rng);
       for (let k = rng.i(0, 4); k > 0; k--) scatter('deer', ...inF(8), rng, { home: half, yaw: rng.r(0, TAU) });
       for (let k = rng.i(2, 5); k > 0; k--) jSpot('wood', ...inF(3));
+      break;
+    }
+    case 'hill': {
+      // a round grassy hill in the middle of the field, big oaks and bushes round its foot, sheep or cattle grazing
+      const two = rng.chance(0.3), sc = Math.min(two ? 0.62 : 0.85, (half - 5) / (two ? 40 : 26)) * rng.r(0.7, 1);
+      const hx = cx + rng.r(-4, 4), hz = cz + rng.r(-4, 4), hr = jRad(two ? 'hill2' : 'hill', sc);
+      if (sc > 0.28) put(two ? 'hill2' : 'hill', hx, hz, { sc, yaw: rng.r(0, TAU), gap: true });
+      if (rng.chance(0.5)) fFence(f, 'hedge', rng, false);
+      for (let k = rng.i(2, 6); k > 0; k--) { const a = rng.r(0, TAU), d = hr + rng.r(3, 9); put(rng.chance(0.6) ? 'oak' : 'bush', hx + Math.cos(a) * d, hz + Math.sin(a) * d, { sc: rng.r(1, 1.9), gap: true }); }
+      const T = rng.chance(0.6) ? [['sheep', 7], ['lamb', 2.5], ['sheep2', 1]] : [['cow', 5], ['cow2', 3], ['calf', 2]];
+      for (let k = rng.i(4, 10), a0 = rng.r(0, TAU); k > 0; k--) { const a = a0 + rng.r(-0.8, 0.8), d = hr + rng.r(4, 10), e = jPick(T, rng); if (jFree(hx + Math.cos(a) * d, hz + Math.sin(a) * d, 1)) scatter(e[0], hx + Math.cos(a) * d, hz + Math.sin(a) * d, rng, { home: 6, yaw: rng.r(0, TAU) }); }
+      for (let k = rng.i(1, 3); k > 0; k--) jSpot('pasture', ...inF(4));
       break;
     }
     case 'pond': {
@@ -315,10 +351,10 @@ function fPond(x, z, r, rng) {
   for (let k = 0; k < 4; k++) { const a = rng.r(0, TAU); jSpot('pond', x + Math.cos(a) * (r + 3), z + Math.sin(a) * (r + 3)); }
 }
 // [name, weight, smallest scale, biggest]; null for bare ground
-const F_WOOD = [['oak', 3, 0.7, 1.2], ['tree', 4, 1.3, 2.0], ['tree2', 3, 1.3, 2.0], ['pine', 2, 1.3, 2.2], ['poplar', 1, 0.9, 1.2], [null, 2]];
+const F_WOOD = [['oak', 4, 1.2, 2.6], ['tree', 4, 1.6, 2.6], ['tree2', 3, 1.6, 2.6], ['pine', 2, 1.6, 2.8], ['poplar', 1, 1, 1.5], [null, 2]];
 const F_UNDER = [['bush', 5, 0.9, 1.6], ['log', 1.5, 0.8, 1.2], ['rock', 1, 0.8, 1.4], [null, 5]];
-const F_MEADOW = [['oak', 1, 0.7, 1.3], ['tree', 1, 1.2, 1.8], ['bush', 3, 0.9, 1.5], ['rock', 1, 0.7, 1.3], [null, 16]];
-const F_WILD = [['oak', 1.5, 0.7, 1.3], ['tree', 2, 1.1, 1.8], ['pine', 1.5, 1.2, 2.0], ['bush', 4, 0.9, 1.6], ['rock', 2, 0.8, 1.6], ['boulder', 0.6, 0.8, 1.4], [null, 12]];
+const F_MEADOW = [['oak', 1.2, 1, 2.2], ['tree', 1, 1.4, 2.2], ['bush', 3, 0.9, 1.5], ['rock', 1, 0.7, 1.3], [null, 16]];
+const F_WILD = [['oak', 2, 1, 2.3], ['tree', 3, 1.4, 2.4], ['tree2', 1.5, 1.5, 2.6], ['pine', 2, 1.4, 2.4], ['bush', 4, 0.9, 1.6], ['rock', 2, 0.8, 1.6], ['boulder', 0.6, 0.8, 1.4], [null, 6]];
 const F_SPOT = { oak: 'wood', tree: 'wood', tree2: 'wood', pine: 'wood', log: 'wood', bush: 'meadow' };
 function fWild(x0, z0, x1, z1, T, step, pad, rng) {
   for (let z = z0; z < z1; z += step) for (let x = x0; x < x1; x += step) {
@@ -331,7 +367,9 @@ function fWild(x0, z0, x1, z1, T, step, pad, rng) {
 function fWildSquares(rng) {
   for (const b of CITY.blocks) {
     if (b.kind !== 'wild') continue;
-    fWild(b.x0, b.z0, b.x1, b.z1, F_WILD, 11, 1, rng);
+    // a hill or two first (the coast's downs, the rough ground round the landmarks)
+    for (let k = rng.i(0, 3); k > 0; k--) { const two = rng.chance(0.3); jPut(two ? 'hill2' : 'hill', rng.r(b.x0 + 18, b.x1 - 18), rng.r(b.z0 + 18, b.z1 - 18), rng, { sc: two ? rng.r(0.3, 0.55) : rng.r(0.35, 0.8), yaw: rng.r(0, TAU), pad: 4, gap: true, coast: 0.9 }); }
+    fWild(b.x0, b.z0, b.x1, b.z1, F_WILD, 9, 1, rng);
     if (b.cz < -350 && rng.chance(0.5)) for (let k = rng.i(4, 10), hx = rng.r(b.x0 + 10, b.x1 - 10), hz = rng.r(b.z0 + 10, b.z1 - 10); k > 0; k--) if (islandD(hx, hz) < 0.9) scatter(rng.chance(0.8) ? 'sheep' : 'lamb', hx + rng.r(-6, 6), hz + rng.r(-6, 6), rng, { home: 18 });
     for (let k = rng.i(1, 3); k > 0; k--) jSpot('meadow', rng.r(b.x0, b.x1), rng.r(b.z0, b.z1));
   }
@@ -345,7 +383,7 @@ function fFarmstead(F, rng, start, { hasV, hasH }) {
   const W = (lx, lz) => toWorld(c.x, c.z, yaw, lx, lz);
   const put = (def, lx, lz, ly = 0, o = {}) => jPut(def, ...W(lx, lz), rng, Object.assign({ clear: true, trail: true, yaw: yaw + ly }, o));
   // the yard, and the track out to the lane
-  fRect(...fLocRect(c, -30, -26, 30, 24), 2, 0.5);
+  jLine([W(-12, -6), W(12, -6)], 2, 17, 8, 0.5);
   jLine([W(0, 20), W(0, 46)], 0, 1.4, 1, 0.5);
   // (the goo's spot, kept clear)
   const st = start ? rng.pick([[0, 4], [-4, -2], [6, 8], [8, -4], [-8, 6]]) : null;
@@ -361,6 +399,9 @@ function fFarmstead(F, rng, start, { hasV, hasH }) {
   put('logpile', -21, 4, Math.PI / 2);
   // the barn, its doors to the yard; the silo, grain bins, the stable
   put(rng.chance(0.6) ? 'barn' : 'barn2', 16, -6, -Math.PI / 2, { gap: true });
+  // the big sheds round the back of the yard: machinery, a poultry house, a hay barn, cattle
+  F.sheds = 0;
+  for (const [lx, lz, ly] of shuffle(F_SHED_AT.slice(), rng.f).slice(0, rng.i(2, 4))) if (fShed(...W(lx, lz), yaw + ly, rng)) F.sheds++;
   if (rng.chance(0.6)) put('silo', 25, -19, 0, { gap: true });
   for (let k = rng.i(0, 4), x = -2; k > 0; k--, x += 8) put('grainbin', x, -21, 0, { gap: true });
   if (rng.chance(0.35)) put('stable', -16, -16, 0, { gap: true });
@@ -391,11 +432,28 @@ function fFarmstead(F, rng, start, { hasV, hasH }) {
   for (const [lx, lz] of [[0, 8], [8, 2], [-8, 2], [10, -12], [-10, -8], [2, -12], [-18, 18], [16, 12]]) jSpot('yard', ...W(lx, lz));
   if (start) fStart(c, st, rng);
 }
+// (the sheds' places in a farmstead's frame, and their turn)
+const F_SHED_AT = [[-15, -32, 0], [14, -33, 0], [33, 4, Math.PI / 2], [-33, -8, Math.PI / 2], [-31, 24, Math.PI / 2], [30, 28, 0]];
+// a big farm shed: a machinery shed (green or grey steel), a long low poultry house, a tall hay barn, a cattle shed
+function fShed(x, z, yaw, rng) {
+  const k = rng.pick(['mach', 'mach', 'poultry', 'hay', 'cattle']);
+  const [w, h, d] = k === 'poultry' ? [rng.r(28, 34), 3.2, rng.r(9, 10)] : k === 'hay' ? [rng.r(18, 24), rng.r(7.5, 9), rng.r(11, 13)] : k === 'cattle' ? [rng.r(22, 28), 5, rng.r(12, 14)] : [rng.r(16, 22), rng.r(6, 7.5), rng.r(11, 13)];
+  const wall = k === 'poultry' ? rng.pick(['#e8e0cc', '#d8d4c4']) : k === 'cattle' ? rng.pick(['#a8a49a', '#8a8a82']) : rng.pick(['#5f7a5a', '#6a7e86', '#8a949a', '#4f6a7a', '#7a6a5a']);
+  const roof = rng.pick(['#5a6062', '#6a7072', '#4a5a5a', '#7a8282']), rh = k === 'hay' ? 2.6 : k === 'poultry' ? 1.4 : 2;
+  const parts = [part('p_box', 0, 0, 0, w, h, d, wall), part('p_gable', 0, h, 0, w + 0.6, rh, d + 0.8, roof)];
+  if (k === 'mach') parts.push(part('p_box', -w * 0.18, 0, d / 2 + 0.03, w * 0.42, h * 0.78, 0.1, '#3a3e40'));
+  else if (k === 'cattle') parts.push(part('p_box', 0, 1.2, d / 2 + 0.03, w * 0.86, 2.2, 0.1, '#3a3e40'));
+  else if (k === 'hay') { parts.push(part('p_box', 0, 0, d / 2 + 0.03, w * 0.9, h * 0.62, 0.1, '#e0c060')); for (let i = 0; i < 4; i++) parts.push(part('p_box', -w / 2 + 0.4 + i * (w - 0.8) / 3, 0, d / 2 + 0.25, 0.4, h, 0.4, '#5a6062')); }
+  else for (let i = 0; i < 6; i++) parts.push(part('p_box', -w / 2 + w * (i + 0.5) / 6, h * 0.55, d / 2 + 0.03, 1.4, 0.6, 0.08, '#3a3e40'));
+  // (no gap kept to the barn and the other sheds: they stand round the back and sides of the yard, which is open to
+  // its lane at the front and to the fields all round)
+  return fBuilding(x, z, yaw, parts, w + 0.6, d + 0.8, h + rh, rng, { nogap: true });
+}
 const F_WALL = ['#f4ead8', '#efe4cc', '#e2d2b4', '#d8c8b0', '#f2e2c8', '#e8d8c0'];
 const F_ROOF = ['#6a3a32', '#4a4a52', '#8a5a4a', '#5a4a42', '#7a4a3a'];
 function fBuilding(x, z, yaw, parts, w, d, h, rng, o = {}) {
   const r = Math.hypot(w, d) / 2, s = Math.max(h, Math.max(w, d) * 1.15) * 0.78;
-  if (!o.force && (!jFree(x, z, r * 0.8, { clear: true, trail: true }) || !gapFree(x, z, r, s))) return null;
+  if (!o.force && (!jFree(x, z, r * 0.8, { clear: true, trail: true }) || (!o.nogap && !gapFree(x, z, r, s)))) return null;
   occMark(x, z, r); gapMark(x, z, r, s);
   return building(x, z, yaw, parts, w, d, h);
 }
@@ -429,20 +487,68 @@ function fVillage(V, rng, { hasV, hasH }) {
     for (let t = rng.r(4, 12); t < L - 4; t += rng.r(19, 24)) for (const side of [1, -1]) {
       const px = ax + ux * t, pz = az + uz * t, nx = -uz * side, nz = ux * side, x = px + nx * 11, z = pz + nz * 11;
       if (Math.hypot(x - V.x, z - V.z) > 240 || rng.chance(0.15)) continue;
-      const yaw = Math.atan2(-nx, -nz), big = rng.chance(0.12);
-      const w = big ? rng.r(13, 16) : rng.r(7, 9), d = big ? rng.r(8, 10) : rng.r(6, 7.5), h = big || rng.chance(0.55) ? 6.2 : 3.4, rh = rng.r(2.6, 3.4);
-      const wall = rng.pick(big ? ['#e8d8c0', '#d8c8b0', '#f4ead8'] : HOUSE_WALL.concat(F_WALL)), roof = rng.pick(F_ROOF.concat(HOUSE_ROOF));
-      const parts = [part('p_box', 0, 0, 0, w, h, d, wall, MAT.facade), part('p_gable', 0, h, 0, w + 0.6, rh, d + 0.7, roof), part('p_box', w * 0.3, h + rh * 0.3, 0, 0.8, rh * 0.9, 0.8, '#a8604a'), part('p_box', 0, 0, d / 2 + 0.02, 1.1, 2.2, 0.12, rng.pick(['#3a5a8a', '#8a3a3a', '#3a6a4a', '#6a4a32']))];
-      if (big) parts.push(part('p_box', 0, 2.6, d / 2 + 0.4, w * 0.8, 0.5, 0.6, rng.pick(AWNING)));
-      if (!fBuilding(x, z, yaw, parts, w + 0.6, d + 0.7, h + rh, rng)) continue;
-      jSpot('village', ...toWorld(x, z, yaw, rng.r(-3, 3), d / 2 + 2.5));
-      jSpot('garden', ...toWorld(x, z, yaw, rng.r(-3, 3), -d / 2 - 3));
-      if (rng.chance(0.35)) put(rng.pick(['car', 'van', 'pickup']), ...toWorld(x, z, yaw, w / 2 + 2.6, 1), { yaw: yaw + rng.r(-0.1, 0.1), still: true });
-      if (rng.chance(0.3)) put('mailbox', ...toWorld(x, z, yaw, -w / 2 - 0.5, d / 2 + 3), { yaw });
+      fCottage(x, z, Math.atan2(-nx, -nz), rng, rng.chance(0.12));
     }
   }
   for (let k = 0; k < 26; k++) { const a = rng.r(0, TAU), d = rng.r(18, 150); place(rng.pick(['person', 'person2', 'farmer', 'farmer2']), V.x + Math.cos(a) * d, V.z + Math.sin(a) * d, rng.r(0, TAU), rng, { wander: 16 }); }
   for (let k = 0; k < 5; k++) { const a = rng.r(0, TAU), d = rng.r(20, 120); scatter(rng.pick(['dog', 'cat']), V.x + Math.cos(a) * d, V.z + Math.sin(a) * d, rng, { home: 5 }); }
+}
+
+// a cottage facing +z of its yaw (big: the pub, the shop or the hall, with an awning): its front path and back garden's
+// small things, now and then a car by it, a mailbox, a fruit tree in the garden
+function fCottage(x, z, yaw, rng, big) {
+  const put = (def, px, pz, o = {}) => jPut(def, px, pz, rng, Object.assign({ clear: true, trail: true }, o));
+  const w = big ? rng.r(13, 16) : rng.r(7, 9), d = big ? rng.r(8, 10) : rng.r(6, 7.5), h = big || rng.chance(0.55) ? 6.2 : 3.4, rh = rng.r(2.6, 3.4);
+  const wall = rng.pick(big ? ['#e8d8c0', '#d8c8b0', '#f4ead8'] : HOUSE_WALL.concat(F_WALL)), roof = rng.pick(F_ROOF.concat(HOUSE_ROOF));
+  const parts = [part('p_box', 0, 0, 0, w, h, d, wall, MAT.facade), part('p_gable', 0, h, 0, w + 0.6, rh, d + 0.7, roof), part('p_box', w * 0.3, h + rh * 0.3, 0, 0.8, rh * 0.9, 0.8, '#a8604a'), part('p_box', 0, 0, d / 2 + 0.02, 1.1, 2.2, 0.12, rng.pick(['#3a5a8a', '#8a3a3a', '#3a6a4a', '#6a4a32']))];
+  if (big) parts.push(part('p_box', 0, 2.6, d / 2 + 0.4, w * 0.8, 0.5, 0.6, rng.pick(AWNING)));
+  if (!fBuilding(x, z, yaw, parts, w + 0.6, d + 0.7, h + rh, rng)) return false;
+  jSpot('village', ...toWorld(x, z, yaw, rng.r(-3, 3), d / 2 + 2.5));
+  jSpot('garden', ...toWorld(x, z, yaw, rng.r(-3, 3), -d / 2 - 3));
+  if (rng.chance(0.35)) put(rng.pick(['car', 'van', 'pickup']), ...toWorld(x, z, yaw, w / 2 + 2.6, 1), { yaw: yaw + rng.r(-0.1, 0.1), still: true });
+  if (rng.chance(0.3)) put('mailbox', ...toWorld(x, z, yaw, -w / 2 - 0.5, d / 2 + 3), { yaw });
+  if (rng.chance(0.55)) put(rng.pick(['appletree', 'blossom', 'oak', 'peartree']), ...toWorld(x, z, yaw, rng.r(-w / 2, w / 2), -d / 2 - rng.r(5, 8)), { sc: rng.r(0.75, 1), gap: true });
+  return true;
+}
+// the village's other squares: closes of cottages along a track through the middle, or allotments; trees and
+// people in what's left (the green itself kept open)
+const F_VGREEN = [['oak', 1, 0.7, 1.1], ['blossom', 1, 0.8, 1.1], ['appletree', 1, 0.8, 1.1], ['bush', 3, 0.8, 1.3], [null, 10]];
+function fVillageSquares(V, rng) {
+  occMark(V.x, V.z, 34);
+  for (const b of CITY.blocks) {
+    if (b.kind !== 'village') continue;
+    const x0 = b.x0 + 8, x1 = b.x1 - 8, z0 = b.z0 + 8, z1 = b.z1 - 8;
+    if (Math.hypot(b.cx - V.x, b.cz - V.z) > 90 && rng.chance(0.3)) fAllotments(x0, z0, x1, z1, rng);
+    else {
+      const alongX = rng.chance(0.5), c = (alongX ? (z0 + z1) : (x0 + x1)) / 2 + rng.r(-6, 6), a0 = alongX ? b.x0 : b.z0, a1 = alongX ? b.x1 : b.z1;
+      jLine(alongX ? [[a0, c], [a1, c]] : [[c, a0], [c, a1]], 0, 1.5, 1, 0.5);
+      for (let t = a0 + rng.r(10, 16); t < a1 - 10; t += rng.r(17, 22)) for (const side of [1, -1]) {
+        if (rng.chance(0.12)) continue;
+        const x = alongX ? t : c + side * 10, z = alongX ? c + side * 10 : t;
+        fCottage(x, z, alongX ? (side > 0 ? Math.PI : 0) : (side > 0 ? -Math.PI / 2 : Math.PI / 2), rng, false);
+      }
+    }
+    fWild(b.x0 + 3, b.z0 + 3, b.x1 - 3, b.z1 - 3, F_VGREEN, 9, 1, rng);
+    for (let k = rng.i(3, 7); k > 0; k--) place(rng.pick(['person', 'person2', 'farmer']), rng.r(b.x0 + 8, b.x1 - 8), rng.r(b.z0 + 8, b.z1 - 8), rng.r(0, TAU), rng, { wander: 14 });
+    if (rng.chance(0.6)) scatter(rng.pick(['dog', 'cat']), rng.r(b.x0 + 8, b.x1 - 8), rng.r(b.z0 + 8, b.z1 - 8), rng, { home: 6 });
+  }
+}
+// allotments: plots of dug soil between grass paths, a shed on most, tunnels, bees, a scarecrow, people digging
+function fAllotments(x0, z0, x1, z1, rng) {
+  const put = (def, x, z, o = {}) => jPut(def, x, z, rng, Object.assign({ clear: true }, o));
+  const pw = 10, pd = 14;
+  for (let x = x0; x + pw <= x1; x += pw + 2.6) for (let z = z0; z + pd <= z1; z += pd + 2.6) {
+    if (rng.chance(0.12)) continue;
+    fRect(x + 0.5, z + 0.5, x + pw - 0.5, z + pd - 4, 2, 1);
+    for (let k = 0; k < 3; k++) jSpot('veg', x + rng.r(2, pw - 2), z + rng.r(2, pd - 6));
+    if (rng.chance(0.6)) {
+      const sw = rng.r(2.2, 2.8), sd = rng.r(1.8, 2.4), col = rng.pick(['#6a8a5a', '#8a6a4a', '#5a7a9a', '#a87a5a', '#7a6a5a']);
+      fBuilding(x + rng.r(2, pw - 2), z + pd - 2, rng.pick([0, Math.PI]), [part('p_box', 0, 0, 0, sw, 1.9, sd, col), part('p_gable', 0, 1.9, 0, sw + 0.3, 0.7, sd + 0.3, rng.pick(F_ROOF))], sw + 0.3, sd + 0.3, 2.6, rng);
+    } else if (rng.chance(0.4)) put('greenhouse', x + pw / 2, z + pd - 3, { yaw: Math.PI / 2 });
+    if (rng.chance(0.25)) put('beehive', x + rng.r(1, pw - 1), z + pd - 1.2, { yaw: rng.r(0, TAU) });
+    if (rng.chance(0.15)) put('scarecrow', x + pw / 2, z + pd / 2 - 2, { yaw: rng.r(0, TAU) });
+    if (rng.chance(0.3)) place(rng.pick(['farmer', 'farmer2', 'person']), x + pw / 2, z + pd - 5, rng.r(0, TAU), rng, { wander: 5 });
+  }
 }
 
 // ---------- round the landmarks ----------

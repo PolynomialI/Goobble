@@ -248,6 +248,58 @@ void main() {
       water = mix(water, vec3(0.86, 0.95, 0.9), smoothstep(0.035, 0.0, abs(jm.g - 0.5)) * 0.5);
       col = mix(col, water, wat); spec = wat * 0.7; gloss = 50.0 + w * 50.0; wet = wat;
     }
+  } else if (u_map == 2) {
+    // the farm, from its painted map (04g-farm.js): r lanes (farm tracks half), g ponds, b soil (yards half, ploughed
+    // full), a crops (stubble half, ripe wheat full); the crop rows' direction per grid square in u_types (1 rows
+    // along z, 2 along x), ROW_W (2.2 m) apart, the stripes across them
+    vec4 fm = texture(u_mapTex, (p - u_mapRect.xy) / u_mapRect.zw);
+    float n1 = vnoise(p * 0.07), n2 = vnoise(p * 0.55), n3 = vnoise(p * 3.1), fine = 1.0 - smoothstep(0.05, 0.3, px);
+    vec2 g = (p - u_grid.xy) / P; vec2 cell = floor(g);
+    float rows = 0.0;
+    if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < u_gridN.x && cell.y < u_gridN.y) rows = texelFetch(u_types, ivec2(cell), 0).r * 255.0;
+    // 0 on a row, 1 midway between two (faded out where the stripes get too fine to draw)
+    float across = abs(fract((rows > 1.5 ? p.y : p.x) / 2.2) - 0.5) * 2.0;
+    float stripe = rows > 0.5 ? (1.0 - smoothstep(0.25, 0.9, px)) : 0.0;
+    // meadow grass, sunny, in big soft patches
+    vec3 grass = mix(vec3(0.4, 0.68, 0.27), vec3(0.54, 0.78, 0.32), n1 * 0.6 + n2 * 0.4);
+    grass = mix(grass, vec3(0.62, 0.78, 0.36), smoothstep(0.62, 0.85, n1) * 0.4);
+    col = grass * (0.93 + 0.14 * n3 * fine);
+    // farmyards and the fair: packed earth and straw; then ploughed soil in ridges and furrows
+    // (the yard's edge broken up by the noise, worn grass patches left in it, darker where wheels go)
+    // (two value noises at a slant to each other, so the earth's blotches don't line up in squares)
+    float yard = smoothstep(0.2, 0.42, fm.b + (n1 - 0.5) * 0.3), soil = smoothstep(0.66, 0.85, fm.b);
+    float e2 = clamp((n2 + vnoise(mat2(0.8, -0.6, 0.6, 0.8) * p * 0.43 + 7.0) - 1.0) * 1.2 + 0.5, 0.0, 1.0);
+    vec3 earth = mix(vec3(0.5, 0.42, 0.29), vec3(0.6, 0.52, 0.37), e2) * (0.9 + 0.18 * n3 * fine);
+    earth = mix(earth, vec3(0.44, 0.37, 0.26), smoothstep(0.55, 0.8, vnoise(p * 0.25 + 3.0)) * 0.5);
+    earth = mix(earth, mix(grass, earth, 0.3) * 0.9, smoothstep(0.56, 0.86, e2 * 0.5 + n1 * 0.5) * 0.6);
+    col = mix(col, earth, yard * (1.0 - soil));
+    vec3 plow = mix(vec3(0.5, 0.35, 0.21), vec3(0.42, 0.28, 0.16), n2 * 0.6 + n1 * 0.4);
+    plow *= mix(1.0, 0.74 + 0.4 * (1.0 - across), stripe) * (0.92 + 0.14 * n3 * fine);
+    col = mix(col, plow, soil);
+    // stubble (pale straw, raked in lines) and ripe wheat (gold, a wind wave running over it)
+    float stub = smoothstep(0.18, 0.4, fm.a), wheat = smoothstep(0.66, 0.85, fm.a);
+    vec3 straw = mix(vec3(0.86, 0.77, 0.5), vec3(0.8, 0.7, 0.44), n2) * mix(1.0, 0.9 + 0.16 * (1.0 - across), stripe) * (0.94 + 0.12 * n3 * fine);
+    col = mix(col, straw, stub * (1.0 - wheat));
+    float wave = vnoise(p * 0.045 + vec2(u_time * 0.32, u_time * 0.12)) * 0.65 + vnoise(p * 0.16 + vec2(u_time * 0.6, 0.0)) * 0.35;
+    vec3 gold = mix(vec3(0.84, 0.62, 0.22), vec3(0.98, 0.84, 0.42), smoothstep(0.25, 0.8, wave));
+    gold *= mix(1.0, 0.84 + 0.22 * (1.0 - across), stripe) * (0.92 + 0.14 * n3 * fine);
+    col = mix(col, gold, wheat);
+    // the lanes: grey country tarmac, worn lighter down the middle; the farm tracks: dirt
+    float lane = smoothstep(0.62, 0.82, fm.r), track = smoothstep(0.22, 0.42, fm.r) * (1.0 - lane);
+    vec3 tarmac = mix(vec3(0.46, 0.45, 0.43), vec3(0.54, 0.53, 0.5), n2) * (0.92 + 0.14 * n3 * fine);
+    tarmac = mix(tarmac, tarmac * 1.12, smoothstep(0.92, 1.0, fm.r) * 0.6);
+    col = mix(col, tarmac, lane);
+    vec3 dirt = mix(vec3(0.6, 0.47, 0.3), vec3(0.68, 0.55, 0.37), n3);
+    col = mix(col, dirt, track);
+    // the ponds: a muddy rim, reeds' green, then clear water with the sky in it
+    float bank = smoothstep(0.08, 0.3, fm.g), wat = smoothstep(0.42, 0.58, fm.g);
+    col = mix(col, vec3(0.42, 0.4, 0.26) * (0.88 + 0.22 * n3), bank * (1.0 - wat));
+    if (wat > 0.0) {
+      float w = vnoise(p * 0.12 + u_time * 0.12) * 0.5 + vnoise(p * 0.45 - u_time * 0.2) * 0.5;
+      vec3 water = mix(vec3(0.16, 0.5, 0.56), vec3(0.26, 0.64, 0.66), w);
+      water = mix(water, vec3(0.1, 0.36, 0.42), smoothstep(0.7, 1.0, fm.g) * 0.5);
+      col = mix(col, water, wat); spec = wat * 0.75; gloss = 60.0 + w * 50.0; wet = wat;
+    }
   } else {
     // grass everywhere first, with a two-scale mottle
     float gn = vnoise(p * 0.35) * 0.6 + vnoise(p * 2.3) * 0.4;

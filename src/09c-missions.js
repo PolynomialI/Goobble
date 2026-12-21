@@ -24,6 +24,13 @@ const MIS_CATS = {
   hut: { map: 'jungle', names: ['hut', 'tent'], base: 4, grow: 1.6, coins: 50, word: ['hut or tent', 'huts and tents'], best: 6 },
   beast: { map: 'jungle', names: ['elephant', 'jaguar', 'croc'], base: 3, grow: 1.6, coins: 55, word: ['big animal', 'big animals'], best: 4 },
   ruin: { map: 'jungle', names: ['pillar', 'stonehead', 'totem', 'temple', 'pyramid'], base: 6, grow: 1.7, coins: 50, word: ['ruin', 'ruins'], best: 10 },
+  fowl: { map: 'farm', names: ['hen', 'hen2', 'rooster', 'chick', 'duck', 'mallard', 'goose', 'duckling'], base: 15, grow: 1.6, coins: 40, word: ['hen or duck', 'hens and ducks'], best: 0 },
+  cow: { map: 'farm', names: ['cow', 'cow2', 'calf'], base: 8, grow: 1.6, coins: 40, word: ['cow', 'cows'], best: 0 },
+  sheep: { map: 'farm', names: ['sheep', 'sheep2', 'lamb'], base: 10, grow: 1.6, coins: 40, word: ['sheep', 'sheep'], best: 0 },
+  farmer: { map: 'farm', names: ['farmer', 'farmer2'], base: 8, grow: 1.6, coins: 45, word: ['farmer', 'farmers'], best: 0 },
+  bale: { map: 'farm', names: ['bale', 'balew', 'balestack', 'haystack'], base: 10, grow: 1.7, coins: 45, word: ['hay bale', 'hay bales'], best: 3 },
+  tractor: { map: 'farm', names: ['tractor', 'tractor2', 'tractor3', 'combine', 'quad'], base: 3, grow: 1.6, coins: 50, word: ['tractor', 'tractors'], best: 6 },
+  barn: { map: 'farm', names: ['barn', 'barn2', 'stable', 'silo', 'grainbin'], base: 3, grow: 1.7, coins: 55, word: ['barn or silo', 'barns and silos'], best: 16 },
 };
 // (best: the best size on its map, in metres, a player needs to have reached before the mission is handed out)
 const MIS_NAME_CAT = {};
@@ -34,10 +41,12 @@ const MIS_SIZE = [[5, 90], [12, 90], [25, 110], [50, 130], [90, 150], [150, 165]
 const MIS_MARKS = {
   city: ['lm_clock', 'lm_wheel', 'lm_saucer', 'lm_twist', 'lm_lattice', 'lm_crown', 'lm_needle'],
   jungle: ['lm_head', 'lm_bigtree', 'lm_temple', 'lm_mount', 'lm_falls', 'lm_mount2', 'lm_volcano'],
+  farm: ['lm_haycow', 'lm_barn', 'lm_wtower', 'lm_church', 'lm_windmill', 'lm_silo', 'lm_bighill'],
 };
 const MIS_MARK_NAME = {
   lm_clock: 'clock tower', lm_wheel: 'big wheel', lm_saucer: 'saucer tower', lm_twist: 'twisted tower', lm_lattice: 'lattice tower', lm_crown: 'crown tower', lm_needle: 'needle tower',
   lm_head: 'stone head', lm_bigtree: 'giant tree', lm_temple: 'great temple', lm_mount: 'mountain', lm_falls: 'waterfall', lm_mount2: 'twin peaks', lm_volcano: 'volcano',
+  lm_haycow: 'hay-bale cow', lm_barn: 'great barn', lm_wtower: 'water tower', lm_church: 'church', lm_windmill: 'windmill', lm_silo: 'grain elevator', lm_bighill: 'chalk hill',
 };
 const MIS_MARK_BEST = 50;   // landmark missions start once the best size reaches this
 const MIS = { run: null, fresh: new Set() };
@@ -51,7 +60,7 @@ function misMake(k, S, cat, map = 'city') {
   const lv = S.lv.mark, marks = MIS_MARKS[map];
   return lv < marks.length ? { k, lm: marks[lv], n: 1, c: misCoins(100, lv) } : { k, lm: null, n: Math.min(7, lv - 4), c: misCoins(100, lv) };
 }
-const MIS_FIRST = { city: ['person', 'car'], jungle: ['monkey', 'jtree'] };
+const MIS_FIRST = { city: ['person', 'car'], jungle: ['monkey', 'jtree'], farm: ['fowl', 'cow'] };
 function missionsFresh(map = 'city') {
   const S = { list: [], lv: { eat: {}, size: 0, mark: 0 }, n: 0 }, f = MIS_FIRST[map];
   S.list = [misMake('eat', S, f[0], map), misMake('size', S, null, map), misMake('eat', S, f[1], map)];
@@ -146,6 +155,8 @@ const MIS_TILES = {
   bus: ['#ffec8a', '#ffb51f', '#d88a06'], size: ['#9ff5e0', '#20c9a0', '#12977a'], mark: ['#b3c0ff', '#5a6cff', '#3443c8'],
   monkey: ['#ffcf9a', '#d98a4a', '#a85e24'], bird: ['#ffb0a0', '#ff5a4a', '#c8301f'], jtree: ['#b8f59a', '#3fc860', '#1f9a40'],
   explorer: ['#f5e6a8', '#d8b24a', '#a8842a'], hut: ['#f0d6a0', '#c8964a', '#946a2a'], beast: ['#d8d0ee', '#9a90b8', '#6e6690'], ruin: ['#e4dccb', '#a89e88', '#7a7260'],
+  fowl: ['#ffd9a8', '#ff9a3c', '#d06a12'], cow: ['#ffe0c2', '#c98a5a', '#9a5e34'], sheep: ['#e8ecf6', '#a9b4cc', '#7a86a2'], farmer: ['#b8e6ff', '#4aa6e8', '#2a74b8'],
+  bale: ['#fff0a8', '#e8c040', '#b88e14'], tractor: ['#c8f0a0', '#58b83a', '#2f8a1e'], barn: ['#f6b8a8', '#d4563f', '#9a3424'],
 };
 // white shapes on the tile; "currentColor" is the tile's dark edge colour, for windows and outlines
 const MIS_ICONS = {
@@ -180,6 +191,21 @@ const MIS_ICONS = {
   lm_falls: '<path d="M2 22.5V6.5h7v16zM15 22.5V6.5h7v16z"/><path d="M9 6.5h6V19H9z" fill="currentColor" opacity=".5"/><path d="M10.4 6.5v12M13.6 6.5v12" stroke="#fff" stroke-width="1.2"/><ellipse cx="12" cy="20.8" rx="5.6" ry="1.8"/>',
   lm_mount2: '<path d="M1 21.5L7.5 8l3.3 6 3.7-9.5 8.5 17z"/><path d="M14.5 4.5l2 4.6-1.2-.8-1 1.4-1.2-1.2z" fill="currentColor"/>',
   lm_volcano: '<path d="M1.5 22.5L8.5 9h7l7 13.5z"/><path d="M8.5 9h7l-1 2.1h-5zM11 11.1h2l-.4 4-1.2 2.2z" fill="currentColor"/><path d="M9.6 6.4c0-2 1-3 2.4-3s2.4 1 2.4 3" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
+  // the farm's
+  fowl: '<path d="M18.4 9.8l2.8-4.4.9 5.4zM19.2 11.6l3.3-1.3-.5 4.2z"/><ellipse cx="13.4" cy="13.6" rx="6.6" ry="5.4"/><path d="M5.2 8.8l3.8-1.4 3.8 5.4-5.6 1.6z"/><circle cx="7.2" cy="7.4" r="3"/><path d="M5.6 4.8c.2-1.5 1.7-1.9 2.3-.8.8-.8 2.1-.2 1.9 1z"/><path d="M4.4 7.1l-2.4 1 2.4 1z"/><circle cx="7.3" cy="7" r=".8" fill="currentColor"/><path d="M10.6 13.4c1.6 1.9 4.1 2.3 6.1 1.3" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M11.8 18.8v3M14.8 18.8v3" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+  cow: '<path d="M3 9.4C1.5 10.2 1.3 12.2 1.7 14" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/><rect x="2.6" y="7.6" width="14.6" height="8" rx="3"/><rect x="4" y="13.2" width="2.5" height="8.3" rx="1.1"/><rect x="13" y="13.2" width="2.5" height="8.3" rx="1.1"/><path d="M15.8 8.6l2.4-2.6h2.7l1.3 3.1v3.4c0 1.2-.8 2-2 2h-2.6z"/><path d="M18.3 6.2l-.9-2.6M21 6.2l.9-2.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><path d="M5.6 7.8c1.8.3 2.9 1.8 2.4 3.5-.4 1.2-1.8 1.6-3 1.2-.6-1.6-.4-3.6.6-4.7zM11 9c1.1.6 1.9 1.9 1.3 2.9-.6.9-2.1.7-2.6-.4-.3-.9.3-2 1.3-2.5z" fill="currentColor"/><circle cx="19.9" cy="9.2" r=".85" fill="currentColor"/>',
+  sheep: '<path d="M8.2 16v5.5M13.8 16v5.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="6.8" cy="11.4" r="3.6"/><circle cx="11" cy="9.2" r="3.9"/><circle cx="15" cy="11.4" r="3.5"/><circle cx="9.4" cy="14" r="3.4"/><circle cx="13.6" cy="14.2" r="3.1"/><path d="M17.5 8.4l-2.1-1.2" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><ellipse cx="19.4" cy="11.2" rx="2.6" ry="3.3"/><ellipse cx="19.4" cy="12.4" rx="1.5" ry="1.6" fill="currentColor" opacity=".35"/><circle cx="20.1" cy="10.2" r=".85" fill="currentColor"/>',
+  farmer: '<path d="M7.4 8.6a4.6 4.2 0 0 1 9.2 0z"/><path d="M3 8.3h18v1.7H3z"/><path d="M7.4 8.3h9.2v.9H7.4z" fill="currentColor" opacity=".45"/><circle cx="12" cy="12" r="2.7"/><path d="M6.8 22v-4.4a5.2 5.2 0 0 1 10.4 0V22h-3.3v-3.8h-3.8V22z"/><path d="M9.5 15.6v3.6M14.5 15.6v3.6" stroke="currentColor" stroke-width="1.1"/>',
+  bale: '<path d="M11 4h6.6c2.6 1.7 4.3 4.9 4.3 8.4s-1.7 6.7-4.3 8.4H11z"/><circle cx="11" cy="12.4" r="8.4" stroke="currentColor" stroke-width="1"/><path d="M11 12.4m-5.6 0a5.6 5.6 0 1 0 5.6-5.6M11 12.4m-2.8 0a2.8 2.8 0 1 0 2.8-2.8" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M14.6 4.4h1.6M18.6 7h1.4M20.6 12h1M18.6 17.8h1.4" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>',
+  tractor: '<path d="M2.8 15.2V9.6H6V4.2h7.4l1.4 5.4h5.4c.9 0 1.6.7 1.6 1.6v4z"/><path d="M7.5 5.6h4.8l1 4H7.5z" fill="currentColor"/><path d="M17.4 9.6V5.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="7" cy="16.6" r="5" stroke="currentColor" stroke-width="1.4"/><circle cx="7" cy="16.6" r="1.6" fill="currentColor"/><circle cx="18.4" cy="18.2" r="3.3" stroke="currentColor" stroke-width="1.3"/><circle cx="18.4" cy="18.2" r="1" fill="currentColor"/>',
+  barn: '<path d="M2.8 22.5V11.6L5.3 6 12 2.3 18.7 6l2.5 5.6v10.9z"/><path d="M7.8 22.5v-7.9h8.4v7.9zM10.4 8.2h3.2v2.9h-3.2z" fill="currentColor"/><path d="M8.4 15.2l7.2 7.2M15.6 15.2l-7.2 7.2" stroke="#fff" stroke-width="1"/>',
+  lm_haycow: '<rect x="2.6" y="7.6" width="14.2" height="8.4" rx="2"/><rect x="3.8" y="14.2" width="3" height="8.3" rx=".8"/><rect x="12.4" y="14.2" width="3" height="8.3" rx=".8"/><rect x="15.4" y="4.4" width="6.6" height="7.2" rx="1.6"/><path d="M16.3 4.6l-1.3-2.6M21.1 4.6l1.3-2.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><path d="M3.2 10.4h13M3.2 13.2h13M4 17.6h2.2M12.6 17.6h2.2" stroke="currentColor" stroke-width=".9"/><circle cx="19.6" cy="7.6" r=".9" fill="currentColor"/>',
+  lm_barn: '<path d="M18.3 22.5V6.6a2.2 2.2 0 0 1 4.4 0v15.9z"/><path d="M1.3 22.5V12.2l2.4-5.4 5.8-3.3 5.8 3.3 2.4 5.4v10.3z"/><path d="M8.5 3.6V1.2h2v2.4z"/><path d="M5.9 22.5v-7h7.2v7zM8.3 8.6h2.4V11H8.3z" fill="currentColor"/><path d="M6.5 15.9l6 6M12.5 15.9l-6 6" stroke="#fff" stroke-width=".9"/><path d="M18.3 11h4.4M18.3 15.6h4.4" stroke="currentColor" stroke-width=".9"/>',
+  lm_wtower: '<path d="M7.4 11L5 22.5M16.6 11l2.4 11.5M10.4 11l-.6 11.5M13.6 11l.6 11.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M6.4 15.6h11.2M5.6 19.4h12.8" stroke="#fff" stroke-width="1"/><path d="M5.2 6.6c0-3.1 3-5 6.8-5s6.8 1.9 6.8 5v4.8H5.2z"/><path d="M5.2 8.4h13.6" stroke="currentColor" stroke-width="1"/>',
+  lm_church: '<path d="M14.4 22.5v-9.9l3.9-3.1 3.9 3.1v9.9z"/><path d="M9.3 22.5V8.6L12 3.2l2.7 5.4v13.9z"/><path d="M11.4 3.6V.4h1.2v3.2zM10.4 1.4h3.2v1.1h-3.2z"/><path d="M10.9 22.5v-3.3a1.1 1.1 0 0 1 2.2 0v3.3zM11.3 12.4a.7.7 0 0 1 1.4 0v2.2h-1.4zM17.4 15.2h1.8v2.8h-1.8z" fill="currentColor"/>',
+  lm_windmill: '<path d="M8.4 22.5l1.6-12.2h4l1.6 12.2z"/><path d="M11.2 8.2L4.1 1.1 2.5 2.7l7.1 7.1zM12.8 8.2l7.1-7.1 1.6 1.6-7.1 7.1zM11.2 9.8l-7.1 7.1-1.6-1.6 7.1-7.1zM12.8 9.8l7.1 7.1 1.6-1.6-7.1-7.1z"/><path d="M4.9 3.5l2.2-2.2M7.3 5.9l2.2-2.2M19.1 3.5l-2.2-2.2M16.7 5.9l-2.2-2.2M4.9 14.5l2.2 2.2M19.1 14.5l-2.2 2.2" stroke="currentColor" stroke-width=".8"/><circle cx="12" cy="9" r="1.5" fill="currentColor"/><path d="M11 22.5v-2.7a1 1 0 0 1 2 0v2.7z" fill="currentColor"/>',
+  lm_silo: '<path d="M1.8 22.5V9.6a2.4 2.4 0 0 1 4.8 0v12.9zM17.4 22.5V9.6a2.4 2.4 0 0 1 4.8 0v12.9z"/><path d="M8.8 22.5V4.6l2-3h2.4l2 3v17.9z"/><path d="M4.2 7.4l4.6-1.6M19.8 7.4l-4.6-1.6" stroke="#fff" stroke-width="1.2"/><path d="M1.8 13.4h4.8M1.8 17.4h4.8M17.4 13.4h4.8M17.4 17.4h4.8" stroke="currentColor" stroke-width=".9"/><path d="M11.1 6.4h1.8v2h-1.8zM11.1 11h1.8v2h-1.8zM11.1 15.6h1.8v2h-1.8z" fill="currentColor"/>',
+  lm_bighill: '<path d="M.8 21.5C3.4 12.4 7.4 7.4 12 7.4s8.6 5 11.2 14.1z"/><path d="M8.4 14.4h6.4M8.9 14.4v3.2M14.3 14.4v3.2M14.8 14.4l1.7-1.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>',
 };
 const MIS_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function misIcon(m) { return m.k === 'eat' ? m.cat : m.k === 'size' ? 'size' : (m.lm || 'marks'); }
